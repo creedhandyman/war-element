@@ -32,6 +32,23 @@ export function RulesBook(props: { onClose: () => void }) {
         </div>
 
         <div className="rules-body">
+          {/* ONE SCREEN OF BASICS FIRST (tester, 2026-12-10: "How to Play is about
+              4,000 words"). Everything a first match needs, in the order it
+              comes up; the full reference is folded below it, unchanged. Every
+              claim here is the short form of a section underneath. */}
+          <section className="rules-quick">
+            <h3>Quick start</h3>
+            <ol className="rules-steps">
+              <li><b>Win</b> by wiping out the enemy's cards, or by keeping a card alive on one of their red Home slots at the end of a round — take them all and you win.</li>
+              <li><b>Summon</b>: {tap} a glowing card in your hand, then a glowing slot on your Home row. Its cost in <b>Gold</b> is the number in its corner. Gold comes in every round.</li>
+              <li><b>Move</b>: {tap} one of your cards, then a glowing square. One move per turn. <b>Pass Priority</b> when you are done.</li>
+              <li><b>Battle</b>: once both sides pass, cards act fastest first (<b>SP</b>). When yours is up, pick <b>Basic</b> or <b>Special</b> (costs <b>Magic</b>), then {tap} a glowing target.</li>
+              <li><b>Stuck?</b> {Tap} any card to read what it does. The Training Ground teaches one idea per fight.</li>
+            </ol>
+          </section>
+
+          <details className="rules-full">
+          <summary>The full rules</summary>
           <section>
             <h3>🎯 The goal</h3>
             <p>Command an elemental army on a 4×4 (or 5×5) grid. Win three ways:</p>
@@ -260,7 +277,8 @@ export function RulesBook(props: { onClose: () => void }) {
           <section>
             <h3>⚡ Speed queue & movement</h3>
             <p>
-              The right-hand rail lists every card in the order it will act this
+              The speed queue — the strip under the board on a phone, the rail beside it
+              on a wider screen — lists every card in the order it will act this
               round, fastest SP first. The tag on each row tells you what happens:
             </p>
             <ul className="rules-defs">
@@ -582,6 +600,7 @@ export function RulesBook(props: { onClose: () => void }) {
               invaders on their Home slots and keeping them alive to Cleanup.
             </p>
           </section>
+          </details>
         </div>
 
         <button className="lockin rules-done" onClick={props.onClose}>Got it</button>

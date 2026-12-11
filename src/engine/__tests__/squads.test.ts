@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   absorbLegacy, deleteSquad, loadSquads, missingNames, packFromSquad, preferredSquad, saveSquad, squadNamed,
-  seatRefusal, squadUsableIn, squadsFor, type Squad,
+  loanerOffered, seatRefusal, squadUsableIn, squadsFor, type Squad,
 } from "../../data/squads";
 import { loadStory, rawStoredLoadouts } from "../../data/story";
 import { deckLimits, premadeDecksFor } from "../../data/custom-decks";
@@ -294,5 +294,35 @@ describe("your side fields the cards you own", () => {
   it("counts a duplicate id once", () => {
     const why = seatRefusal({ cards: ["leaf_oak", "dusk_vamp", "dusk_vamp"], owned, nameOf: name })!;
     expect(why).toContain("1 card");
+  });
+});
+
+describe("a loaner seat — a new player can reach the Arena", () => {
+  const owned = ["leaf_oak", "leaf_python", "leaf_birch"];
+  const legal = (cards: readonly string[]) => cards.length === 18;
+  const full = Array.from({ length: 18 }, () => "leaf_oak");
+
+  it("lifts the premade refusal, and only that one", () => {
+    expect(seatRefusal({ cards: ["dusk_vamp"], owned, premade: true, loaner: true })).toBeNull();
+    // A squad of your own with strangers in it is still refused: the loan is a
+    // premade, not a pass on the ownership rule.
+    expect(seatRefusal({ cards: ["leaf_oak", "dusk_vamp"], owned, loaner: true })).toContain("not yours");
+  });
+
+  it("is offered to a save with no squad at all — the day-one state", () => {
+    expect(loanerOffered({ casual: true, squads: [], legal })).toBe(true);
+  });
+
+  it("stays offered while your only squads are short or hold cards you do not own", () => {
+    expect(loanerOffered({ casual: true, squads: [{ cards: owned, fieldable: true }], legal })).toBe(true);
+    expect(loanerOffered({ casual: true, squads: [{ cards: full, fieldable: false }], legal })).toBe(true);
+  });
+
+  it("ends the moment you could earn with a legal squad of your own", () => {
+    expect(loanerOffered({ casual: true, squads: [{ cards: full, fieldable: true }], legal })).toBe(false);
+  });
+
+  it("is never offered outside a casual fight", () => {
+    expect(loanerOffered({ casual: false, squads: [], legal })).toBe(false);
   });
 });

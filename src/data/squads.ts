@@ -151,6 +151,11 @@ export function squadUsableIn(
  *
  *  `exempt` is the draft and the designed encounter — a draft deals you cards
  *  you do not own, which is the whole mode, and an event brings its own deck.
+ *
+ *  `loaner` is a premade LENT for a casual match while the player has no legal
+ *  squad of their own (owner, 2026-12-10). A brand-new save owns six cards and
+ *  a squad is eighteen, so without it the Arena was shut to every new player.
+ *  It lifts only the premade refusal, and the match it starts pays nothing.
  *  Pure so the gate, the picker and any future seat ask the same question. */
 export function seatRefusal(opts: {
   cards: readonly string[];
@@ -159,11 +164,13 @@ export function seatRefusal(opts: {
   premade?: boolean;
   /** Draft / event seats are not asked. */
   exempt?: boolean;
+  /** A premade lent for a casual match — see above. */
+  loaner?: boolean;
   /** Names for the cards, for the sentence. Falls back to ids. */
   nameOf?: (id: string) => string;
 }): string | null {
   if (opts.exempt) return null;
-  if (opts.premade) return "That is a premade — field a squad of your own";
+  if (opts.premade) return opts.loaner ? null : "That is a premade — field a squad of your own";
   if (opts.cards.length === 0) return "Pick a squad of your own to play";
   const owned = new Set(opts.owned);
   const strangers = [...new Set(opts.cards)].filter((id) => !owned.has(id));
@@ -173,6 +180,17 @@ export function seatRefusal(opts: {
   return strangers.length === opts.cards.length
     ? "Pick a squad of your own to play"
     : `${strangers.length} card${strangers.length === 1 ? "" : "s"} in this squad ${strangers.length === 1 ? "is" : "are"} not yours — ${shown}${strangers.length > 2 ? "…" : ""}`;
+}
+
+/** IS A LOANER ON OFFER? Only in a casual fight, and only until the player has
+ *  a squad of their own that is fieldable (every card owned) AND legal for the
+ *  board — the moment they could earn with their own cards, the loan ends. */
+export function loanerOffered(opts: {
+  casual: boolean;
+  squads: readonly { cards: readonly string[]; fieldable: boolean }[];
+  legal: (cards: readonly string[]) => boolean;
+}): boolean {
+  return opts.casual && !opts.squads.some((q) => q.fieldable && q.cards.length > 0 && opts.legal(q.cards));
 }
 
 /** Squads most likely to be wanted against `element`, best first. One tagged

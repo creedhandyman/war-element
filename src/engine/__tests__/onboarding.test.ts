@@ -9,7 +9,7 @@
 // is where a regression would hide.
 import { describe, expect, it } from "vitest";
 import {
-  FIRST_NODE, ONBOARDING_STEPS, firstFightWon, onboardingIndex, onboardingStep,
+  FIRST_NODE, ONBOARDING_STEPS, firstFightWon, onboardingIndex, onboardingPips, onboardingStep,
   packOpened as packIsOpened,
 } from "../../ui/Onboarding";
 import { CARDS } from "../../data/cards";
@@ -147,5 +147,27 @@ describe("it points at a node that really is the tutorial", () => {
     const node = REGIONS.flatMap((r) => r.nodes).find((n) => n.id === FIRST_NODE);
     expect(node, `${FIRST_NODE} is missing from the world`).toBeTruthy();
     expect(node!.requires, "the first battle cannot have a gate").toEqual([]);
+  });
+});
+
+describe("the pips count only the steps a player meets", () => {
+  // A tester saw the guide go from step 1 straight to step 3: the squad step
+  // almost never applies, but it always had a pip.
+  it("pack then fight is one of two, then two of two", () => {
+    const fresh = onboardingStep(newSave());
+    expect(onboardingPips(fresh)).toEqual({ index: 0, count: 2 });
+    const opened = packOpened(newSave());
+    const fight = onboardingStep({ ...opened, deck: [...opened.collection] });
+    expect(fight?.id).toBe("fight");
+    expect(onboardingPips(fight)).toEqual({ index: 1, count: 2 });
+  });
+
+  it("the squad step, when it does apply, shows all three", () => {
+    const s = withBench(packOpened(newSave()), 5);
+    expect(onboardingPips(onboardingStep(s))).toEqual({ index: 1, count: 3 });
+  });
+
+  it("nothing due, nothing drawn", () => {
+    expect(onboardingPips(null)).toBeNull();
   });
 });

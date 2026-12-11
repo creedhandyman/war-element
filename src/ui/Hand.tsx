@@ -203,12 +203,84 @@ export function Hand(props: {
   onPick: (handId: string) => void;
   onDragStartCard?: (handId: string) => void;
   onDragEndCard?: () => void;
+  /** The touch drag's hover and drop, reported against a board square. HTML5
+   *  drag-and-drop (`draggable`) never fires from a finger, so on a phone a
+   *  card could only be placed by tapping it and then a square — a tester's
+   *  drag selected text instead. These carry the same calls the board's own
+   *  drop targets make, so both routes stage the summon the same way. */
+  onDragOverSquare?: (row: number, col: number) => void;
+  onDropSquare?: (row: number, col: number) => void;
   /** Show the one-line "what now?" cue when no card is being looked at. Off while
    *  a scripted lesson is speaking in its own voice. */
   cue?: boolean;
 }) {
   const { game, player } = props;
   const me = game.players[player];
+  /** The latest props, for the touch drag's document listeners: App's drop
+   *  handler reads the drag it armed on the PREVIOUS render, so a listener
+   *  holding the props from pointerdown would drop into a closure with no drag. */
+  const live = useRef(props);
+  live.current = props;
+  /** A touch drag in flight: where it started, the floating copy, and whether
+   *  it has moved far enough to be a drag rather than a tap. */
+  const touchDrag = useRef<{ handId: string; x: number; y: number; ghost: HTMLElement | null; card: HTMLElement } | null>(null);
+  /** Swallow the click a finished drag leaves behind, so a drop back onto the
+   *  hand does not also pick the card. */
+  const swallowClick = useRef(false);
+  /** The card whose copy is under the finger — dimmed in the fan. State, not a
+   *  DOM class: arming the drag re-renders the fan and would wipe a class. */
+  const [lifted, setLifted] = useState<string | null>(null);
+  const squareAt = (x: number, y: number): [number, number] | null => {
+    const at = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-pos]");
+    const pos = at?.dataset.pos?.split(",").map(Number);
+    return pos && pos.length === 2 && pos.every(Number.isFinite) ? [pos[0], pos[1]] : null;
+  };
+  const startTouchDrag = (e: React.PointerEvent<HTMLDivElement>, handId: string) => {
+    if (e.pointerType === "mouse" || !e.isPrimary) return;   // a mouse has HTML5 drag
+    touchDrag.current = { handId, x: e.clientX, y: e.clientY, ghost: null, card: e.currentTarget };
+    const move = (ev: PointerEvent) => {
+      const d = touchDrag.current;
+      if (!d) return;
+      if (!d.ghost) {
+        if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 10) return;
+        // A drag now. Arm it the way the HTML5 route does, then lift a copy.
+        live.current.onDragStartCard?.(d.handId);
+        const r = d.card.getBoundingClientRect();
+        const g = d.card.cloneNode(true) as HTMLElement;
+        g.classList.add("hcard-ghost");
+        g.style.width = `${d.card.offsetWidth}px`;
+        g.style.height = `${d.card.offsetHeight}px`;
+        g.style.left = `${-r.width / 2}px`;
+        g.style.top = `${-r.height / 2}px`;
+        document.body.appendChild(g);
+        d.ghost = g;
+        setLifted(d.handId);
+      }
+      d.ghost.style.transform = `translate(${ev.clientX}px, ${ev.clientY - 24}px)`;
+      const sq = squareAt(ev.clientX, ev.clientY - 24);
+      if (sq) live.current.onDragOverSquare?.(sq[0], sq[1]);
+    };
+    const end = (ev: PointerEvent) => {
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", end);
+      document.removeEventListener("pointercancel", end);
+      const d = touchDrag.current;
+      touchDrag.current = null;
+      if (!d?.ghost) return;                                   // a tap — onClick has it
+      d.ghost.remove();
+      setLifted(null);
+      swallowClick.current = true;
+      window.setTimeout(() => { swallowClick.current = false; }, 0);
+      const sq = ev.type === "pointerup" ? squareAt(ev.clientX, ev.clientY - 24) : null;
+      if (sq) live.current.onDropSquare?.(sq[0], sq[1]);
+      else live.current.onDragEndCard?.();
+    };
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", end);
+    document.addEventListener("pointercancel", end);
+  };
+  // A drag cut off by an unmount (the turn ended under it) leaves no ghost behind.
+  useEffect(() => () => { touchDrag.current?.ghost?.remove(); touchDrag.current = null; }, []);
   const myPrep = game.phase === "prep" && game.prep?.priority === player;
   const n = me.hand.length;
   const center = (n - 1) / 2;
@@ -263,7 +335,7 @@ export function Hand(props: {
   // THE FAN FITS ITS WIDTH. Cards overlap by a fixed margin, so a hand of six
   // or more ran past a 320px screen's edge — the last card half off it. The
   // fan measures the room it has and deepens the overlap just enough; the
-  // portrait rule reads it as --fan-m (never shallower than its own -14px).
+  // portrait rule reads it as --fan-m (a small gap at most, never a spread).
   const fanRef = useRef<HTMLDivElement>(null);
   const [fanM, setFanM] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -274,7 +346,11 @@ export function Hand(props: {
       if (!first || n < 2) { setFanM(null); return; }
       const w = first.offsetWidth;
       const room = fan.clientWidth - 10; // slack for the outer cards' tilt
-      setFanM(Math.min(-14, Math.floor((room - n * w) / (2 * (n - 1)))));
+      // Overlap only when the hand needs it. This was capped at -14px however
+      // much room there was, so even TWO cards sat on top of each other on a
+      // phone and cut each other's names off (tester, 2026-12-10). A short hand
+      // now spreads to a small gap; a long one still deepens the overlap to fit.
+      setFanM(Math.min(3, Math.floor((room - n * w) / (2 * (n - 1)))));
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -349,6 +425,7 @@ export function Hand(props: {
             props.selectedHandId === h.handId ? "selected" : "",
             lookId === h.handId ? "hl" : "",
             props.foils?.has(def.id) ? "foil" : "",
+            lifted === h.handId ? "lifted" : "",
           ]
             .filter(Boolean)
             .join(" ");
@@ -386,7 +463,9 @@ export function Hand(props: {
                 props.onDragStartCard?.(h.handId);
               }}
               onDragEnd={() => props.onDragEndCard?.()}
+              onPointerDown={summonable ? (e) => startTouchDrag(e, h.handId) : undefined}
               onClick={() => {
+                if (swallowClick.current) return;
                 setInspect(h.handId);
                 props.onPick(h.handId);
               }}

@@ -150,6 +150,10 @@ export function DeckPickerSheet(props: {
   /** Which of `customs` hold cards the collection does not cover — shown, but
    *  refused, with what is missing named. */
   unfieldable?: ReadonlyMap<string, string>;
+  /** Premades LENT to your seat (a casual fight, while you have no legal squad
+   *  of your own — see `loanerOffered`). Listed under their own heading, open,
+   *  saying plainly that they pay nothing. */
+  loaners?: PremadeDeck[];
   onPick: (id: string) => void;
   onClose: () => void;
   onBuild: () => void;
@@ -219,7 +223,9 @@ export function DeckPickerSheet(props: {
               it is built for the other board, and that is worth saying once
               here rather than leaving as a mystery. */}
           <p>
-            {props.mine ? (
+            {props.mine && props.loaners ? (
+              <>A squad of your own needs {size} cards for {props.boardSize}×{props.boardSize} to earn shards. Until then, borrow a loaner — it plays the same and pays nothing.</>
+            ) : props.mine ? (
               <>Sized for {props.boardSize}×{props.boardSize} · exactly {size} cards. Built from the cards you own.</>
             ) : (
               <>
@@ -239,6 +245,13 @@ export function DeckPickerSheet(props: {
             Build a new squad
           </button>
         </div>
+
+        {props.mine && props.loaners && props.loaners.length > 0 && (
+          <>
+            <div className="dp-group">LOANERS <em>pay nothing</em></div>
+            <div className="dp-list">{props.loaners.map((d) => rows(d, false))}</div>
+          </>
+        )}
 
         {/* The premades are the OPPOSITION's now. They are still every deck the
             Arena pits you against — this is the only place they stopped being

@@ -194,3 +194,22 @@ tile (it spans the row on a phone).
   `training.test.ts` checks every deck card is real, tips are unique and
   non-empty, the payout, the save round trip, and that each lesson plays out
   with its intro and at least two more tips firing.
+
+## The guide pill and the lesson banner (play-test, 2026-12-10)
+
+- **Pips count only steps that apply** (`onboardingPips`): the squad step
+  almost never shows, so three pips made everyone jump from step 1 to step 3.
+  Two pips (pack, fight); three only when the squad step is due.
+- **Minimise is remembered** (`GuideOverlay.tsx`): the overlay unmounts under
+  every modal and lost its state, so a tucked-away card came back in full on
+  every screen — on the Arena, over the Start button. The player's ▾ is stored
+  per step (`we.guideMin`); a step already shown once in full (`READ_ONCE`,
+  module scope) opens as the pill on screens it is not pointing at, and still
+  opens in full where its ring is. A new step gets one full showing.
+- **`--guide-clear`**: while docked above the nav, the guide writes its height
+  to this root variable and `.ar-foot` pads by it, so the Arena's Start button
+  rides above the pill.
+- **The lesson banner** (`TutorialRail.tsx`) sits next to its target — above
+  one in the lower half, below one in the upper half — and at the bottom while
+  the player waits. It used to pin to the top, which on a phone is the enemy's
+  Home row, the row the first lesson is about.

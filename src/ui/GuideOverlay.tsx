@@ -40,6 +40,23 @@ interface Hole {
  *  reads as a border the element grew rather than as an annotation about it. */
 const PAD = 8;
 
+/** The step the player tucked away with ▾, by title. Local to the device, like
+ *  every other UI preference; a missing or blocked store just means "not
+ *  minimised", which is the old behaviour. */
+const GUIDE_MIN_KEY = "we.guideMin";
+function readGuideMin(): string | null {
+  try { return localStorage.getItem(GUIDE_MIN_KEY); } catch { return null; }
+}
+function writeGuideMin(title: string | null): void {
+  try {
+    if (title) localStorage.setItem(GUIDE_MIN_KEY, title);
+    else localStorage.removeItem(GUIDE_MIN_KEY);
+  } catch { /* storage refused — the choice lasts until the overlay unmounts */ }
+}
+/** Steps already shown once in full this session. Module scope on purpose: the
+ *  overlay remounts constantly, and this is what it must not forget. */
+const READ_ONCE = new Set<string>();
+
 
 
 /** IS SOMETHING MORE IMPORTANT ON SCREEN?
@@ -204,23 +221,49 @@ export function GuideOverlay(props: {
    *  intended. Collapsing leaves the step live, the pips visible and the CTA one
    *  tap away, while giving the screen back.
    *
-   *  Resets whenever the STEP changes: a new instruction has not been read yet,
-   *  so it earns one showing. */
-  const [minimised, setMinimised] = useState(false);
-  useEffect(() => { setMinimised(false); }, [props.title]);
+   *  REMEMBERED (tester, 2026-12-10: "it pops back open on every screen"). The
+   *  overlay unmounts under every modal, builder and pack reveal, and its state
+   *  used to go with it, so a card the player had tucked away came back in full
+   *  on the next screen — on the Arena, straight over the Start button. Now:
+   *
+   *    · the player's ▾ is stored per step and holds until they tap the pill;
+   *    · a step shown once in full (its 9s on a screen it is not pointing at)
+   *      opens as the pill on every later screen it is not pointing at — it has
+   *      been read — and still opens in full where its ring is;
+   *    · a NEW step has not been read yet, so it earns one full showing. */
+  const userMin = readGuideMin() === props.title;
+  const [choice, setChoice] = useState<boolean | null>(userMin ? true : null);
+  useEffect(() => { setChoice(readGuideMin() === props.title ? true : null); }, [props.title]);
+  const setMinimised = (v: boolean) => { setChoice(v); writeGuideMin(v ? props.title : null); };
   /** NOTHING TO POINT AT = NOTHING TO LINGER ON. With a ring on screen the card is
-   *  the caption for it and stays. Without one (the player wandered to the Tower
-   *  or the Shop while the step lives on the map) it is a card sitting over the
-   *  bottom third of a screen that has nothing to do with it, so it reads once
-   *  and tucks itself into the pill. The step is still live; one tap brings it
-   *  back, and a NEW step always opens in full (the effect above). */
+   *  the caption for it and stays. Without one it is a card over the bottom of a
+   *  screen that has nothing to do with it, so it reads once and tucks itself
+   *  into the pill — and stays tucked on later screens (`readOnce`). */
   const pointing = !!hole;
+  const [, bump] = useState(0);
+  const readOnce = READ_ONCE.has(props.title);
+  const minimised = choice ?? (!pointing && readOnce);
   useEffect(() => {
     if (pointing || minimised) return;
-    const t = window.setTimeout(() => setMinimised(true), 9000);
+    const t = window.setTimeout(() => { READ_ONCE.add(props.title); bump((n) => n + 1); }, 9000);
     return () => window.clearTimeout(t);
   }, [pointing, minimised, props.title]);
+  /** KEEP THE SCREEN'S OWN BOTTOM CONTROLS CLEAR. The pill and the unanchored
+   *  card both dock above the nav — which is exactly where the Arena keeps its
+   *  Start button. `--guide-clear` is how tall the docked part is; `.ar-foot`
+   *  pads by it, so the button rides above the pill instead of under it. */
+  const [mini, setMini] = useState<HTMLElement | null>(null);
   const [bubble, setBubble] = useState<HTMLDivElement | null>(null);
+  const docked: HTMLElement | null = minimised ? mini : !pointing ? bubble : null;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!docked || suppressed) { root.style.removeProperty("--guide-clear"); return; }
+    const set = () => root.style.setProperty("--guide-clear", `${Math.ceil(docked.getBoundingClientRect().height) + 14}px`);
+    set();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(set) : null;
+    ro?.observe(docked);
+    return () => { ro?.disconnect(); root.style.removeProperty("--guide-clear"); };
+  }, [docked, suppressed]);
   const [above, setAbove] = useState(false);
 
   // Below the target if it fits, above it if it does not. Measured against the
@@ -249,7 +292,7 @@ export function GuideOverlay(props: {
   if (minimised) {
     return (
       <div className="gd-wrap" role="dialog" aria-label="Getting started">
-        <button className="gd-mini" onClick={() => setMinimised(false)}
+        <button ref={setMini} className="gd-mini" onClick={() => setMinimised(false)}
           title="Show the walkthrough again">
           <img src={TEACHER_ART} alt="" draggable={false}
             onError={(e) => { e.currentTarget.style.display = "none"; }} />

@@ -21,8 +21,10 @@ export function RewardText({ r }: { r: AchievementReward }) {
   );
 }
 
-/** How long a toast stays up untouched. */
-const TOAST_MS = 5000;
+/** How long a toast stays up untouched. It was 5s, and a tester's first
+ *  achievement "vanished in seconds" before they found it was tappable. The
+ *  Home tile keeps the count either way; this is just long enough to read. */
+const TOAST_MS = 12000;
 
 /** THE FIRST LEVEL-UP, AS A LINE INSTEAD OF A WALL. A brand-new save crosses
  *  five levels the moment its free pack is applied, and the modal for that was the

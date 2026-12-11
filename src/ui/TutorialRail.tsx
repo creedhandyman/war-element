@@ -11,7 +11,7 @@
  *  verb's `data-verb` — and re-measured every frame, because the hand fans, the
  *  board animates and the action ring moves with the acting card.
  */
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import type { Beat, TutorialDef, TutTarget } from "./tutorial";
 import { Celebration } from "./Celebration";
 
@@ -96,9 +96,20 @@ export function TutorialRail(props: {
   const say = beat && usedPre && beat.pre ? beat.pre : beat;
   const big = beat ? (actionable ? say!.big : beat.wait ?? "Watch the board.") : "";
   const small = beat && actionable ? say!.small : undefined;
-  // The line sits away from what it points at: low when the target is in the
-  // top half of the screen, high otherwise.
-  const low = live && rect!.y + rect!.h / 2 < window.innerHeight / 2;
+  // WHERE THE LINE SITS. It used to be pinned to the top of the screen unless
+  // the target was in the top half — and the top of a phone screen is the
+  // ENEMY's Home row, the row the first lesson is about (tester, 2026-12-10:
+  // "the tutorial banner covers the enemy's row"). Now it sits NEXT TO what it
+  // points at: just above a target in the lower half, just below one in the
+  // upper half. While the player waits (the enemy is moving) it goes to the
+  // bottom, over the hand and controls that cannot be used then anyway.
+  const GAP = 12;
+  const at: CSSProperties | undefined = !live
+    ? undefined
+    : rect!.y + rect!.h / 2 >= window.innerHeight / 2
+      ? { top: "auto", bottom: Math.max(8, window.innerHeight - rect!.y + GAP) }
+      : { top: Math.min(window.innerHeight - 120, rect!.y + rect!.h + GAP), bottom: "auto" };
+  const low = !live;
 
   return (
     <div className={`tut-rail${live ? " live" : " hold"}`} aria-live="polite">
@@ -121,7 +132,7 @@ export function TutorialRail(props: {
           anything, because the banner is already placed clear of what it points
           at. Quiet on purpose: the lesson is meant to be finished. */}
       {big ? (
-        <div className={`tut-say${low ? " low" : ""}`} role="status">
+        <div className={`tut-say${low ? " low" : ""}`} style={at} role="status">
           <b>{big}</b>
           {small && <span>{small}</span>}
           {skipRow}

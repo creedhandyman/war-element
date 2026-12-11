@@ -125,3 +125,16 @@ export const onboardingIndex = (s: OnboardStep | null): number =>
   s ? ONBOARDING_STEPS.findIndex((x) => x.id === s.id) : -1;
 
 export const ONBOARDING_COUNT = ONBOARDING_STEPS.length;
+
+/** THE PIPS THE PLAYER SEES — only the steps that apply to them.
+ *
+ *  The squad step is the rare one (`foldIntoSquad` puts the first pack straight
+ *  in whenever it fits), so drawing three pips for everyone made the guide jump
+ *  from step 1 to step 3 for almost every new player — a tester read it as a
+ *  step skipped. Two pips, pack then fight; the third appears only on the save
+ *  that actually has cards benched. */
+export function onboardingPips(s: OnboardStep | null): { index: number; count: number } | null {
+  if (!s) return null;
+  if (s.id === "squad") return { index: 1, count: 3 };
+  return { index: s.id === "pack" ? 0 : 1, count: 2 };
+}

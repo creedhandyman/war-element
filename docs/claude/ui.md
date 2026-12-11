@@ -552,3 +552,57 @@ format's size (`myDeckCheck`), which is what the 18/30 marks are guidance
 toward; casual and story take what you bring. And `customDecksFor` still drops
 only squads sized *exactly* for the other format, so an in-between squad (24,
 say) lists in both lobbies rather than vanishing from each.
+
+### The loaner seat — a new player can reach the Arena (owner, 2026-12-10)
+
+A tester playing as a new player could not start any Arena fight: a fresh save
+owns six cards after its free pack, a 4x4 squad is eighteen, the P1 seat
+defaulted to a premade, and `seatRefusal` refused it ("That is a premade —
+field a squad of your own"). The owner picked a LOANER over the other two
+options (field a short squad of your own cards; grant enough cards for 18).
+
+- **`loanerOffered`** (`data/squads.ts`, pure, tested in `squads.test.ts`): true
+  only in a casual fight (Quick match / casual Domination — not Streak,
+  Gauntlet, Draft, events, online or hot-seat) and only while the player has NO
+  squad that is both fieldable (every card owned) and legal for the board. The
+  first legal squad of their own ends the loan.
+- **`seatRefusal(..., loaner)`** lifts the premade refusal and nothing else; a
+  squad of your own with unowned cards is still refused.
+- **It pays nothing.** `startArenaMatch` freezes `loanerMatch.current`; the
+  arena settle effect returns after `reportSkillMatch` (the dial still learns),
+  so no shards, run, ladder or achievements, and the daily-goals effect skips
+  it too. The result screen's shard line reads the balance diff, so it shows 0
+  without a special case.
+- **Surfaces:** the deck sheet gets `loaners` (a "LOANERS · pay nothing" list,
+  with a subhead that says why), and the Start button carries a note.
+
+## Play-test fixes (2026-12-10) — where each one lives
+
+From a written new-player play-test. Each is small; the reason is in a comment
+at the site.
+
+- **Touch drag-to-place** (`Hand.tsx` `startTouchDrag`): HTML5 `draggable`
+  never fires from a finger. Pointer events (touch/pen only; a mouse keeps
+  HTML5) arm the same `onDragStartCard`, float a clone (`.hcard-ghost`, named
+  layer `--z-toast`), and drop through App's `onSlotDrop`. Props are read
+  through a ref because the drop handler reads the drag armed a render later.
+  `.hcard.summonable` is `touch-action: none` so the browser cannot cancel it.
+- **No text selection in a match**: `.wrap:not(.pre-match)` is
+  `user-select: none`.
+- **Hand fan**: `--fan-m` was capped at -14px, so even two cards overlapped on
+  a phone; it now spreads to a 3px gap and only overlaps when it must.
+- **"Move: used" before turn 1**: the engine locks movement during the free
+  opening deployment by setting `movedThisTurn`; the ⋯ readout says "Move: from
+  round 1" while `game.opening` is set.
+- **Story "Your squad here"** (home branch) drew `locals` only — the region's
+  element — while its note says every card fights. It draws the collection.
+- **Pack reveal**: one tap per card (a tap on a face-up card sends it away AND
+  turns the next, via `autoTurn`); the tally prints each card's rarity and a
+  "1 Legend · 1 Epic · 3 Rare" line.
+- **Level-up over a face-down pack**: the Shop reports `packBusy` from an
+  effect, one render after the save holds the pack, and the quiet level toast
+  fired in that gap. The toast now renders only when `!packBusy`.
+- **Achievement toast** stays 12s (was 5s).
+- **How to Play**: a five-line Quick start on top, the full reference folded in
+  a `<details>`; the speed-queue line no longer says "right-hand rail" to a
+  phone.

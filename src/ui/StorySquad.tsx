@@ -120,8 +120,13 @@ export function StorySquad(props: {
               split on Hard vs home, which were the only two ways to get here. */}
           <span className="sq-note">every card you own fights, in every region</span>
         </div>
+        {/* The WHOLE collection, local cards first — the note above says every
+            card fights. This drew `locals` alone, so a fresh save whose free pack
+            held no card of the region's element still showed one card here (a
+            tester: "still showed 1 card after opening the pack") while the
+            "+N" beside it counted the collection. */}
         <div className="sq-row">
-          {[...locals].slice(0, 12).map((id) => (
+          {[...new Set([...locals, ...save.collection])].slice(0, 12).map((id) => (
             <SquadCard key={id} id={id} onPreview={props.onPreview} />
           ))}
           {save.collection.length > 12 && (

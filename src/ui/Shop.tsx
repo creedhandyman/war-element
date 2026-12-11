@@ -412,11 +412,23 @@ export function Shop(props: {
   const nextCard = () => {
     dragPx.current = 0;
     setDrag(0);
-    // Face down: the gesture turns it. Face up: it sends it to the pile.
+    // Face down: the gesture turns it. Face up: it sends it to the pile AND
+    // turns the next one — ONE tap per card. It used to take two (turn, then
+    // send away), and a tester found ten taps for a five-card pack flat. The
+    // charge-up before an Epic or better still plays on the card it turns.
     if (!face) { turnTop(); return; }
     setFace(false);
+    autoTurn.current = shown + 1 < reveal.length;
     setShown((n) => Math.min(n + 1, reveal.length));
   };
+  /** Set by a tap that sent a card to the pile: turn the new top card as soon
+   *  as it is the top card (`turnTop` reads `shown`, so it waits a render). */
+  const autoTurn = useRef(false);
+  useEffect(() => {
+    if (!autoTurn.current) return;
+    autoTurn.current = false;
+    turnTop();
+  }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { if (chargeTimer.current) window.clearTimeout(chargeTimer.current); }, []);
   const onDragStart = (y: number) => { dragFrom.current = y; dragPx.current = 0; };
   const onDragMove = (y: number) => {
@@ -1122,6 +1134,10 @@ export function Shop(props: {
                       </span>
                       {/* A tooltip does not exist on a phone: the name is printed. */}
                       <i className="pack-chipname">{d.name}</i>
+                      {/* ...and the rarity, in words: the strip's border colour
+                          was the only place it was said, and a tester read the
+                          summary as not showing rarity at all. */}
+                      <i className={`pack-chiprar r-${d.rarity ?? "rare"}`}>{(d.rarity ?? "rare").toUpperCase()}</i>
                     </span>
                   );
                 })}
@@ -1131,6 +1147,14 @@ export function Shop(props: {
             {allShown && <>
             <div className="pack-sums">
               <div>New cards <b>{opened.fresh.length}</b> of {opened.pulled.length}</div>
+              <div className="pack-rarities">
+                {(["mythic", "legendary", "epic", "rare", "common"] as const)
+                  .map((r) => [r, opened.pulled.filter((id) => (getDef(id).rarity ?? "rare") === r).length] as const)
+                  .filter(([, n]) => n > 0)
+                  .map(([r, n], k) => (
+                    <span key={r}>{k > 0 && " · "}<b className={`r-${r}`}>{n} {r === "legendary" ? "Legend" : r[0].toUpperCase() + r.slice(1)}</b></span>
+                  ))}
+              </div>
               {opened.shiny.length > 0 && (
                 <div className="pack-foil">
                   Foil {opened.shiny.map((id) => getDef(id).name).join(", ")} <i className="foil-tag inline">✦</i>

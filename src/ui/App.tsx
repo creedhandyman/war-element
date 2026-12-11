@@ -235,13 +235,13 @@ import { autoPrefFor } from "./auto-prefs";
 import { DOMINATION_7X7, newDomination } from "../data/domination";
 import { FOIL_STATS, foilStatsFromLedger, type FoilStat } from "../data/foils";
 import { deckCodeFromUrl } from "../data/deck-code";
-import { absorbLegacy, loadSquads, seatRefusal, squadUsableIn, type Squad } from "../data/squads";
+import { absorbLegacy, loadSquads, loanerOffered, seatRefusal, squadUsableIn, type Squad } from "../data/squads";
 import { STORY_DEADLOCK_ROUNDS, STORY_ROUND_CAP, markSeen, newHero, rawStoredLoadouts } from "../data/story";
 import { EVENT_DECKS, completeEvent, eventForDeck, type GameEvent } from "../data/events";
 import { buildVoidEncounter, voidBossById, voidBossElements } from "../data/void-tower";
 import { seatTamedAlly, seatVoidBoss } from "./void-seat";
 import { battlePlaylist, REGION_TRACK, useGameMusic, type MusicTrack } from "./useGameMusic";
-import { FIRST_NODE, ONBOARDING_COUNT, onboardingIndex, onboardingStep } from "./Onboarding";
+import { FIRST_NODE, onboardingPips, onboardingStep } from "./Onboarding";
 import { GuideOverlay } from "./GuideOverlay";
 import { StruggleTip } from "./StruggleTip";
 import { tipMark } from "./struggle";
@@ -1528,6 +1528,17 @@ export function App() {
     if (mine) setP1DeckId(mine.id);
   }, [p1DeckId, modeCustoms, unfieldableSquads, onlineMode, storyNode, draftSeat, eventRun]);
   const myDeckCheck = validateDeck(resolveDeckCards(mySeatDeckId), boardSize);
+  /** A LOANER SEAT (owner, 2026-12-10). A new save owns six cards and a squad
+   *  is eighteen, so "your side fields what you own" shut every new player out
+   *  of the Arena. In a casual fight, until they have a legal squad of their
+   *  own, the premades are lent — the fight plays the same and pays nothing
+   *  (no shards, no achievements, no daily goals; see the settle effect). */
+  const loanerOpen = loanerOffered({
+    casual: arenaGame === "casual" && !onlineMode && !twoPlayer && !storyNode && !eventRun && !draftSeat,
+    squads: modeCustoms.map((d) => ({ cards: d.cards, fieldable: !unfieldableSquads.has(d.id) })),
+    legal: (cards) => validateDeck(cards as string[], boardSize).ok,
+  });
+  const onLoaner = loanerOpen && PREMADE_DECKS.some((d) => d.id === mySeatDeckId);
   const startGate: { ok: boolean; why?: string; warn?: string } = (() => {
     if (onlineMode || twoPlayer || storyNode) return { ok: true };
     const challenge = arenaGame === "gauntlet" || arenaGame === "streak" || arenaGame === "draft";
@@ -1541,6 +1552,7 @@ export function App() {
       owned: story.collection,
       premade: PREMADE_DECKS.some((d) => d.id === mySeatDeckId),
       exempt: !!draftSeat || !!eventRun,
+      loaner: onLoaner,
       nameOf: (id) => getDef(id).name,
     });
     if (refusal) return { ok: false, why: refusal };
@@ -1802,6 +1814,8 @@ export function App() {
   // A LOSS is recorded, not just a win — and before anything else — because a
   // run you can close the tab on is a run you cannot lose.
   const settledMatch = useRef<GameState | null>(null);
+  /** The match in progress was started on a LOANER seat — see `onLoaner`. */
+  const loanerMatch = useRef(false);
   // The shard balance the moment a match settled. The result screen shows what
   // the match PAID, and the payers are many (arena, online, events, the ladder,
   // a run clear, a story win) - so rather than re-derive each rate it reads the
@@ -1884,6 +1898,10 @@ export function App() {
     const foes = seatsOf(game).length - 1;
     const tableExtra = (duelPay: number) => tableWinPay(duelPay, game.boardSize, foes) - duelPay;
     setStory((prev) => {
+      // A LOANER pays nothing and counts for nothing — no shards, no run, no
+      // ladder, no achievements. The dial above still learned: it is a real
+      // fight and the AI should keep tracking the player through it.
+      if (loanerMatch.current && !event) return prev;
       // An event settles on its OWN path and never through `settleArena`, which
       // advances or ends a live Gauntlet run unconditionally — so routing an
       // event through it would burn a seat you never fought, or end the run
@@ -1996,6 +2014,7 @@ export function App() {
     if (!started || game.phase !== "gameover" || goalSettled.current === game) return;
     goalSettled.current = game;
     if (tutorialRun || trainingRun || twoPlayer || !game.win) return;
+    if (loanerMatch.current && !storyNode && !online) return;   // a loaner earns nothing
     const events = goalEventsFor({
       won: game.win.winner === (online ? online.myId : "P1"),
       by: game.win.by,
@@ -2642,6 +2661,10 @@ export function App() {
 
   function startArenaMatch() {
     setTrainingRun(null);
+    // Frozen at the start: the settle effect must pay what the fight was agreed
+    // as, whatever the lobby has changed to by the time it ends. A Rematch runs
+    // the same seats back, so it keeps this value.
+    loanerMatch.current = onLoaner;
     const humans: PlayerId[] = twoPlayer ? ["P1", "P2"] : ["P1"];
     // Only Domination seats more than two, and only against AI: hot-seat and
     // online both hand the other seat to a person, and there is one other
@@ -5645,9 +5668,12 @@ export function App() {
             <div className={`ctl-sub ${barMenu ? "open" : ""}`}>
               {/* Whether the turn's one move is spent is a readout, not an action,
                   but it belongs with the actions it constrains. */}
+              {/* During the free opening deployment the engine LOCKS movement by
+                  marking the move spent (phases.ts), so the plain readout said
+                  "Move: used" before the player had taken a turn. */}
               {myPrep && (
-                <span className={`mv ${game.prep?.movedThisTurn ? "used" : "ready"}`}>
-                  {game.prep?.movedThisTurn ? "Move: used" : "Move: available"}
+                <span className={`mv ${game.opening ? "locked" : game.prep?.movedThisTurn ? "used" : "ready"}`}>
+                  {game.opening ? "Move: from round 1" : game.prep?.movedThisTurn ? "Move: used" : "Move: available"}
                 </span>
               )}
               <select
@@ -5740,6 +5766,8 @@ export function App() {
             onPick={onPickHand}
             onDragStartCard={onDragStartCard}
             onDragEndCard={onDragEndCard}
+            onDragOverSquare={onSlotDragOver}
+            onDropSquare={onSlotDrop}
           />
         </div>
       )}
@@ -6015,7 +6043,12 @@ export function App() {
           <button className="lockin" onClick={() => setMarketNotes([])}>OK</button>
         </div>
       )}
-      {levelNote && !started && (
+      {/* Not while a pack is being turned. The Shop reports the reveal from an
+          effect, one render AFTER the save already holds the pack — so the
+          quiet level-up fired in that gap and a new player read "level 6"
+          over a pack still face down (tester, 2026-12-10). The level is paid
+          either way; the line waits for the cards, and its timer starts then. */}
+      {levelNote && !started && !packBusy && (
         <LevelToast to={levelNote.to} shards={levelNote.shards} onDone={() => setLevelNote(null)} />
       )}
       {achToastIds.length > 0 && !started && !levelUp && !levelNote && !packBusy && !builderOpen && !nav.builder
@@ -7005,7 +7038,14 @@ export function App() {
                     >
                       {arenaPrimary.label}
                     </button>
-                    {arenaPrimary.start && startGate.warn && (
+                    {arenaPrimary.start && onLoaner && (
+                      /* Said at the button, because it is a condition of the
+                         fight you are agreeing to, not a footnote. */
+                      <div className="ar-warn">
+                        Loaner squad · this match pays nothing. Build your own squad of {deckSizeFor(boardSize)} to earn shards.
+                      </div>
+                    )}
+                    {arenaPrimary.start && startGate.warn && !onLoaner && (
                       /* Quick match lets a half-built squad fight — that is what a
                          sandbox is for — but the engine never enforces deck size,
                          so "why did I run out of cards" had no answer anywhere on
@@ -7046,6 +7086,7 @@ export function App() {
               mine={pickSeat === "p1" || (twoPlayer && pickSeat === "p2")}
               premades={modePremades}
               customs={modeCustoms}
+              loaners={loanerOpen && pickSeat === "p1" ? modePremades : undefined}
               unfieldable={unfieldableSquads}
               value={pickSeat === "p1" ? p1DeckId
                 : pickSeat === "p2" ? p2DeckId
@@ -7390,8 +7431,8 @@ export function App() {
           cta={guideStep.cta}
           onCta={runGuideStep}
           ctaOffTargetOnly
-          stepIndex={onboardingIndex(guideStep)}
-          stepCount={ONBOARDING_COUNT}
+          stepIndex={onboardingPips(guideStep)!.index}
+          stepCount={onboardingPips(guideStep)!.count}
         />
       )}
       {rotateGated && <RotateGate />}
