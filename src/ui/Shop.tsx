@@ -30,7 +30,7 @@ import {
   BOX_BONUS_PACKS, BOX_COST, BOX_PACKS, BOX_PAID_PACKS, BOX_SAVING,
   CRAFT_COST, PACK_COST, PACK_SIZE, REGIONS, SHINY_CHANCE,
   applyPack, buyBox, buyPremadeDeck, canBuyBox, canBuyPremadeDeck, premadeDeckPrice, shopDecks, shopRefreshAt, type ShopDeckSize, canCraft, canOpenPack, canRerollFoil, craftCard, craftCostOf,
-  dupeEssenceFor, foilStatsOf, freePacks, keepFoilStat, openPack, packIsFree, packLeanCost,
+  dupeEssenceFor, foilStatsOf, freePacks, isFirstPack, keepFoilStat, openPack, packIsFree, packLeanCost,
   packLeanOf, packOdds, PACK_LEAN, PACK_LEAN_CHANGE_COST, rerollFoil, setPackLean, type PackResult, type StorySave,
 } from "../data/story";
 import { FOIL_BONUS, FOIL_REROLL_COST, FOIL_STAT_LABEL, foilStatOf, type FoilStat } from "../data/foils";
@@ -523,7 +523,7 @@ export function Shop(props: {
           </div>
           <div className="pack-sub"
             title={`If none of the first ${PACK_SIZE - 1} is Epic or better, the last card rolls ${GUARANTEE_LINE}.`}>
-            {PACK_SIZE} cards · at least one Epic or better
+            {PACK_SIZE} cards · at least one Epic or better{isFirstPack(save) ? " · one 1-cost card" : ""}
           </div>
 
           {/* ── THE ELEMENT LEAN ───────────────────────────────────────────

@@ -82,7 +82,10 @@ describe("pack odds are the odds a pack really rolls", () => {
     // the guarantee's only when nothing Epic-or-better came before it, and an
     // ordinary pull otherwise — so it is counted on whichever table it rolled.
     const rand = mulberry32(20260926);
-    const save = newSave();
+    // A save past its first pack: a brand-new one opens the FIRST free pack,
+    // whose opening slot is a 1-drop on purpose (`isFirstPack`) and so is not
+    // the pack these odds describe. That pack has its own test (first-pack).
+    const save = { ...newSave(), collection: [...newSave().collection, "leaf_oak"] };
     const seen: Record<string, number> = {};
     const seenG: Record<string, number> = {};
     let n = 0;

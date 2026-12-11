@@ -1897,6 +1897,42 @@ export interface PackResult {
   shiny: string[];
 }
 
+/** THE FIRST FREE PACK DEALS A 1-DROP.
+ *
+ *  A play-test of the first fight (L1, Spring Village Outskirts): "enemy cards
+ *  averaged cost 1.3, mine 2.7, no 1-cost card in hand". L1 fields Nettle (1),
+ *  Weeds (1) and Sticks (2); the player fields Sakuroot (3) plus whatever the
+ *  free pack dealt — and gold pays 1 a round through round 5. Measured on 300
+ *  fresh saves (pack opened, L1 dealt as App deals it, both seats on the
+ *  Learning AI, 2 seeds each), 29% of first squads held NO 1-drop and the
+ *  player's round-1 prep had nothing affordable 13% of the time (round 2: 11%),
+ *  against the enemy's 0%. `seedOpeningCurve` cannot help: it reorders the
+ *  deck, and there was nothing cheap in it to raise.
+ *
+ *  One slot fixes most of it: squads with no 1-drop 29% -> 0%, dead round-1 and
+ *  round-2 preps 13/11% -> 4/4%, average squad cost 3.02 -> 2.77, and the win
+ *  rate 97% -> 96%, inside noise (n=600 a variant). Two slots took dead turns
+ *  to 0/2% but the win to 94% and the squad to 2.45 — a pack of Rares nobody
+ *  would keep. A cost-2-or-less slot did about half as much (5/6%). Rounds 3-5
+ *  stay ~20% dead with or without it: a six-card squad has spent its cheap
+ *  cards by then, which no single pack slot changes.
+ *
+ *  FIRST FREE PACK ONLY: the opener uncleared, the collection still exactly
+ *  the starter, the pack owed. Derived from the save like `foldIntoSquad`'s
+ *  bound, so every save past its first pack rolls exactly as before. */
+export const FIRST_PACK_CHEAP_SLOTS = 1;
+/** What counts as cheap for it — the engine's `OPENING_CHEAP_COST`; a test
+ *  pins the two together (this module does not import the engine's state). */
+export const FIRST_PACK_CHEAP_COST = 1;
+
+export function isFirstPack(save: StorySave): boolean {
+  const opener = REGIONS[0]?.nodes[0]?.id;
+  if (!opener || everCleared(save).includes(opener)) return false;
+  if (!packIsFree(save)) return false;
+  const owned = new Set(save.collection);
+  return owned.size === new Set(STARTER_DECK).size && STARTER_DECK.every((id) => owned.has(id));
+}
+
 /** Open a pack. Pure — `rand` is injected so a test can pin every pull.
  *
  *  Pulls from the WHOLE card set rather than only what is missing: a pack that
@@ -1911,12 +1947,19 @@ export function openPack(save: StorySave, rand: () => number = Math.random): Pac
   const fresh: string[] = [];
   const refund: Record<string, number> = {};
   const shiny: string[] = [];
+  const first = isFirstPack(save);
 
   for (let i = 0; i < PACK_SIZE; i++) {
     // The last slot is the guarantee: if nothing Epic-or-better has shown up
     // yet, pull from that tier instead of the whole set.
     const guarantee = i === PACK_SIZE - 1 && !pulled.some(inPackGuarantee);
     let from = guarantee ? pool.filter(inPackGuarantee) : pool;
+    // The first pack's opening slot is a 1-drop — see `isFirstPack`. Every
+    // cost-1 card is a Rare, so this never touches the Epic guarantee above.
+    if (first && i < FIRST_PACK_CHEAP_SLOTS) {
+      const cheap = pool.filter((id) => getDef(id).cost <= FIRST_PACK_CHEAP_COST);
+      if (cheap.length) from = cheap;
+    }
     // THE LEAN: this slot comes from the chosen element alone, PACK_LEAN of the
     // time. The coin is only tossed when a lean is set, so a pack opened
     // without one rolls exactly as it always has.

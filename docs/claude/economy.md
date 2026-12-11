@@ -29,6 +29,25 @@ dialog keeps the old). The card view shows the foil as ONE pill
 - `foil-reroll.test.ts` pins the roll, the ledger, the cost/element, a save
   round-trip and the summon.
 
+## The first free pack deals a 1-drop (2026-12-10)
+
+A new-player play-test: the first fight (L1 — Nettle 1, Weeds 1, Sticks 2)
+"felt lopsided … no 1-cost card in hand". Measured on 300 fresh saves (pack
+opened, L1 dealt as App deals it, both seats Learning AI, 2 seeds each): 29% of
+first squads held no 1-drop and the player's round-1 prep had nothing
+affordable 13% of the time, the enemy's 0%. `seedOpeningCurve` only reorders a
+deck, so it cannot raise a cheap card the squad does not hold.
+
+`isFirstPack` (opener uncleared, collection still exactly `STARTER_DECK`, pack
+owed) makes slot 0 of THAT pack a cost-1 card (`FIRST_PACK_CHEAP_COST`). Every
+1-drop is a Rare, so the Epic guarantee is untouched; the lean still applies.
+Result: no-1-drop squads 29% → 0%, dead round-1/2 preps 13/11% → 4/4%, win
+97% → 96% (noise). Two slots: 0/2% but win 94% and a squad of Rares. A
+second starter card was not tried: two starters + a five-card pack is usually
+seven cards against a cap of six, so `foldIntoSquad` would stop and the Squad Builder step would come back. The
+Shop's pack line says "· one 1-cost card" while it applies. `pack-odds.test.ts`
+samples a post-first-pack save for that reason; `first-pack.test.ts` pins it.
+
 ## Pack element lean (owner's call, 2026-10-01)
 
 The Shop's Packs tab has an **Element lean** row (Any + the eight elements).
