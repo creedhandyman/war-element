@@ -6404,6 +6404,17 @@ export function App() {
                   onBack={() => enterArenaView("hub")}
                 />
 
+                {/* THE LOBBY'S THREE GROUPS — the questions, the versus card
+                    (with its reroll and the rest of the table), and the
+                    settings + Start. On a phone all four wrappers are
+                    `display: contents`, so the column is exactly the order
+                    below; on a desktop window the versus card takes the left
+                    and the questions, settings and Start stack on the right.
+                    `solo` when there is no versus card to show (a draft before
+                    its squad exists), so the right column does not sit beside
+                    an empty one. */}
+                <div className={`ar-lobby${arenaView === "draft" && !draftSeat ? " solo" : ""}`}>
+                <div className="ar-lobby-pre">
                 {/* PLAY A FRIEND is one door with two rooms behind it, and which
                     room is the first thing that screen asks — before the
                     battlefield, because a player JOINING a game chooses no
@@ -6725,6 +6736,9 @@ export function App() {
                   </div>
                 )}
 
+                </div>
+
+                <div className="ar-lobby-vs">
                 {/* THE VERSUS CARD. Two decks, viewer-relative — yours blue and the
                     opponent's red, the same pairing the board uses, so the seats
                     read the same way in the lobby as they do in the match.
@@ -6956,7 +6970,9 @@ export function App() {
                     </div>
                   </div>
                 )}
+                </div>
 
+                <div className="ar-lobby-post">
                 {/* THE THIRD LEVEL — the choices a match rarely needs, behind one
                     summary line: the battlefield, and how much the AI knows. AI
                     screens only; a friend's screen asks its one question outright. */}
@@ -7059,6 +7075,8 @@ export function App() {
                     )}
                   </div>
                 )}
+                </div>
+                </div>
               </>
             )}
           </div>

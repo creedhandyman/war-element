@@ -270,6 +270,13 @@ export function HomeScreen(props: {
           </button>
         </div>
 
+        {/* THE TWO COLUMNS. On a phone these three wrappers are
+            `display: contents` and the screen is the one column it always
+            was; on a desktop window they become two columns — what is
+            happening on the left, the fixed doors on the right — so a 1280px
+            screen is not one long phone-width scroll down its middle. */}
+        <div className="home-cols">
+        <div className="home-main">
         <button className="home-cont" onClick={() => props.onStory(region.id)}>
           {region.art && <span className="home-cont-art" style={{ backgroundImage: `url(${region.art})` }} aria-hidden="true" />}
           <span className="home-cont-veil" aria-hidden="true" />
@@ -349,7 +356,9 @@ export function HomeScreen(props: {
             </div>
           </>
         )}
+        </div>
 
+        <div className="home-side">
         {/* THE EVENTS, as a matched set. Their own section rather than seats in
             the band above, because that band promotes its head to a card and
             leaves the rest as rows — which rendered one of a matched pair with
@@ -440,6 +449,8 @@ export function HomeScreen(props: {
               ? <span className="home-tile-num">{lessonsWon} OF {LESSONS.length} WON</span>
               : <span className="home-tile-num gold">ALL WON</span>}
           </button>
+        </div>
+        </div>
         </div>
 
         {/* The mark, at the foot of the screen the game opens on — after the

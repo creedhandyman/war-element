@@ -3453,21 +3453,72 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
 }
 .dp-build:hover { background: rgba(201, 162, 75, .08); color: var(--gold-lit); }
 
-/* Desktop: a lone phone column would strand the lobby in the middle of a
-   1440px screen, so the versus card widens and the two seats sit side by
-   side — the same pairing, read left-to-right instead of top-to-bottom. */
+/* The lobby's groups (App.tsx). On a phone they are not boxes at all — their
+   children are `.arena`'s own flex items, in source order, with its 10px gap —
+   so the phone column is byte-for-byte the one it was before they existed. */
+.ar-lobby, .ar-lobby-pre, .ar-lobby-vs, .ar-lobby-post { display: contents; }
+
 @media (min-width: 900px) {
-  .arena { width: min(880px, 96vw); }
+  /* 1200, not 880: at 880 the hub was one list stretched across the middle
+     of the window and the lobby a single phone column under a wide hero
+     (new-player play-test, 2026-12). The width now goes to COLUMNS. */
+  .arena { width: min(1200px, 96vw); }
   .ar-hero { height: 190px; }
-  .ar-vs { flex-direction: row; align-items: stretch; gap: 0; }
-  /* Capped: `flex: 1` on the row let a seat grow to 394px on a 900px screen,
-     which is a lot of empty gradient under two lines of text. The art widens
-     with the card so the extra room goes to the painting, not the void. */
-  .ar-vs > .ar-seat { flex: 1; min-width: 0; max-height: 232px; }
+  /* THE HUB: six doors in a grid instead of one long stretched list. Every
+     card already ellipsises its subtitle, so a narrower track is safe. */
+  .ah-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ah-card { min-height: 76px; }
+  /* Six doors fill two rows, so the height the list gave back goes to the
+     title art — 190px cut the lockup through its second word. On the hub
+     only: a mode screen has no hero. */
+  .ar-hero { height: clamp(190px, 32vh, 300px); }
+  .ah-foot { max-width: 560px; width: 100%; align-self: center; }
+  /* THE LOBBY: the versus card on the left — it is the screen's subject —
+     and the questions, the settings and Start stacked on the right, so the
+     primary action sits beside the matchup instead of a scroll below it. */
+  .ar-lobby {
+    display: grid; flex: none; align-items: start;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-areas: "vs pre" "vs post";
+    grid-template-rows: auto 1fr;
+  }
+  .ar-lobby-pre, .ar-lobby-vs, .ar-lobby-post { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .ar-lobby-pre { grid-area: pre; }
+  .ar-lobby-vs { grid-area: vs; }
+  .ar-lobby-post { grid-area: post; }
+  /* Quick match asks nothing before its versus card; an empty group must not
+     leave a gap above the settings row. */
+  .ar-lobby-pre:empty { display: none; }
+  /* The sticky footer's fade exists to lift Start off content scrolling under
+     it at the foot of a phone. Here Start sits mid-column under the settings,
+     nothing scrolls beneath it, and the fade only drew a dark box round it. */
+  .ar-lobby-post > .ar-foot { background: none; }
+  .ar-lobby-pre:not(:empty) { margin-bottom: 10px; }
+  /* A draft before its squad: no versus card, so one centred column. */
+  .ar-lobby.solo { grid-template-columns: minmax(0, 640px); grid-template-areas: "pre" "post"; justify-content: center; }
+  /* The art widens with the card so the extra room goes to the painting,
+     not the void. (Also the deck picker's rows, which share the class.) */
   .ar-seat-art { width: 46%; }
+}
+
+/* THE PAIR SIDE BY SIDE — the same pairing, read left-to-right instead of
+   top-to-bottom. Only from 1180: the versus card is the lobby's LEFT column
+   now, and below this that column is ~470px — a phone's width, where two
+   seats side by side came out 190px each and a deck name ran into the art.
+   There the pair stacks exactly as it does on a phone. */
+@media (min-width: 1180px) {
+  .ar-vs { flex-direction: row; align-items: stretch; gap: 0; }
+  /* Capped: `flex: 1` on the row let a seat grow to 394px, which is a lot
+     of empty gradient under two lines of text. The MIN is for the opposite
+     case: with a column to itself the pair would otherwise be two 140px
+     strips under a band of nothing. Not the extra table seats — those are
+     the smaller `.ar-table-seats .ar-seat`. */
+  .ar-vs > .ar-seat { flex: 1; min-width: 0; min-height: 200px; max-height: 232px; }
   .ar-vsline { flex: none; flex-direction: column; padding: 0 14px; }
   .ar-vsline span { width: 1px; height: auto; flex: 1; background: linear-gradient(180deg, transparent, rgba(201, 162, 75, .4)); }
   .ar-vsline span:last-child { background: linear-gradient(180deg, rgba(201, 162, 75, .4), transparent); }
+  /* ...and the hub's six doors fit three across. */
+  .ah-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* ── Deck source select + Build button in the picker ──────────────────────── */
@@ -6968,11 +7019,39 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
 /* Desktop: the same widening the Arena gets at 900px (owner, 2026-10-01), so
    the two sibling screens stay one width as you tab between them. Every Home
    section is already fluid; only the logo band and the tile row change shape. */
+/* The two columns' wrappers (HomeScreen.tsx) are not boxes on a phone: their
+   children stay `.home-screen`'s own flex items, in source order, so the
+   phone column — `.home-gap` pushing the tiles down included — is unchanged. */
+.home-cols, .home-main, .home-side { display: contents; }
+
 @media (min-width: 900px) {
-  .home-screen { width: min(880px, 96vw); }
+  /* 1200, matching the Arena: at 880 Home was still one phone-width stack
+     down the middle of the window, its tiles below the fold of an 800px
+     screen (new-player play-test, 2026-12). Two columns now: what is
+     happening on the left, the doors that are always there on the right. */
+  .home-screen { width: min(1200px, 96vw); }
   .home-logo { height: 220px; }
-  .home-prep { grid-template-columns: repeat(5, 1fr); }
-  .home-tile.trn { grid-column: auto; }
+  .home-cols {
+    flex: none; display: grid; align-items: start;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  .home-main, .home-side { display: flex; flex-direction: column; min-width: 0; }
+  /* The spacer only exists to push the tiles to the foot of a tall phone; in
+     a column beside other content it is a hole. */
+  .home-gap { display: none; }
+  /* The events stay a matched pair across their column. The phone's
+     auto-fill made three tracks here and left the third empty beside the
+     two tiles; two tracks at the phone's 4:5 would be 290px tall, so the
+     portrait is cropped wider (the art is anchored at its face, 12% down). */
+  .home-evs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-ev { aspect-ratio: 5 / 4; }
+  /* Both account pills carry `margin-left: auto` (for the phone's wrap), so
+     across 1200px the row's slack split into two holes — purses floating in
+     the middle. One hole: the hero on the left, everything of theirs on the
+     right. Two classes, because `.home-acct` is declared later in the file. */
+  .home-you .home-acct { margin-left: 0; }
+  /* The tiles keep the phone's two-by-two in their column, the fifth across
+     the row — five across a 470px column would be 86px tiles. */
 }
 
 /* ── achievements (owner, 2026-09-28) ─────────────────────────────────────
