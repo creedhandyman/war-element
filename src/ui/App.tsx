@@ -460,6 +460,15 @@ interface ResumePlace {
   builderOpen: boolean;
 }
 
+/** The Pass button's label, which says what pressing it does: hands the turn
+ *  over, or — when every other seat has already passed — starts the battle
+ *  (or, in the free opening deployment, round one). */
+function passLabel(game: GameState): string {
+  const passes = game.prep?.consecutivePasses ?? 0;
+  if (passes + 1 < seatsOf(game).length) return "Pass";
+  return game.opening ? "Pass → Round 1" : "Pass → Battle";
+}
+
 export function App() {
   const [game, setGame] = useState<GameState>(() => createInitialState(newSeed()));
   const [sel, setSel] = useState<Selection>(null);
@@ -3505,17 +3514,17 @@ export function App() {
     if (me === null) return "Summoned.";
     const verb = next.opening ? "Deployed" : "Summoned";
     if (next.players[me].hand.some((h) => summonSquare(next, me, h.handId)))
-      return `${verb}. Keep going, or <b>Pass Priority</b>.`;
+      return `${verb}. Keep going, or <b>Pass</b>.`;
     // Nothing else is playable — say WHICH wall was hit, because the two have
     // opposite answers: a full row wants a card moved forward, an empty purse
     // wants the round to end.
     const roomLeft = next.domination
       ? homeSlots(next, me).some((sq) => !cardAt(next, sq.row, sq.col))
       : openHomeSlots(next, me).length > 0;
-    if (!roomLeft) return `${verb}. Your Home row is full — <b>Pass Priority</b>.`;
+    if (!roomLeft) return `${verb}. Your Home row is full — <b>Pass</b>.`;
     return next.opening
-      ? `${verb}. Nothing else fits your opening — <b>Pass Priority</b>.`
-      : `${verb}. Nothing else in hand is affordable yet — <b>Pass Priority</b>.`;
+      ? `${verb}. Nothing else fits your opening — <b>Pass</b>.`
+      : `${verb}. Nothing else in hand is affordable yet — <b>Pass</b>.`;
   }
 
   /** Stage for confirm, or just place it — see `needsConfirm`. */
@@ -4290,7 +4299,7 @@ export function App() {
         if (chk.ok) {
           castSpell(
             { type: "CAST_SPELL", player: me, spellId: sel.spellId, targetIds: ids },
-            `${spell.name} cast. Keep going, or <b>Pass Priority</b>.`,
+            `${spell.name} cast. Keep going, or <b>Pass</b>.`,
           );
         } else {
           setHint(`⚠ ${chk.reason}`);
@@ -4318,7 +4327,7 @@ export function App() {
           setSpellPicks({ ids: [], slots: [] });
           castSpell(
             { type: "CAST_SPELL", player: me, spellId: sel.spellId, targetIds: ids },
-            `${spell.name} cast. Keep going, or <b>Pass Priority</b>.`,
+            `${spell.name} cast. Keep going, or <b>Pass</b>.`,
           );
         } else {
           setSpellPicks({ ids: [], slots: [] });
@@ -4362,7 +4371,7 @@ export function App() {
         if (chk.ok) {
           castSpell(
             { type: "CAST_SPELL", player: me, spellId: sel.spellId, targetIds: ids, slots },
-            `${spell.name} cast. Keep going, or <b>Pass Priority</b>.`,
+            `${spell.name} cast. Keep going, or <b>Pass</b>.`,
           );
         } else {
           setHint(`⚠ ${chk.reason}`);
@@ -4376,8 +4385,8 @@ export function App() {
           castSpell(
             { type: "CAST_SPELL", player: me, spellId: sel.spellId, row, col },
             spell.trap?.row
-              ? `${spell.name} set on every empty slot of row ${row + 1}. Keep going, or <b>Pass Priority</b>.`
-              : `${spell.name} set. Keep going, or <b>Pass Priority</b>.`,
+              ? `${spell.name} set on every empty slot of row ${row + 1}. Keep going, or <b>Pass</b>.`
+              : `${spell.name} set. Keep going, or <b>Pass</b>.`,
           );
         } else {
           setHint(`⚠ ${chk.reason}`);
@@ -4410,7 +4419,7 @@ export function App() {
       if (spell.kind === "wall" || (spell.kind === "aoe" && spell.area !== "board")) {
         const chk = canCastSpell(game, me, sel.spellId, { row });
         if (chk.ok) {
-          castSpell({ type: "CAST_SPELL", player: me, spellId: sel.spellId, row }, `${spell.name} cast. Keep going, or <b>Pass Priority</b>.`);
+          castSpell({ type: "CAST_SPELL", player: me, spellId: sel.spellId, row }, `${spell.name} cast. Keep going, or <b>Pass</b>.`);
         } else if (clicked) {
           setDetailId(clicked.instanceId);
         } else {
@@ -4422,7 +4431,7 @@ export function App() {
       // (including both of Chill's modes). Same shape either way: the click IS
       // the target, and canCastSpell decides whether it's a legal one.
       if (clicked && canCastSpell(game, me, sel.spellId, { targetId: clicked.instanceId, mode: sel.mode }).ok) {
-        castSpell({ type: "CAST_SPELL", player: me, spellId: sel.spellId, targetId: clicked.instanceId, mode: sel.mode }, `${spell.name} cast. Keep going, or <b>Pass Priority</b>.`);
+        castSpell({ type: "CAST_SPELL", player: me, spellId: sel.spellId, targetId: clicked.instanceId, mode: sel.mode }, `${spell.name} cast. Keep going, or <b>Pass</b>.`);
       } else if (clicked) {
         setDetailId(clicked.instanceId);
       } else {
@@ -4466,7 +4475,7 @@ export function App() {
       }
       if (check.ok) {
         dispatch({ type: "MOVE", player: me, instanceId: sel.instanceId, to: { row, col } as Pos });
-        setHint("Moved (one move per turn). Summon more, or <b>Pass Priority</b>.");
+        setHint("Moved (one move per turn). Summon more, or <b>Pass</b>.");
       } else {
         setHint(`⚠ ${check.reason}`);
         setSel(null);
@@ -5277,7 +5286,7 @@ export function App() {
         setHint(`⚠ ${r.reason}`);
       } else if (r.intent.type === "MOVE") {
         dispatch(r.intent);
-        setHint("Moved (one move per turn). Summon more, or <b>Pass Priority</b>.");
+        setHint("Moved (one move per turn). Summon more, or <b>Pass</b>.");
       } else {
         dispatchStrike(r.intent);
       }
@@ -5392,7 +5401,7 @@ export function App() {
                     setAimedSpellRow(null);
                     castSpell(
                       { type: "CAST_SPELL", player: me, spellId: sel.spellId, row: aimedSpellRow },
-                      `${spell.name} cast. Keep going, or <b>Pass Priority</b>.`,
+                      `${spell.name} cast. Keep going, or <b>Pass</b>.`,
                     );
                   }}
                 >
@@ -5669,7 +5678,7 @@ export function App() {
                   if (chk.ok)
                     castSpell(
                       { type: "CAST_SPELL", player: me, spellId: sel.spellId, targetIds: ids, slots },
-                      `${spell.name} cast. Keep going, or <b>Pass Priority</b>.`,
+                      `${spell.name} cast. Keep going, or <b>Pass</b>.`,
                     );
                   else setHint(`⚠ ${chk.reason}`);
                   return;
@@ -5689,19 +5698,17 @@ export function App() {
               ) : rerouteReady ? (
                 `Move ${spellPicks.slots.length}`
               ) : staged ? (
-                // Same width as "Pass Priority" on purpose: the phone rule is
+                // Shorter than "Pass → Battle" on purpose: the phone rule is
                 // `white-space: nowrap; overflow: hidden`, so a longer label
                 // clips. The full sentence is in the title and in the hint,
                 // which already reads "Confirm placement — …".
                 "Confirm first"
               ) : (
-                <>
-                  {passAsk ? "Pass anyway?" : "Pass Priority"}
-                  <span className="pass-dots" title="Two consecutive passes → Battle">
-                    <span className={`pd ${(game.prep?.consecutivePasses ?? 0) >= 1 ? "on" : ""}`} />
-                    <span className={`pd ${(game.prep?.consecutivePasses ?? 0) >= 2 ? "on" : ""}`} />
-                  </span>
-                </>
+                // SAY WHAT THE PRESS DOES. It read "Pass Priority" with two dots
+                // that filled as the sides passed — jargon plus a code to learn,
+                // to answer the one question a new player has about this button:
+                // does pressing it start the fight? Now the label says so.
+                passAsk ? "Pass anyway?" : passLabel(game)
               )}
             </button>
             {/* CANCEL, in the bar and not behind a menu.
@@ -5841,6 +5848,7 @@ export function App() {
             foils={foilIds}
             // The scripted lessons speak in their own voice; the cue would talk over it.
             cue={!tutDef && !trainingRun}
+            moving={sel?.kind === "card" && game.cards[sel.instanceId] ? getDef(game.cards[sel.instanceId].defId).name : null}
             onPick={onPickHand}
             onDragStartCard={onDragStartCard}
             onDragEndCard={onDragEndCard}

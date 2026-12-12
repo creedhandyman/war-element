@@ -2416,11 +2416,10 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
    being a rule here and a coincidence there. */
 .bp-hint { display: none; }
 .bp-hint b { color: var(--ink); }
-/* Pass Priority: primary, full-width; the pass-dots ride inside it. */
+/* Pass: primary, full-width. Its label says what the press does (passLabel). */
 
 .pass-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 7px 12px; }
-.pass-btn .pass-dots { margin: 0; }
-/* Secondary controls sit in one compact row under Pass Priority. */
+/* Secondary controls sit in one compact row under Pass. */
 .ctl-sub { display: flex; flex-wrap: nowrap; gap: 5px; align-items: center; justify-content: flex-end; }
 /* The overflow button and its menu are the COMPACT tier's answer to a second
    button row. Desktop has the height to spare, so there `.ctl-sub` stays the
@@ -2441,9 +2440,6 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
 /* It had no disabled look at all, so a ghost that could not be pressed — "Open
    another" with no shards — looked exactly like one that could. */
 .ghost:disabled { opacity: 0.45; cursor: default; }
-.pass-dots { display: flex; gap: 4px; align-items: center; }
-.pd { width: 9px; height: 9px; border-radius: 50%; background: var(--panel-line); border: 1px solid var(--ink-faint); }
-.pd.on { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 8px rgba(167, 139, 250, 0.6); }
 /* inline-block so its opacity pulse (.mv.ready) can run on the compositor; the
    same in both states, so the move being spent does not reflow the bar. */
 .mv { display: inline-block; font-size: 10px; color: var(--legal); font-weight: 700; }
@@ -4959,8 +4955,14 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
     flex: 1 1 0; min-width: 0; padding: 0 2px; gap: 3px;
     flex-direction: row; align-items: center; justify-content: center; border-radius: var(--r-pip);
   }
-  .queue-rail .qname, .queue-rail .qtag { display: none; }
-  .queue-rail .qsp { font-size: var(--fs-2); font-variant-numeric: tabular-nums; }
+  /* The NAME stays, cut to fit. A strip of bare "7 ● 3 ●" read as a code: the
+     number is the card's speed, and without the name there was nothing to say
+     which card it was or that this is the order they act in. With two or three
+     cards the names fit whole; with eight they shorten to a few letters, and
+     the speed and colour still carry the order. */
+  .queue-rail .qtag { display: none; }
+  .queue-rail .qname { flex: 0 1 auto; min-width: 0; font-size: var(--fs-1); font-weight: 600; color: var(--ink-dim); }
+  .queue-rail .qsp { flex: none; font-size: var(--fs-2); font-variant-numeric: tabular-nums; }
   .queue-rail .el-dot { width: 6px; height: 6px; flex: none; }
   /* "Board is empty." is a sentence for the desktop rail; here the strip is a row of
      speed pips and the line floated, faint, over the board's corner. */
@@ -10913,3 +10915,17 @@ button.deck-shot { padding: 0; cursor: pointer; }
    up the board token's `inset: 3%` — on a relatively positioned tile that
    nudged Acorn and Reptilian a few pixels down and right of their row. */
 .deck-thumb.gal-card.token { inset: auto; }
+
+/* Shop: the pack's small print, folded under its Open button (Shop.tsx). */
+/* The body, not the <details>, is the flex box: display on <details> itself is
+   recent in some browsers. */
+.pack-more { width: 100%; text-align: center; }
+.pack-more-body { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: left; }
+.pack-more > summary {
+  display: inline-block; cursor: pointer; list-style: none; margin-top: 4px; padding: 6px 12px; border-radius: var(--r-chip);
+  border: 1px solid var(--panel-line); color: var(--ink-dim); font-size: var(--fs-2); font-weight: 700;
+}
+.pack-more > summary::-webkit-details-marker { display: none; }
+.pack-more > summary::after { content: " ▾"; color: var(--ink-faint); }
+.pack-more[open] > summary::after { content: " ▴"; }
+.pack-more[open] > summary { margin-bottom: 4px; }

@@ -265,3 +265,35 @@ and 5 tiles still all show up at once." Features now wait for a milestone:
   own fresh save carries every gift id from birth.
 - `unlocks.test.ts` pins the milestones, `THRONE_CLEARS` against the map, the
   veteran signals, the Arena locks and that each screen reads its gate.
+
+## First-time tips: say a rule the first time it happens — `ui/moments.ts`
+
+The struggle tips speak when the player is stuck. First-time tips cover the
+other case. The first time a rule actually happens on the player's board, the
+same one-line slot (`StruggleTip.tsx`) says what happened. Each tip shows once
+in the player's life (`tip:m:<id>` in `taught`), and "No more tips" turns off
+both kinds.
+
+- **Signs**, all read off two consecutive states:
+  - the first battle phase (`m:battle`);
+  - Home-row gold (`m:income`);
+  - an enemy stepping onto your Home row before the round ends
+    (`m:enemy-home`, the warning the after-the-fact "captured" tip never
+    gave);
+  - your card reaching their Home row (`m:my-home`), then taking a square
+    (`m:took`);
+  - each status kind landing on your card (`m:status:<KIND>`), quoting
+    STATUS_TEXT;
+  - a Field on the board (`m:field`), quoting `field-text.ts`.
+- Home-row tips never fire in Domination or the Void Tower, where capture is
+  off.
+- **Limits**:
+  - at most `MOMENTS_PER_MATCH` (4) a match, and one per round+phase;
+  - a struggle tip outranks them and is left to finish;
+  - an earlier first-time tip gives way after `MOMENT_READ_MS` (5s), because
+    the first match's gold line and first battle land seconds apart.
+- In the first story fight, measured in the preview, they show as: field
+  (deploy), gold (round 1 prep), battle (round 1 battle).
+- `moments.test.ts` fires every tip on an edited tutorial state, checks the
+  silent cases (old news, the enemy's statuses, a lost square, Void Tower,
+  game over), and checks that lines stay short.

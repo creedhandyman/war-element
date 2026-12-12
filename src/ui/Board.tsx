@@ -1,5 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import type { BossTelegraph, CardInstance, FieldBuff, FieldState, GameState, PlayerId, Pos } from "../engine";
+import type { BossTelegraph, CardInstance, GameState, PlayerId, Pos } from "../engine";
+import { describeFieldBuff } from "./field-text";
 import type { StrikeZone } from "./attack-zone";
 import { cardAt, enemyOf, getSpell, homeRow, isContested } from "../engine";
 import { getDef } from "../data/cards";
@@ -7,29 +8,6 @@ import { Slot } from "./Slot";
 import { AURA_GLOW_MS, auraArrivals, type AuraGlow } from "./aura-glow";
 import { cardThumbSrc, EL_COLOR, poiHolderSuit } from "./shared";
 import { dominationMap, isImpassable, isRoad, isShrine, isWell, poiAt, poiRing } from "../data/domination";
-
-/** Plain-language summary of a live Field's numeric bonuses. Used for terrain,
- *  whose printed spell text describes a stronger thing than it is running. */
-const BUFF_LABEL: [keyof FieldBuff, (n: number) => string][] = [
-  ["regen", (n) => `REGEN ${n} each round`],
-  ["shield", (n) => `+${n} shield`],
-  ["sp", (n) => `+${n} SP`],
-  ["dmgBonus", (n) => `+${n} DMG`],
-  ["block", (n) => `BLOCK ${n}`],
-  ["reflect", (n) => `REFLECT ${n}`],
-  ["specialDiscount", (n) => `Specials cost ${n} less`],
-  ["electrify", (n) => `+${n} Electrify DMG`],
-  ["drainBonus", (n) => `+${n} DRAIN`],
-  ["push", (n) => `+${n} knockback`],
-];
-
-function describeFieldBuff(f: FieldState): string {
-  const parts = BUFF_LABEL
-    .filter(([k]) => typeof f[k] === "number" && (f[k] as number) > 0)
-    .map(([k, label]) => label(f[k] as number));
-  return parts.length ? `${parts.join(", ")} for its own element.` : "No standing bonus.";
-}
-
 
 /** What a square IS on a Domination map — closed ground, a lane, a shrine, or
  *  part of a Point and who currently holds it. Undefined in every other match,

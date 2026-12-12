@@ -213,6 +213,8 @@ export function Hand(props: {
   /** Show the one-line "what now?" cue when no card is being looked at. Off while
    *  a scripted lesson is speaking in its own voice. */
   cue?: boolean;
+  /** Name of the board card picked up to move (the cue says so). */
+  moving?: string | null;
 }) {
   const { game, player } = props;
   const me = game.players[player];
@@ -502,6 +504,7 @@ export function Hand(props: {
       {!lookId && props.cue !== false && (() => {
         const cue = turnCue({
           game, player, summonable: props.summonableHandIds.size, handSize: n, homeRowOpen: props.homeRowOpen,
+          moving: props.moving,
         });
         return cue ? (
           <div className={`turn-cue ${cue.tone}`} role="status" aria-live="polite"><i aria-hidden="true" />{cue.text}</div>

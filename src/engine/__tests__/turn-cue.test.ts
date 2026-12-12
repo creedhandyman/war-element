@@ -6,7 +6,7 @@ import { turnCue } from "../../ui/turn-cue";
 import { prepState } from "./helpers";
 
 const clone = (s: GameState): GameState => structuredClone(s);
-const ask = (game: GameState, o: Partial<{ summonable: number; handSize: number; homeRowOpen: boolean }> = {}) =>
+const ask = (game: GameState, o: Partial<{ summonable: number; handSize: number; homeRowOpen: boolean; moving: string | null }> = {}) =>
   turnCue({ game, player: "P1", summonable: 2, handSize: 3, homeRowOpen: true, ...o });
 
 describe("turnCue", () => {
@@ -31,6 +31,22 @@ describe("turnCue", () => {
     expect(ask(g)?.text).toMatch(/first is free/);
     // ...but only while a card can actually be placed.
     expect(ask(g, { summonable: 0 })?.text).not.toMatch(/first is free/);
+  });
+
+  it("after the free card, says to Pass: movement is locked until round 1", () => {
+    const g = clone(mine);
+    g.opening = { P1: 0, P2: 1 };
+    const cue = ask(g, { summonable: 0 })?.text ?? "";
+    expect(cue).toMatch(/Pass to start round 1/);
+    expect(cue).not.toMatch(/move a card/);
+  });
+
+  it("names the card picked up to move, instead of the hand's advice", () => {
+    expect(ask(mine, { moving: "Sakuroot" })?.text).toBe("Move Sakuroot: tap a glowing square");
+    // Not on the other side's turn.
+    const g = clone(mine);
+    g.prep!.priority = "P2";
+    expect(ask(g, { moving: "Sakuroot" })?.text).toBe("Their move…");
   });
 
   it("waits calmly while the other side holds priority", () => {

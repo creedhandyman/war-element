@@ -41,7 +41,7 @@ export function RulesBook(props: { onClose: () => void }) {
             <ol className="rules-steps">
               <li><b>Win</b> by wiping out the enemy's cards, or by keeping a card alive on one of their red Home slots at the end of a round — take them all and you win.</li>
               <li><b>Summon</b>: {tap} a glowing card in your hand, then a glowing slot on your Home row. Its cost in <b>Gold</b> is the number in its corner. Gold comes in every round.</li>
-              <li><b>Move</b>: {tap} one of your cards, then a glowing square. One move per turn. <b>Pass Priority</b> when you are done.</li>
+              <li><b>Move</b>: {tap} one of your cards, then a glowing square. One move per turn. <b>Pass</b> when you are done.</li>
               <li><b>Battle</b>: once both sides pass, cards act fastest first (<b>SP</b>). When yours is up, pick <b>Basic</b> or <b>Special</b> (costs <b>Magic</b>), then {tap} a glowing target.</li>
               <li><b>Stuck?</b> {Tap} any card to read what it does. The Training Ground teaches one idea per fight.</li>
             </ol>
@@ -160,7 +160,7 @@ export function RulesBook(props: { onClose: () => void }) {
                 <b>Prep</b>: glowing hand cards are affordable — {tap} one, then a
                 glowing Home slot to summon (any number per turn). {Tap} a board card,
                 then a glowing slot to move (one move per priority turn). Cast Spells
-                here too. <b>Pass Priority</b> when done — once every seat has passed in
+                here too. <b>Pass</b> when done — once every seat has passed in
                 a row, the battle starts.
               </li>
               <li>
@@ -578,7 +578,7 @@ export function RulesBook(props: { onClose: () => void }) {
               <li>
                 <b>Prep — you have priority.</b> Spend Gold to summon a Ranger onto a
                 glowing Home slot, then move your Tank up into a middle lane (+1 DMG
-                for the hill). Cast a Spell if you like. <b>Pass Priority.</b>
+                for the hill). Cast a Spell if you like. <b>Pass.</b>
               </li>
               <li>
                 <b>The AI preps</b>, then passes. Every seat has now passed in a row → the

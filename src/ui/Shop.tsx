@@ -536,79 +536,6 @@ export function Shop(props: {
             {PACK_SIZE} cards · at least one Epic or better{isFirstPack(save) ? " · one 1-cost card" : ""}
           </div>
 
-          {/* ── THE ELEMENT LEAN ───────────────────────────────────────────
-              Each card has a coin-flip's chance to come from the chosen
-              element; the rest of the set can still turn up. First pick free,
-              a change after that costs a pack's worth of shards — and asks. */}
-          <div className="lean">
-            <div className="odds-head">
-              ELEMENT LEAN <em>{lean
-                ? `about ${Math.round((PACK_LEAN + (1 - PACK_LEAN) / REGIONS.length) * 100)}% of each pack is ${lean}`
-                : "packs draw evenly from every element"}</em>
-            </div>
-            <div className="lean-row">
-              <button className={`lean-chip ${lean === null ? "on" : ""}`} onClick={() => pickLean(null)}>Any</button>
-              {REGIONS.map((r) => (
-                <button key={r.element}
-                  className={`lean-chip ${lean === r.element ? "on" : ""}`}
-                  style={lean === r.element ? { borderColor: EL_COLOR[r.element as keyof typeof EL_COLOR] } : undefined}
-                  onClick={() => pickLean(r.element)}
-                  title={`Lean packs toward ${r.element}`}>
-                  <img src={EL_ICON[r.element as keyof typeof EL_ICON]} alt={r.element} draggable={false} />
-                </button>
-              ))}
-            </div>
-            {leanAsk ? (
-              <div className="lean-ask">
-                <span>
-                  {leanAsk.to ? <>Lean packs to <b>{leanAsk.to}</b></> : <>Stop leaning packs</>} for{" "}
-                  {packLeanCost(save, leanAsk.to)}<i className="shard" />?
-                </span>
-                <button className="lockin sm" disabled={shards < packLeanCost(save, leanAsk.to)} onClick={confirmLean}>
-                  Confirm
-                </button>
-                <button className="ghost sm" onClick={() => setLeanAsk(null)}>Cancel</button>
-              </div>
-            ) : (
-              <div className="lean-note">
-                {save.gifts?.some((g) => g.startsWith("packlean:"))
-                  ? <>A new element costs {PACK_LEAN_CHANGE_COST}<i className="shard" /> · Any is free</>
-                  : "Your first pick is free."}
-              </div>
-            )}
-          </div>
-
-          {/* Per CARD, and not "the story's table": the recruitment roll is a
-              different table (DROP_RATE) with a different meaning, and these
-              are the real chances off `packOdds` rather than the raw weights. */}
-          <div className="odds-head">PULL ODDS <em>each card, before the Epic guarantee</em></div>
-          <div className="odds-bar">
-            {oddsRows.map((o) => (
-              <span
-                key={o.rarity}
-                className="odds-seg"
-                style={{ width: `${o.pct}%`, background: RARITY_STYLE[o.rarity]?.color }}
-                title={`${fmtPct(o.pct)}% ${o.rarity}`}
-              />
-            ))}
-          </div>
-          <div className="odds-key">
-            {oddsRows.map((o) => (
-              <span key={o.rarity} style={{ color: RARITY_STYLE[o.rarity]?.color }}>
-                <b>{fmtPct(o.pct)}%</b> {RARITY_STYLE[o.rarity]?.label}
-              </span>
-            ))}
-          </div>
-
-          <div className="pack-note">
-            <i className="foil-tag" aria-hidden="true">✦</i>
-            1 in {Math.round(100 / SHINY_CHANCE)} cards comes out foil — duplicates included.
-          </div>
-          <div className="pack-note">
-            ↺ Duplicates refund essence: {ODDS_ROWS.map((o) => o.refund).join(" / ")} by rarity.
-            {lastRefund !== null && <> Last pack paid back <b>{lastRefund}</b>.</>}
-          </div>
-
           {/* A free pack does not print a price. The button is the one place the
               gift has to be unmistakable — "Open for 40" over a pack you were
               given reads as being charged for it. */}
@@ -617,6 +544,90 @@ export function Shop(props: {
             disabled={!canOpenPack(save)} onClick={tearOpen}>
             {owedPacks > 0 ? "Open your free pack" : <>Open for {PACK_COST}<i className="shard" /></>}
           </button>
+          {/* THE SMALL PRINT, FOLDED. Odds, the element lean, the foil rate and
+              the duplicate refund all stood open between the pack and its Open
+              button — five blocks of numbers on the screen a brand-new player
+              lands on to open their first free pack (play-test, 2026-12-12).
+              They are all true and all worth finding, none of them is needed to
+              open a pack, so they sit one tap down, under the button. */}
+          <details className="pack-more">
+            <summary>Odds, element lean &amp; refunds</summary>
+            <div className="pack-more-body">
+              {/* ── THE ELEMENT LEAN ───────────────────────────────────────────
+                  Each card has a coin-flip's chance to come from the chosen
+                  element; the rest of the set can still turn up. First pick free,
+                  a change after that costs a pack's worth of shards — and asks. */}
+              <div className="lean">
+                <div className="odds-head">
+                  ELEMENT LEAN <em>{lean
+                    ? `about ${Math.round((PACK_LEAN + (1 - PACK_LEAN) / REGIONS.length) * 100)}% of each pack is ${lean}`
+                    : "packs draw evenly from every element"}</em>
+                </div>
+                <div className="lean-row">
+                  <button className={`lean-chip ${lean === null ? "on" : ""}`} onClick={() => pickLean(null)}>Any</button>
+                  {REGIONS.map((r) => (
+                    <button key={r.element}
+                      className={`lean-chip ${lean === r.element ? "on" : ""}`}
+                      style={lean === r.element ? { borderColor: EL_COLOR[r.element as keyof typeof EL_COLOR] } : undefined}
+                      onClick={() => pickLean(r.element)}
+                      title={`Lean packs toward ${r.element}`}>
+                      <img src={EL_ICON[r.element as keyof typeof EL_ICON]} alt={r.element} draggable={false} />
+                    </button>
+                  ))}
+                </div>
+                {leanAsk ? (
+                  <div className="lean-ask">
+                    <span>
+                      {leanAsk.to ? <>Lean packs to <b>{leanAsk.to}</b></> : <>Stop leaning packs</>} for{" "}
+                      {packLeanCost(save, leanAsk.to)}<i className="shard" />?
+                    </span>
+                    <button className="lockin sm" disabled={shards < packLeanCost(save, leanAsk.to)} onClick={confirmLean}>
+                      Confirm
+                    </button>
+                    <button className="ghost sm" onClick={() => setLeanAsk(null)}>Cancel</button>
+                  </div>
+                ) : (
+                  <div className="lean-note">
+                    {save.gifts?.some((g) => g.startsWith("packlean:"))
+                      ? <>A new element costs {PACK_LEAN_CHANGE_COST}<i className="shard" /> · Any is free</>
+                      : "Your first pick is free."}
+                  </div>
+                )}
+              </div>
+
+              {/* Per CARD, and not "the story's table": the recruitment roll is a
+                  different table (DROP_RATE) with a different meaning, and these
+                  are the real chances off `packOdds` rather than the raw weights. */}
+              <div className="odds-head">PULL ODDS <em>each card, before the Epic guarantee</em></div>
+              <div className="odds-bar">
+                {oddsRows.map((o) => (
+                  <span
+                    key={o.rarity}
+                    className="odds-seg"
+                    style={{ width: `${o.pct}%`, background: RARITY_STYLE[o.rarity]?.color }}
+                    title={`${fmtPct(o.pct)}% ${o.rarity}`}
+                  />
+                ))}
+              </div>
+              <div className="odds-key">
+                {oddsRows.map((o) => (
+                  <span key={o.rarity} style={{ color: RARITY_STYLE[o.rarity]?.color }}>
+                    <b>{fmtPct(o.pct)}%</b> {RARITY_STYLE[o.rarity]?.label}
+                  </span>
+                ))}
+              </div>
+
+              <div className="pack-note">
+                <i className="foil-tag" aria-hidden="true">✦</i>
+                1 in {Math.round(100 / SHINY_CHANCE)} cards comes out foil — duplicates included.
+              </div>
+              <div className="pack-note">
+                ↺ Duplicates refund essence: {ODDS_ROWS.map((o) => o.refund).join(" / ")} by rarity.
+                {lastRefund !== null && <> Last pack paid back <b>{lastRefund}</b>.</>}
+              </div>
+
+            </div>
+          </details>
           {/* The useful reading of a balance is how many pulls it is, not the
               number itself. Packs you are OWED are counted separately rather
               than folded in: they are not a balance, and a total that mixed them

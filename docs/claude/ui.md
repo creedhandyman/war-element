@@ -634,3 +634,34 @@ at the site.
   on its owner's side. A row's owner is fixed when the row is created, and
   twelve premades carry ThunderCat, so the opponent likely had one. If it
   comes back, ask for the replay (`data/match-history.ts`).
+
+## Plain words on the match screen (2026-12-12)
+
+Owner: keep the game simple to read and let it explain itself through play,
+without flooding the screen. What changed, and where:
+
+- **The Pass button says what the press does** (`passLabel`, App.tsx). It
+  reads "Pass", or "Pass → Battle" when every other seat has already passed,
+  or "Pass → Round 1" in the free opening deployment. It used to say "Pass
+  Priority" next to two dots that filled as sides passed: jargon plus a code
+  to learn. The dots and their CSS are gone, and every hint now says
+  "**Pass**". The tutorials already said "Tap Pass", so their copy still
+  fits.
+- **Ribbon**: "PRIORITY ● YOU/OPP" became "● YOUR TURN / THEIR TURN". The
+  battle line "Resolving the Speed Queue…" became "Battle — fastest cards act
+  first…".
+- **The turn cue (`turn-cue.ts`)**:
+  - Once the free opening card is placed, it says "All set · Pass to start
+    round 1". Movement is locked until round 1, and the old "move a card, or
+    Pass" pointed at a tap that did nothing.
+  - A board card picked up to move shows "Move X: tap a glowing square". The
+    hand's "tap a glowing card" used to stay up, while on a phone the hint
+    naming the move is hidden.
+- **The phone turn-order strip shows names**: "7 ● Widowbite". It used to
+  show only "7 ●", with no clue which card, or that it was the order.
+- **Shop**: the Open button sits under the pack. The element lean, pull
+  odds, foil rate and duplicate refund are folded into one "Odds, element
+  lean & refunds" disclosure (`.pack-more`).
+- **Fields** read "heal 1 HP each round", not "REGEN 1". `describeFieldBuff`
+  moved to `ui/field-text.ts` so the tips can quote it.
+- **First-time tips**: see docs/claude/tutorial.md, `ui/moments.ts`.

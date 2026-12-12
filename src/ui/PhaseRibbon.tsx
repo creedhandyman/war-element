@@ -14,7 +14,9 @@ export function PhaseRibbon(props: { game: GameState }) {
     if (game.phase === "battle")
       return game.battle?.awaitingInput
         ? "Your card is up — choose its action"
-        : "Resolving the Speed Queue…";
+        // "Resolving the Speed Queue" was the rules book's name for it; what a
+        // new player needs is what is happening on the board.
+        : "Battle — fastest cards act first…";
     if (game.phase === "gameover") return "Match over";
     return "Resolving…";
   })();
@@ -44,9 +46,11 @@ export function PhaseRibbon(props: { game: GameState }) {
         ))}
       </div>
       {game.phase === "prep" ? (
+        // Plain words: "PRIORITY ● OPP" is card-game jargon, and every other
+        // line on the screen already calls it "your move" / "their move".
         <span className="priority-chip">
-          PRIORITY <span className={`pri-dot ${priorityYou ? "you" : "opp"}`} />
-          <b>{priorityYou ? "YOU" : "OPP"}</b>
+          <span className={`pri-dot ${priorityYou ? "you" : "opp"}`} />
+          <b>{priorityYou ? "YOUR TURN" : "THEIR TURN"}</b>
         </span>
       ) : (
         <div className="waiting">

@@ -73,14 +73,15 @@ export const TIPS_PER_MATCH = 2;
 // mark: `tip:<id>` the first time, `tip:<id>#2`, `#3` after. The list's loader
 // keeps any string, so no schema change.
 
-/** How many times `id` has been shown, read off `taught`. */
-export function tipShown(taught: readonly string[], id: TipId): number {
+/** How many times `id` has been shown, read off `taught`. Takes any id: the
+ *  first-time tips (ui/moments.ts) are counted the same way. */
+export function tipShown(taught: readonly string[], id: TipId | string): number {
   const base = `tip:${id}`;
   return taught.filter((t) => t === base || t.startsWith(`${base}#`)).length;
 }
 
 /** The mark that records one more showing of `id`. */
-export function tipMark(taught: readonly string[], id: TipId): string {
+export function tipMark(taught: readonly string[], id: TipId | string): string {
   const n = tipShown(taught, id);
   return n === 0 ? `tip:${id}` : `tip:${id}#${n + 1}`;
 }
