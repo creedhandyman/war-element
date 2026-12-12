@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import {
   ChevronLeft, ChevronRight, Flame, Grid3x3, Layers, Lock, SlidersHorizontal, Trophy, Users, Zap,
 } from "lucide-react";
-import { BOARD_LABEL, HUB_ENTRIES, hubBadge, type Board, type HubBadge, type HubEntryId, type HubStatus } from "./arena-nav";
+import { BOARD_LABEL, hubBadge, hubEntries, type Board, type HubBadge, type HubEntryId, type HubStatus } from "./arena-nav";
 
 const ICON: Record<HubEntryId, typeof Zap> = {
   quick: Zap, streak: Flame, gauntlet: Trophy, draft: Layers, domination: Grid3x3, friend: Users,
@@ -41,19 +41,29 @@ export function ArenaHub(props: {
   return (
     <div className="ah">
       <ul className="ah-list">
-        {HUB_ENTRIES.map((e) => {
+        {hubEntries(props.status).map((e) => {
           const Icon = ICON[e.id];
           const badge = hubBadge(e.id, props.status);
+          // NOT OPEN YET (unlocks.ts): dimmed, and what opens it where the
+          // blurb was. A door that says why it is shut, instead of a Start
+          // button that refuses after the player has walked in.
+          const lock = props.status.locked?.[e.id];
           return (
             <li key={e.id}>
-              <button className={`ah-card${e.id === "quick" ? " primary" : ""}`} onClick={() => props.onPick(e.id)}>
+              <button
+                className={`ah-card${e.id === "quick" ? " primary" : ""}${lock ? " ah-locked" : ""}`}
+                disabled={!!lock}
+                onClick={() => props.onPick(e.id)}
+              >
                 <span className="ah-ico" aria-hidden="true"><Icon size={20} strokeWidth={2} /></span>
                 <span className="ah-text">
                   <b className="ah-title">{e.title}</b>
-                  <span className="ah-sub">{e.sub}</span>
+                  <span className="ah-sub">{lock ?? e.sub}</span>
                 </span>
                 {badge && <BadgeChip b={badge} />}
-                <ChevronRight className="ah-chev" size={18} aria-hidden="true" />
+                {lock
+                  ? <Lock className="ah-chev" size={16} aria-hidden="true" />
+                  : <ChevronRight className="ah-chev" size={18} aria-hidden="true" />}
               </button>
             </li>
           );

@@ -269,10 +269,11 @@ import { useCloudAutosave } from "./cloud-autosave";
 import { SpellTray } from "./SpellTray";
 import { ArenaHeader, ArenaHub, ArenaSettings } from "./ArenaScreens";
 import {
-  BOARD_LABEL, VIEW_HEAD, VIEW_SETUP, boardForView, isDomView, loadArenaPrefs, openingDeck, saveArenaPrefs, viewForEntry,
+  BOARD_LABEL, VIEW_HEAD, VIEW_SETUP, boardForView, isDomView, loadArenaPrefs, openingDeck, saveArenaPrefs, viewForEntry, viewOpen,
   type ArenaPrefs, type ArenaView, type Board as ArenaBoard, type DomView, type HubStatus, type ModeView,
 } from "./arena-nav";
 import { announces, SummonAnnounce } from "./SummonAnnounce";
+import { arenaLocks, unlocked, unlockNote } from "./unlocks";
 import { SpellCastFlash } from "./SpellCastFlash";
 import {
   attackDeliveryMs, boardIncomingMs, effectsBacklogMs, playAttack, playBoardIncoming, useSpellImpacts,
@@ -1643,6 +1644,8 @@ export function App() {
     shards,
     draftCost: DRAFT_ENTRY,
     roomOpen: !!online,
+    // What this save has not opened yet (unlocks.ts): dimmed or hidden rows.
+    ...arenaLocks(story),
   };
   /** The settings row's one line: the battlefield, and who decides the AI. */
   const arenaSettingsSummary = [
@@ -2498,6 +2501,9 @@ export function App() {
    *  friend toggle, Home's run card, the restore at boot — so the screen and the
    *  match settings under it cannot disagree. */
   function enterArenaView(v: ArenaView) {
+    // A screen this save has not opened (unlocks.ts) — remembered from before
+    // the lock, or reached by a stale back entry — lands on the list instead.
+    if (!viewOpen(v, arenaLocks(story))) v = "hub";
     markArenaView(v);
     if (v === "hub") return;
     const setup = VIEW_SETUP[v];
@@ -7239,6 +7245,7 @@ export function App() {
           onFight={seatEventFight}
           openOnMount={towerOpenOn}
           onOpenConsumed={() => setTowerOpenOn(null)}
+          lockNote={unlockNote(story, "tower")}
         />
         </div>
       )}
@@ -7421,8 +7428,12 @@ export function App() {
       {!started && !builderOpen && !rulesOpen && !galleryOpen && (
         <BottomNav
           tab={storyOpen ? "story" : tab}
-          spendable={Object.values(story.hero?.essence ?? {}).reduce((a, b) => a + b, 0)}
+          // The essence dot points at the Crafter, which waits for the first
+          // story win (unlocks.ts) — a duplicate in the first pack refunds
+          // essence before it.
+          spendable={unlocked(story, "shopExtras") ? Object.values(story.hero?.essence ?? {}).reduce((a, b) => a + b, 0) : 0}
           attention={navAttention(story)}
+          locked={{ tower: unlockNote(story, "tower") }}
           // Tapping Arena while already in it returns to the list. Here and
           // not in `goTab`, which the back button also calls to restore a tab —
           // that must land on the screen it left, not reset it.

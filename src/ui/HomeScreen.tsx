@@ -44,6 +44,7 @@ import { dismissBackupNudge, readNudgeState, shouldShowBackupNudge } from "./bac
 import { signedIn as hasCloudSession } from "./cloud-autosave";
 import { track } from "../net/telemetry";
 import { LESSONS, lessonDone } from "./training";
+import { unlocked } from "./unlocks";
 
 /** One row in the middle band. `feature` promotes it to the big card at the
  *  top — only one thing can be the most urgent. */
@@ -195,6 +196,17 @@ export function HomeScreen(props: {
     const st = ACHIEVEMENTS.map((a) => achievementState(save, a));
     return { earned: st.filter((x) => x.done).length, ready: st.filter((x) => x.done && !x.claimed).length };
   }, [save]);
+  /** WHAT THIS SAVE IS SHOWN (unlocks.ts). Day one used to put the purses, the
+   *  daily reward, two events and five tiles in front of a player who had not
+   *  won a fight; each now waits for its milestone. Derived from the save every
+   *  render, and a veteran save opens all of it. */
+  const open = {
+    purses: unlocked(save, "purses"),
+    daily: unlocked(save, "daily"),
+    achievements: unlocked(save, "achievements"),
+    gallery: unlocked(save, "gallery"),
+    events: unlocked(save, "events"),
+  };
 
   return (
     <div className="overlay arena-wrap">
@@ -209,7 +221,7 @@ export function HomeScreen(props: {
           </picture>
         </div>
 
-        <div className="home-you">
+        <div className={`home-you${open.purses ? "" : " no-purse"}`}>
           {/* THE HEAD IS A TROPHY. A boss you have beaten, worn — earned only by
               clearing the fight, and the only cosmetic in the game with no
               other route to it. Tapping cycles through what you have taken and
@@ -235,15 +247,17 @@ export function HomeScreen(props: {
               one idea they are. `display: contents` on the wrapper keeps the
               flex row laid out exactly as before — but a contents box has no
               rect of its own to measure, so the guide anchor goes on the shard
-              purse and the ring's padding covers the essence beside it. */}
-          <span className="home-purses">
+              purse and the ring's padding covers the essence beside it.
+              Not drawn until the first story win pays into them: two purses
+              reading 0 are two currencies to wonder about with nothing in them. */}
+          {open.purses && <span className="home-purses">
             <span className="home-purse p-shard" data-guide="home-purse" title={`${shards} shards`}>
               <i className="shard" aria-hidden="true" /><b>{shards}</b>
             </span>
             <span className="home-purse p-ess" title={`${totalEssence} essence, across every element`}>
               <i className="ess" aria-hidden="true" /><b>{totalEssence}</b>
             </span>
-          </span>
+          </span>}
           {/* Beside the purse because it belongs to the HERO — it is what says
               which account all of this hangs off — rather than in the tile grid
               below, which is about what to do next. */}
@@ -296,11 +310,15 @@ export function HomeScreen(props: {
           </span>
         </button>
 
-        <DailyReward save={save} onClaim={props.onClaimDaily} />
+        {/* The login reward waits for the first win too (unlocks.ts). Nothing
+            is lost by it: the week only starts counting on the first claim. */}
+        {open.daily && <DailyReward save={save} onClaim={props.onClaimDaily} />}
 
         {/* Goals wait for the first win: the first session is already full of things
-            to do, and a goal about a fight needs a player who has had one. */}
-        {save.cleared.length > 0 && <DailyGoals save={save} onClaim={props.onClaimGoal} />}
+            to do, and a goal about a fight needs a player who has had one.
+            Read through `unlocked` rather than `cleared`, so a Hard run (which
+            empties `cleared`) does not hide them again. */}
+        {open.daily && <DailyGoals save={save} onClaim={props.onClaimGoal} />}
 
         {showBackup && (
           <section className="home-backup">
@@ -364,8 +382,11 @@ export function HomeScreen(props: {
             leaves the rest as rows — which rendered one of a matched pair with
             full-bleed art and its twin as a 26px sigil, on nothing but list
             order. Two tiles, identical treatment, each wearing the face of the
-            deck it seats. */}
-        {events.length > 0 && (
+            deck it seats. Not drawn until the first Throne (unlocks.ts): both
+            are 5x5 designed fights, and on day one they were two more things
+            on a screen that already had too many. They never expire, so
+            waiting costs nothing. */}
+        {open.events && events.length > 0 && (
           <>
             <div className="home-lbl">
               <span>EVENTS</span>
@@ -424,25 +445,32 @@ export function HomeScreen(props: {
               "what have I got and where is the rest"; this answers "what is in
               this game at all" — including the bosses and tokens no other
               screen will show you. */}
-          <button className="home-tile gal" onClick={props.onGallery}>
-            <span className="home-tile-name">Gallery</span>
-            <span className="home-tile-sub">Every card & token</span>
-            <span className="home-tile-num">{GALLERY_COUNT} PLATES</span>
-          </button>
+          {open.gallery && (
+            <button className="home-tile gal" onClick={props.onGallery}>
+              <span className="home-tile-name">Gallery</span>
+              <span className="home-tile-sub">Every card & token</span>
+              <span className="home-tile-num">{GALLERY_COUNT} PLATES</span>
+            </button>
+          )}
           {/* The fourth tile, and the row became two by two: four across left
               "Squad builder" 79px on a phone. Its number is the one to act on —
               what is waiting to be claimed — and otherwise how far there is to
               go. */}
-          <button className="home-tile ach" onClick={props.onAchievements}>
-            <span className="home-tile-name">Achievements</span>
-            <span className="home-tile-sub">{ach.earned} of {ACHIEVEMENTS.length} earned</span>
-            {ach.ready > 0
-              ? <span className="home-tile-num gold">{ach.ready} TO CLAIM</span>
-              : <span className="home-tile-num">{ach.earned === ACHIEVEMENTS.length ? "ALL EARNED" : `${ACHIEVEMENTS.length - ach.earned} TO GO`}</span>}
-          </button>
-          {/* The fifth tile spans the row on a phone (styles.css) rather than
-              leaving a hole beside it. */}
-          <button className="home-tile trn" data-guide="home-training" onClick={props.onTraining}>
+          {open.achievements && (
+            <button className="home-tile ach" onClick={props.onAchievements}>
+              <span className="home-tile-name">Achievements</span>
+              <span className="home-tile-sub">{ach.earned} of {ACHIEVEMENTS.length} earned</span>
+              {ach.ready > 0
+                ? <span className="home-tile-num gold">{ach.ready} TO CLAIM</span>
+                : <span className="home-tile-num">{ach.earned === ACHIEVEMENTS.length ? "ALL EARNED" : `${ACHIEVEMENTS.length - ach.earned} TO GO`}</span>}
+            </button>
+          )}
+          {/* The last tile spans the row (styles.css) rather than leaving a
+              hole beside it — unless the tiles before it are odd in number
+              (Achievements open, Gallery not yet), when it fills the hole
+              instead: `half`. */}
+          <button className={`home-tile trn${(open.gallery ? 1 : 0) + (open.achievements ? 1 : 0) === 1 ? " half" : ""}`}
+            data-guide="home-training" onClick={props.onTraining}>
             <span className="home-tile-name">Training Ground</span>
             <span className="home-tile-sub">Learn the mechanics, one fight each</span>
             {lessonsWon < LESSONS.length
@@ -589,7 +617,9 @@ function buildLive(
 
   // Essence only buys the ONE card it was earned for, so "you can afford
   // something" is genuinely new information rather than a running total.
-  const ready = CARDS.filter((c) => canCraft(save, c.id).ok);
+  // Not before the Crafter tab is shown (unlocks.ts): a duplicate in the
+  // first pack refunds essence, and this row would point at a hidden tab.
+  const ready = unlocked(save, "shopExtras") ? CARDS.filter((c) => canCraft(save, c.id).ok) : [];
   if (ready.length) {
     const cheapest = ready.reduce((a, b) => (craftCostOf(a.id) <= craftCostOf(b.id) ? a : b));
     out.push({

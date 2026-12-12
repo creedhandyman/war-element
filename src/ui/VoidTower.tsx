@@ -58,6 +58,11 @@ export function VoidTower(props: {
   /** Called once the mount-open has been honoured, so a later visit to the
    *  tower does not re-open the same reveal. */
   onOpenConsumed?: () => void;
+  /** THE TOWER IS NOT OPEN YET (unlocks.ts — the first Throne), and this is
+   *  what opens it. The tab stays in the bar, dimmed, so the bar keeps its
+   *  shape; tapping it lands here, where every floor reads locked and the
+   *  line says what to do about it. Bosses can still be read, not fought. */
+  lockNote?: string | null;
 }) {
   const done = props.save.eventsDone ?? [];
   // The ONE piece of state this screen owns beyond its scroll position: which
@@ -79,6 +84,9 @@ export function VoidTower(props: {
   }, [mountOpen, consume]);
   const floors = voidFloors();
   const progress = towerProgress(done);
+  const locked = !!props.lockNote;
+  /** `floorOpen`, with the whole tower shut while it is locked. */
+  const isOpen = (floor: number) => !locked && floorOpen(done, floor);
   // Top-down: highest first.
   const descending = [...floors].reverse();
 
@@ -88,7 +96,8 @@ export function VoidTower(props: {
   // floor open and not yet cleared) is brought to the top once, on arrival;
   // never when the screen opened onto a boss, and never again after, so it
   // cannot fight a player who has scrolled.
-  const frontier = descending.find((f) => floorOpen(done, f) && !floorCleared(done, f));
+  // Locked: Floor 1 still, where the line saying what opens the tower is.
+  const frontier = locked ? floors[0] : descending.find((f) => floorOpen(done, f) && !floorCleared(done, f));
   const frontierRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!mountOpen) frontierRef.current?.scrollIntoView({ block: "start" });
@@ -104,10 +113,11 @@ export function VoidTower(props: {
           {progress.defeated} / {progress.total} bosses defeated
         </span>
       </header>
+      {locked && <p className="vt-locknote"><Lock size={13} aria-hidden="true" /> {props.lockNote}</p>}
 
       <div className="vt-floors">
         {descending.map((floor) => {
-          const open = floorOpen(done, floor);
+          const open = isOpen(floor);
           const cleared = floorCleared(done, floor);
           const below = floors.filter((f) => f < floor).pop();
           return (
@@ -123,7 +133,9 @@ export function VoidTower(props: {
                     ? "CLEARED"
                     : open
                       ? `body cap ${bodyCap(floor)} · summon budget ${summonBudget(floor)}`
-                      : `clear Floor ${below} to ascend`}
+                      : locked && floor === floors[0]
+                        ? (props.lockNote ?? "")
+                        : `clear Floor ${below} to ascend`}
                 </span>
               </div>
               <div className="vt-bosses">
@@ -224,7 +236,7 @@ export function VoidTower(props: {
           boss={openBoss}
           save={props.save}
           event={EVENTS.find((e) => e.id === trialEventId(openBoss.cardId)) ?? null}
-          open={floorOpen(done, openBoss.floor)}
+          open={isOpen(openBoss.floor)}
           justTamed={revealing}
           onClose={() => { setOpenBoss(null); setRevealing(false); }}
           onFight={(e, opts) => { setOpenBoss(null); setRevealing(false); props.onFight(e, opts); }}

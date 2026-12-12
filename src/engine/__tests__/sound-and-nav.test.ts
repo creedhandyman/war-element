@@ -73,12 +73,18 @@ describe("effects and music are separate switches", () => {
 describe("navAttention", () => {
   const today = "2026-10-16";
 
-  it("a fresh save has a daily reward waiting and its free first pack in the shop", () => {
-    expect(navAttention(newSave(), today)).toEqual({ home: true, shop: true });
+  // A fresh save's daily reward is not drawn until the first story win
+  // (unlocks.ts), so it must not light Home either: only the free pack shows.
+  it("a fresh save lights only the Shop, for its free first pack", () => {
+    expect(navAttention(newSave(), today)).toEqual({ home: false, shop: true });
   });
 
-  it("claiming the daily clears the Home dot", () => {
-    const claimed = claimDaily(newSave(), today);
+  it("after the first win the daily reward lights Home, and claiming it clears the dot", () => {
+    // L1 also earns the "story-first" achievement, which lights Home by itself;
+    // marked claimed here so the daily reward is the only thing being tested.
+    const won = { ...newSave(), cleared: ["L1"], gifts: [...(newSave().gifts ?? []), "ach:story-first"] };
+    expect(navAttention(won, today).home).toBe(true);
+    const claimed = claimDaily(won, today);
     expect(navAttention(claimed, today).home).toBe(false);
     // ...and it comes back the next day.
     expect(navAttention(claimed, "2026-10-17").home).toBe(true);

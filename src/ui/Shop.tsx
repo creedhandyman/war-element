@@ -24,6 +24,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MarketTab } from "./MarketTab";
+import { unlocked } from "./unlocks";
 import { useBackLayer } from "./use-back-layer";
 import { CARDS, getDef } from "../data/cards";
 import {
@@ -152,7 +153,14 @@ export function Shop(props: {
   onSignIn?: () => void;
 }) {
   const { save } = props;
-  const [tab, setTab] = useState<"packs" | "crafter" | "market">(props.openTab ?? "packs");
+  const [chosenTab, setTab] = useState<"packs" | "crafter" | "market">(props.openTab ?? "packs");
+  /** THE CRAFTER AND THE MARKET WAIT FOR THE FIRST STORY WIN (unlocks.ts).
+   *  Before it the Shop is the free pack and nothing else: no tab row (one tab
+   *  is not a choice) and no shard balance (the pack is free). A duplicate in
+   *  that pack can already refund essence, so this is gated on the save, not
+   *  on whether there is anything to spend. */
+  const extras = unlocked(save, "shopExtras");
+  const tab = extras ? chosenTab : "packs";
   /** Falls back to the drawn seal if the pack shot fails to load — the Packs
    *  tab should never be a hole where its one object was. */
   const [packArt, setPackArt] = useState(true);
@@ -476,7 +484,7 @@ export function Shop(props: {
             wallet the crafter will refuse to spend from — so with a purse
             selected the line reads that purse, and with none it says plainly
             that the total is spread across elements. */}
-        {tab === "packs" || tab === "market" ? (
+        {!extras ? null : tab === "packs" || tab === "market" ? (
           <span className="shop-bal shards"><b>{shards}</b><i className="shard" /></span>
         ) : el === "ALL" ? (
           <span className="shop-bal">
@@ -491,11 +499,13 @@ export function Shop(props: {
         )}
       </div>
 
-      <div className="shop-tabs">
-        <button className={`shop-tab ${tab === "packs" ? "on" : ""}`} onClick={() => setTab("packs")}>Packs</button>
-        <button className={`shop-tab ${tab === "crafter" ? "on" : ""}`} onClick={() => setTab("crafter")}>Crafter</button>
-        <button className={`shop-tab ${tab === "market" ? "on" : ""}`} onClick={() => setTab("market")}>Market</button>
-      </div>
+      {extras && (
+        <div className="shop-tabs">
+          <button className={`shop-tab ${tab === "packs" ? "on" : ""}`} onClick={() => setTab("packs")}>Packs</button>
+          <button className={`shop-tab ${tab === "crafter" ? "on" : ""}`} onClick={() => setTab("crafter")}>Crafter</button>
+          <button className={`shop-tab ${tab === "market" ? "on" : ""}`} onClick={() => setTab("market")}>Market</button>
+        </div>
+      )}
 
       {tab === "market" ? (
         <MarketTab save={save} onSave={props.onSave} onSignIn={props.onSignIn}

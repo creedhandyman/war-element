@@ -12,12 +12,17 @@ import { freePacks } from "../data/story";
 import { dailyStatus, localDay } from "../data/daily";
 import { claimableAchievements } from "../data/achievements";
 import { goalsToday } from "../data/goals";
+import { unlocked } from "./unlocks";
 
 export function navAttention(save: StorySave, today: string = localDay()): { home: boolean; shop: boolean } {
+  // Each part counts only while its card is on Home (unlocks.ts): before the
+  // first story win the daily reward, the goals and the Achievements tile are
+  // not drawn, and a dot pointing at nothing is a bug report.
+  const daily = unlocked(save, "daily");
   return {
-    // A finished goal only counts once its card is on Home (after the first node is cleared).
-    home: !dailyStatus(save, today).claimed || claimableAchievements(save).length > 0
-      || (save.cleared.length > 0 && goalsToday(save, today).claimable),
+    home: (daily && !dailyStatus(save, today).claimed)
+      || (unlocked(save, "achievements") && claimableAchievements(save).length > 0)
+      || (daily && goalsToday(save, today).claimable),
     shop: freePacks(save) > 0,
   };
 }

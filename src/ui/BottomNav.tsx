@@ -9,7 +9,7 @@
  *  eats the row the player needs most, and there is nowhere to navigate to
  *  mid-fight anyway — Surrender is the exit and it already exists.
  */
-import { Home, Swords, Map, Store, Landmark } from "lucide-react";
+import { Home, Swords, Map, Store, Landmark, Lock } from "lucide-react";
 
 export type Tab = "home" | "arena" | "story" | "tower" | "shop";
 
@@ -33,15 +33,21 @@ export function BottomNav(props: {
   spendable?: number;
   /** Tabs with something waiting to be collected (nav-attention.ts): a dot, no number. */
   attention?: Partial<Record<Tab, boolean>>;
+  /** Tabs not open yet (unlocks.ts), with what opens each. DIMMED, NOT HIDDEN:
+   *  Home sits in the middle of five by the owner's call, and a four-tab bar
+   *  would move it. Still tappable — the screen behind says the rest. */
+  locked?: Partial<Record<Tab, string | null>>;
 }) {
   return (
     <nav className="bnav" aria-label="Main">
       {TABS.map(({ id, label, Icon }) => {
         const on = props.tab === id;
+        const lock = props.locked?.[id];
         return (
           <button
             key={id}
-            className={`bnav-btn ${on ? "on" : ""}`}
+            className={`bnav-btn ${on ? "on" : ""}${lock ? " locked" : ""}`}
+            title={lock ?? undefined}
             aria-current={on ? "page" : undefined}
             // The walkthrough spotlights these by name (`GuideOverlay`). Put on
             // every tab rather than the three it currently points at, so adding
@@ -51,6 +57,7 @@ export function BottomNav(props: {
           >
             <span className="bnav-ico">
               <Icon size={22} strokeWidth={on ? 2.4 : 1.9} aria-hidden="true" />
+              {lock && <Lock className="bnav-lock" size={11} strokeWidth={2.4} aria-hidden="true" />}
               {props.attention?.[id]
                 ? <i className="bnav-dot attn" />
                 : id === "shop" && (props.spendable ?? 0) > 0 && <i className="bnav-dot" />}

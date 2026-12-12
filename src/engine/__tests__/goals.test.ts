@@ -115,7 +115,8 @@ describe("the wiring", () => {
   });
 
   it("Home shows the card only after the first node is cleared, and the tab lights when one is claimable", () => {
-    expect(read("ui", "HomeScreen.tsx")).toContain("save.cleared.length > 0 && <DailyGoals");
+    // `open.daily` is unlocks.ts's first-win gate (everCleared, so a Hard run keeps it).
+    expect(read("ui", "HomeScreen.tsx")).toContain("open.daily && <DailyGoals");
     const s: StorySave = { ...fresh(), cleared: ["L1"] };
     const today = "2026-10-17";
     const first = goalsForDay(today)[0];

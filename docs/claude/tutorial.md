@@ -228,3 +228,40 @@ tile (it spans the row on a phone).
     target, the log or the hand, and covered the enemy Home row by a pixel at
     most.
   - If you add match chrome a lesson needs to see, add it to `KEEP_CLEAR`.
+
+## Progressive unlock — `ui/unlocks.ts` (2026-12-11)
+
+Play-test item 8, then the owner's re-test: "Day one: the daily reward, events
+and 5 tiles still all show up at once." Features now wait for a milestone:
+
+| Opens at | What |
+|---|---|
+| first story win (`everCleared` non-empty) | shard + essence purses, Daily Reward card and its Home dot, Daily Goals, Achievements tile and its dot, Shop's Crafter + Market tabs (and the Shop's essence dot and Home's "conjurable" row) |
+| L4, Evergreen Plains | Gallery tile, Arena Draft |
+| L14, The Spirit Tree Rises (or any 9 clears, its shortest road) | Void Tower, Home events, Arena Domination |
+| owning 18 buildable cards (a 4x4 squad's worth) | Arena Streak and Gauntlet |
+
+- **Derived, never stored**, like `onboardingStep`: no cursor, no migration.
+  Story milestones read `everCleared`, so a Hard run keeps them.
+- **Veterans see everything** (`veteran`): `TUT_SKIP` ("I've played before"),
+  a scored Arena win, a Domination win, a draft record or run, a streak best,
+  a gauntlet run or cleared rung, an event beaten, a tamed boss. Online play
+  is deliberately not on the list — Play a friend is open on day one.
+- **Hidden vs dimmed**: hidden when there is nothing to do and nothing to aim
+  at (purses, daily, events, Domination, the late tiles, Shop tabs). Dimmed
+  with a reason where the lock is a goal or hiding would move a layout the
+  owner chose: Streak / Gauntlet / Draft rows on the Arena list (disabled,
+  reason in the blurb's place) and the Tower tab (five tabs keep Home in the
+  middle; the Tower screen reads every floor locked and says what opens it).
+- **No popups.** A door simply appears.
+- A remembered Arena screen (`we_arena_v1`) or back entry for a locked mode
+  lands on the list: `enterArenaView` asks `viewOpen`.
+- Home tiles: Training Ground spans the row unless an odd number of tiles sits
+  before it (`.home-tile.trn.half`), so 3 and 4 tiles both lay out without a
+  hole. `.home-you.no-purse` moves the purse's auto margin to Sign in.
+- **Testing trap**: a hand-built save from `newSave()` WITHOUT `gifts:
+  GIFTS.map(g => g.id)` gets every past gift applied on load — including a
+  tamed Continental, which reads as a veteran and opens everything. The app's
+  own fresh save carries every gift id from birth.
+- `unlocks.test.ts` pins the milestones, `THRONE_CLEARS` against the map, the
+  veteran signals, the Arena locks and that each screen reads its gate.

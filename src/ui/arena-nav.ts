@@ -153,6 +153,25 @@ export interface HubStatus {
   draftCost: number;
   /** An online room this device is sitting in right now. */
   roomOpen: boolean;
+  /** WAYS TO PLAY NOT OPEN YET (unlocks.ts `arenaLocks`). A `locked` row is
+   *  drawn dimmed with what opens it in place of its blurb and cannot be
+   *  entered; a `hidden` one is not drawn at all. Absent = everything open. */
+  locked?: Partial<Record<HubEntryId, string>>;
+  hidden?: readonly HubEntryId[];
+}
+
+/** The list as this player sees it: every entry but the hidden ones. */
+export function hubEntries(s: Pick<HubStatus, "hidden">): typeof HUB_ENTRIES {
+  return HUB_ENTRIES.filter((e) => !s.hidden?.includes(e.id));
+}
+
+/** Can this screen be entered? Every way in (the list, the back button, the
+ *  restore at boot) asks this, so a screen remembered from before a lock, or a
+ *  hand-edited pref, lands on the list instead. */
+export function viewOpen(view: ArenaView, s: Pick<HubStatus, "locked" | "hidden">): boolean {
+  if (view === "hub") return true;
+  const id = entryForView(view);
+  return !s.locked?.[id] && !s.hidden?.includes(id);
 }
 
 export type HubBadge =
@@ -167,6 +186,9 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  *  or nothing. A mode the player cannot afford says so HERE, with the price,
  *  rather than after they have opened it. */
 export function hubBadge(id: HubEntryId, s: HubStatus): HubBadge | null {
+  // A locked row says what opens it, in the blurb's place; a price or a rung
+  // beside that would be a second, competing fact.
+  if (s.locked?.[id]) return null;
   switch (id) {
     case "streak":
       return s.streak > 0
