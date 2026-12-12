@@ -82,6 +82,8 @@ import {
   clearOnlineMatch, loadOnlineMatch, saveOnlineMatch, savedMatchLabel, type SavedOnlineMatch,
 } from "../net/resume";
 import { Board } from "./Board";
+import { startBoardDrag, type BoardDrag } from "./board-drag";
+import { dragDropIntent } from "./drag-intent";
 import { ScreenBoundary } from "./Recover";
 import { rememberPlace, resilient, resumePlace, setMatchLive, warmLater } from "./stale-chunks";
 /** SCREENS THAT SHIP IN THEIR OWN CHUNK.
@@ -249,8 +251,6 @@ import { LessonCoach } from "./LessonCoach";
 import { TrainingGround } from "./TrainingGround";
 import { FirstRun, TutorialDone, TutorialRail } from "./TutorialRail";
 import { tapWords } from "./pointer";
-import { startBoardDrag, type BoardDrag } from "./board-drag";
-import { dragDropIntent } from "./drag-intent";
 import { navAttention } from "./nav-attention";
 import { claimGoal, goalEventsFor, recordGoalEvent } from "../data/goals";
 import { shouldConfirmPass } from "./pass-guard";
