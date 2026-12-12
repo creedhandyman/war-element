@@ -36,7 +36,8 @@ export function StoryResult(props: {
    *  the same way a pack does — and this screen was the one place that could
    *  hand you your first foil without ever saying so. */
   foils?: ReadonlySet<string>;
-  /** Hard mode: a foil roll on a card you own is 1 in 20 (`foilChanceFor`). */
+  /** Hard mode: a foil roll on a card you own is 1 in 20 (`foilChanceFor`).
+   *  No longer printed here; kept so callers need not change. */
   hard?: boolean;
   /** Shards this win paid. Shown inside the match report. */
   shards?: number;
@@ -53,7 +54,6 @@ export function StoryResult(props: {
   const { node, game, won, captured, firstClear, lost } = props;
   const bossName = props.boss ? getDef(props.boss).name : null;
   const rolls = Math.max(1, captured);
-  const foilOdds = props.hard ? "foil roll (1 in 20 on a card you own)" : "1-in-100 foil roll";
   const [showReport, setShowReport] = useState(false);
   // A JSX element is always truthy, so ask the data — not the element — whether
   // there is a report, or the toggle appears above an empty panel.
@@ -84,14 +84,19 @@ export function StoryResult(props: {
                 this line is where the player learns what the capture bought. */}
             {/* A stalled fight is decided on the board (STORY_ROUND_CAP / deadlock),
                 so "won by elimination" would be a lie for it. */}
+            {/* PLAIN WORDS, the match's own: a square of their home row TAKEN,
+                a CHANCE at a card. It read "You padlocked 2 slots — 2 recruit
+                rolls, each also a 1-in-100 foil roll": three terms to decode at
+                the moment of winning. A foil that lands says so on its own line
+                below, so the foil odds are not repeated here. */}
             {(game.win?.by === "deadlock" || game.win?.by === "timeout") && (
               <>The fight stalled, and was decided on the board on round {game.round}. </>
             )}
             {captured > 0
-              ? <>You padlocked <b>{captured}</b> {captured === 1 ? "slot" : "slots"} — {rolls} recruit {rolls === 1 ? "roll" : "rolls"}, {rolls === 1 ? "also a " : "each also a "}{foilOdds}.</>
+              ? <>You took <b>{captured}</b> {captured === 1 ? "square" : "squares"} of their home row: {rolls} {rolls === 1 ? "chance" : "chances"} to recruit a card.</>
               : game.win?.by === "deadlock" || game.win?.by === "timeout"
-                ? <>No slots padlocked, so one roll, also a {foilOdds}.</>
-                : <>Won by elimination — no slots padlocked, so one roll, also a {foilOdds}.</>}
+                ? <>No squares taken, so one chance to recruit a card.</>
+                : <>Every enemy knocked out. One chance to recruit a card.</>}
           </p>
         )}
 

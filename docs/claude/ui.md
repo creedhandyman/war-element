@@ -665,3 +665,40 @@ without flooding the screen. What changed, and where:
 - **Fields** read "heal 1 HP each round", not "REGEN 1". `describeFieldBuff`
   moved to `ui/field-text.ts` so the tips can quote it.
 - **First-time tips**: see docs/claude/tutorial.md, `ui/moments.ts`.
+
+## Second simplification pass (2026-12-12)
+
+- **Story map**:
+  - "Your squad here" is gone. The strip was the old packing step, but
+    `squadLimitFor` always returns null now (every card fights everywhere),
+    so it was only a partial copy of the Collection. Owner: "obsolete". Its
+    component (`StorySquad.tsx`) and CSS are deleted. `StoryMap`'s `onSave`
+    is now optional and unused.
+  - With nothing picked, the panel shows the next fight: the first open,
+    uncleared node, with gates last. It used to open on "Pick a node".
+  - The header reads "LEAF · Lushfield" and "0/16 fights won · 3/45 cards
+    found · squad of up to 6". It used to say "4×4 · 5×5 set pieces /
+    nodes / squad cap".
+  - The fight panel's recruit and foil paragraphs are now one line: "Win
+    these cards: every square of their red home row you take is a chance at
+    one." The odds and foils are folded under it (`.np-more`).
+  - `.np-fightbar` pads by `--guide-clear`. The minimised guide pill used to
+    cover the Fight button.
+- **Story win line**: "You took 2 squares of their home row: 2 chances to
+  recruit a card." It used to read "padlocked 2 slots — 2 recruit rolls,
+  each also a 1-in-100 foil roll". A foil that lands still gets its own line.
+- **⋯ menu**:
+  - "Clear" is gone; the ✕ beside Pass does the same thing.
+  - Under Manual / Basic / Full, one line says what the picked mode does
+    (`AUTO_NOTE`). On desktop it shows as the buttons' title.
+- **Card panel**:
+  - "What makes it different" is now "Passive ability" or "Passive
+    abilities" (owner's wording).
+  - The auto mode is "Basic", not "Auto", the same name as the ⋯ menu.
+  - DAWN and DUSK read "Rivals with DUSK/DAWN", not "Strong vs DAWN · Weak
+    vs DAWN".
+- **Battle log** (`ui/log-words.ts`), display only:
+  - "(you)" and "(enemy)", "You pass.", "Gold you +6, enemy +4 · Magic +2"
+    for a two-seat match with a known viewer.
+  - Hot seat and four-seat matches keep the seat names.
+  - The "me" highlight now follows the viewer's seat, not a hard-coded P1.

@@ -3820,19 +3820,6 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
    phone is most of the first screen. Collapsing them is the point; carrying the
    ACTIVE ones in the summary is what keeps a filtered grid from reading as a
    broken one, so the button is a readout as much as a switch. */
-/* Fill-the-pack-from-a-saved-squad picker. A <select> rather than chips: it
-   sits in a one-line toolbar next to Best and Clear, the list is as long as the
-   player's squad library, and each option carries a count that would not fit on
-   a chip. */
-.sq-fromsquad {
-  font-family: var(--font-ui); font-size: var(--fs-2); font-weight: 600;
-  color: var(--gold-lit); background: var(--void-2);
-  border: 1px solid var(--gold-line); border-radius: 8px;
-  padding: 3px 6px; max-width: 46vw; cursor: pointer;
-}
-.sq-fromsquad:hover { border-color: var(--gold); }
-.sq-fromsquad option { color: var(--ink); background: var(--panel); }
-.sq-fromsquad option:disabled { color: var(--ink-faint); }
 
 /* The expanded filter rows, as ONE box.
    They are `flex: none` on a phone so each row keeps its height and scrolls
@@ -5928,6 +5915,11 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
 .np-fightbar { position: sticky; bottom: 0; z-index: 1; margin: 12px -18px -18px; padding: 10px 18px 14px;
   background: var(--panel); border-top: 1px solid rgba(201, 162, 75, .18);
   box-shadow: 0 -10px 18px -8px rgba(0, 0, 0, .6); }
+/* The guide's pill docks above the nav, which on a phone is exactly where this
+   bar sits: minimised, "Fight Spring Village Outskirts ▲" covered the Fight
+   button it was pointing at. Same answer as `.ar-foot`: pad by the height the
+   guide reports (GuideOverlay.tsx). */
+.np-fightbar { padding-bottom: calc(14px + var(--guide-clear, 0px)); }
 .np-fightbar .np-fight { margin-top: 0; }
 .np-fightbar .np-blocked { margin: 0; }
 
@@ -6017,118 +6009,8 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
 .rg-locked b { color: var(--ink-dim); }
 .regions-foot { padding: 12px 20px; border-top: 1px solid var(--panel-line); background: var(--panel); }
 
-/* ── Story Mode — the region's squad, under its map ──────────────────────────
-   A squad is a property of the REGION, so it lives with the region. It used to
-   surface only inside prep for one specific fight, which is the worst moment
-   to learn what you are carrying. Locals ride free, so the only real decision
-   is what comes from elsewhere — that is all the editor edits. */
-.squad-strip {
-  flex: none; margin: 0 24px 20px; padding: 12px 14px;
-  border: 1px solid var(--panel-line); border-radius: 12px; background: var(--panel);
-}
-/* On a desktop the painting is 730px tall, so "under the map" is under the
-   fold — the strip would only exist for whoever thought to scroll a screen
-   that looks finished. Sticky pins it to the bottom of the map column and the
-   map scrolls behind it. Phones don't need this: the strip is already on
-   screen there, and this column isn't the scroller. */
-@media (min-width: 901px) {
-  .squad-strip {
-    position: sticky; bottom: 0; z-index: 1; margin-top: auto;
-    box-shadow: 0 -14px 26px -12px rgba(0, 0, 0, .85);
-  }
-}
-.sq-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.sq-title { font-family: var(--head); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
-.sq-note { font-size: 11.5px; color: var(--ink-dim); }
-.sq-note b { color: var(--ink); }
-.sq-edit {
-  margin-left: auto; padding: 5px 12px; border-radius: 8px; cursor: pointer;
-  font-size: 11px; font-weight: 800; letter-spacing: .06em;
-  color: var(--gold-lit); background: transparent; border: 1px solid var(--gold-line);
-}
-.sq-edit:hover { background: rgba(201, 162, 75, .12); }
-.sq-auto { margin: 7px 0 0; font-size: 11px; color: var(--ink-faint); }
-/* Horizontal, because a squad is a line-up and the count matters more than any
-   one face. Scrolls rather than wraps so the strip never pushes the map up. */
-.sq-row { display: flex; gap: 7px; align-items: flex-end; margin-top: 9px; overflow-x: auto; padding-bottom: 3px; }
-.sq-card {
-  flex: none; width: 46px; padding: 0; cursor: pointer; line-height: 0;
-  background: var(--void-2); border: 1px solid var(--panel-line); border-radius: 6px; overflow: hidden;
-}
-.sq-card img { width: 100%; height: 58px; object-fit: cover; display: block; }
-/* Locals are rimmed in their element; carried cards are not. That is the whole
-   distinction the strip has to make, and it makes it without a legend. */
-.sq-card.local { border-color: var(--el-rim); }
-.sq-card:hover { border-color: var(--gold-line); }
-.sq-card-name {
-  display: block; font-size: 10px; line-height: 1.25; padding: 3px 4px 4px;
-  color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.sq-more { flex: none; align-self: center; font-size: 11.5px; color: var(--ink-faint); padding: 0 4px; }
-.sq-div { flex: none; width: 1px; align-self: stretch; background: var(--panel-line); margin: 0 4px; }
-
-.sq-pick-head { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--ink-dim); }
-.sq-pick-head b { color: var(--ink); }
-.sq-pick-acts { margin-left: auto; display: flex; gap: 6px; }
-/* The picker's filter rows. They borrow `.db-filters` / `.db-sort` wholesale,
-   including the phone treatment that scrolls them sideways under a faded right
-   edge — this strip sits under the map and has no room for chips that wrap. */
-/* A scoped fade, because the deck builder's only applies inside its own tier
-   query and this strip needs it at every width: eight element chips plus a
-   Carrying chip overflow 390px on any screen. */
-.sq-filters {
-  margin-top: 8px; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px;
-  mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
-}
-.sq-filters::-webkit-scrollbar { display: none; }
-.sq-filters .db-fl { flex: none; }
-/* Reads as the draft, not as another element — gold, like every other "yours"
-   in the app, and disabled until there is a draft to look at. */
-.sq-fl-carried.on { border-color: var(--gold-line); color: var(--gold-hi); background: rgba(201, 162, 75, 0.16); }
-.sq-fl-carried:disabled { opacity: 0.4; cursor: not-allowed; }
-.sq-empty { margin: 12px 2px; }
-.sq-empty-reset {
-  padding: 0; border: 0; background: none; cursor: pointer;
-  font: inherit; color: var(--gold-lit); text-decoration: underline;
-}
-.sq-grid {
-  display: grid; gap: 7px; margin-top: 9px; max-height: 232px; overflow-y: auto;
-  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
-}
-.sq-pick {
-  position: relative; padding: 0; cursor: pointer; line-height: 0; overflow: hidden;
-  background: var(--void-2); border: 1px solid var(--panel-line); border-radius: 7px; transition: .12s;
-}
-.sq-pick img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; }
-.sq-new {
-  position: absolute; top: 3px; left: 3px; padding: 1px 4px; border-radius: 4px; line-height: 1.3;
-  font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: var(--legal);
-  border: 1px solid var(--legal); background: rgba(6, 12, 9, 0.82);
-}
-/* Rarity BEFORE selection, deliberately: both are one class on `.sq-pick`, so
-   whichever is written last wins, and a mythic that is carried must not look
-   the same as a mythic that is not. Selection is the state you act on. */
-.sq-pick.r-legendary { border-color: color-mix(in srgb, var(--rar-legendary) 45%, transparent); }
-.sq-pick.r-mythic { border-color: color-mix(in srgb, var(--rar-mythic) 45%, transparent); }
-.sq-pick.on { border-color: var(--el-rim); box-shadow: 0 0 0 1px var(--el-rim) inset; }
-.sq-pick:disabled { opacity: .38; cursor: not-allowed; }
-.sq-pick-name {
-  display: block; font-size: 10px; line-height: 1.25; padding: 3px 4px 4px; color: var(--ink-dim);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.sq-pick.on .sq-pick-name { color: var(--ink); }
-/* Glyph-only, so 9px is allowed here where 9px text would not be. */
-.sq-tick {
-  position: absolute; top: 4px; right: 4px; width: 16px; height: 16px; border-radius: 50%;
-  display: grid; place-items: center; font-style: normal; font-size: 9px; line-height: 1;
-  background: var(--el-rim); color: #100f18; font-weight: 900;
-}
-.sq-save { width: 100%; margin-top: 10px; }
 
 @media (max-width: 900px) {
-  .squad-strip { margin: 0 16px 16px; }
   .regions-wrap .regions-grid { padding: 14px; gap: 12px; grid-template-columns: 1fr; }
   .rg-art { height: 80px; }
   .rg-card::after { top: 46px; }
@@ -10929,3 +10811,21 @@ button.deck-shot { padding: 0; cursor: pointer; }
 .pack-more > summary::after { content: " ▾"; color: var(--ink-faint); }
 .pack-more[open] > summary::after { content: " ▴"; }
 .pack-more[open] > summary { margin-bottom: 4px; }
+
+/* Story node panel: odds and foils folded under the reward line (StoryMap.tsx). */
+.np-more > summary {
+  cursor: pointer; list-style: none; display: inline-block; margin: 2px 0 4px;
+  font-size: var(--fs-2); font-weight: 700; color: var(--ink-faint);
+}
+.np-more > summary::-webkit-details-marker { display: none; }
+.np-more > summary::after { content: " ▾"; }
+.np-more[open] > summary::after { content: " ▴"; }
+
+/* The ⋯ menu's line under Auto (App.tsx AUTO_NOTE). The phone menu is a column
+   and has room for it; the desktop row is one compact line, so there the
+   buttons carry it as a title instead. */
+.ctl-auto-note { display: none; }
+.ctl-sub.open .ctl-auto-note {
+  display: block; margin-top: -2px; font-size: var(--fs-2); line-height: 1.35;
+  color: var(--ink-dim); text-align: center;
+}

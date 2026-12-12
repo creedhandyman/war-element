@@ -82,6 +82,7 @@ import {
   clearOnlineMatch, loadOnlineMatch, saveOnlineMatch, savedMatchLabel, type SavedOnlineMatch,
 } from "../net/resume";
 import { Board } from "./Board";
+import { friendlyLine } from "./log-words";
 import { startBoardDrag, type BoardDrag } from "./board-drag";
 import { dragDropIntent } from "./drag-intent";
 import { ScreenBoundary } from "./Recover";
@@ -459,6 +460,14 @@ interface ResumePlace {
   accountOpen: boolean;
   builderOpen: boolean;
 }
+
+/** One line on what each match-wide auto mode does (the ⋯ menu). */
+const AUTO_NOTE: Record<AutoMode | "none", string> = {
+  none: "How your cards act in battle. Each card keeps its own setting until you pick one.",
+  manual: "Manual: every card asks you what to do.",
+  basic: "Basic: cards attack on their own. Specials wait for you.",
+  full: "Full: cards attack and use Specials on their own (Specials cost Magic).",
+};
 
 /** The Pass button's label, which says what pressing it does: hands the turn
  *  over, or — when every other seat has already passed — starts the battle
@@ -5302,15 +5311,22 @@ export function App() {
   // 60: a round on the bigger boards runs well past 60, so the panel could not
   // hold one whole round (owner, 2026-10-03). The list sticks to its newest
   // line as the fight runs (LogList in MatchLayout).
+  // Shown in the player's words (ui/log-words.ts): "(you)", "The enemy passes.",
+  // "Gold" — not the seat names the engine writes. Hot seat keeps the seats.
+  // The "me" highlight reads the VIEWER's seat, not a hard-coded P1, so an
+  // online player sitting P2 has their own lines lit.
+  const logViewer = twoPlayer ? null : view;
+  const logSeats = seatsOf(game);
   const logEntries = useMemo(() => condenseLog(game.log.slice(-LOG_KEEP)).map((e, i) => (
     <div
       key={i}
-      className={[e.text.includes("(P1)") ? "me" : "", e.chatter ? "log-chatter" : "log-event"].filter(Boolean).join(" ")}
+      className={[e.text.includes(`(${logViewer ?? "P1"})`) ? "me" : "", e.chatter ? "log-chatter" : "log-event"].filter(Boolean).join(" ")}
     >
-      {e.text}
+      {friendlyLine(e.text, logViewer, logSeats)}
       {e.count > 1 && <span className="log-x">×{e.count}</span>}
     </div>
-  )), [game.log]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  )), [game.log, logViewer, logSeats.length]);
 
   return (
     // `pre-match`: the battle chrome renders unconditionally — it always has —
@@ -5772,15 +5788,20 @@ export function App() {
                     key={m}
                     className={`ghost sm${matchAuto === m ? " on" : ""}`}
                     aria-pressed={matchAuto === m}
+                    title={AUTO_NOTE[m]}
                     onClick={() => { setGlobalAuto(m); setBarMenu(false); }}
                   >
                     {m === "manual" ? "Manual" : m === "basic" ? "Basic" : "Full"}
                   </button>
                 ))}
               </div>
-              <button className="ghost sm" onClick={() => { clearAction(); setBarMenu(false); }}>
-                Clear
-              </button>
+              {/* No "Clear" here any more: the ✕ beside Pass does the same thing,
+                  and shows exactly when there is something to clear. Two buttons
+                  for one action made the menu read longer than it is. */}
+              {/* WHAT THE AUTO MODES DO, in one line under them. Three bare words
+                  on a phone (no hover, so no title) gave a player no way to know
+                  that Full also spends Magic on Specials. */}
+              <span className="ctl-auto-note">{AUTO_NOTE[matchAuto ?? "none"]}</span>
               {game.win === null && me !== null && (
                 <button
                   className={`ghost sm ${surrenderArmed ? "warn" : ""}`}

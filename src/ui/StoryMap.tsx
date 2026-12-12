@@ -20,7 +20,6 @@ import { broodOf } from "./void-seat";
 import { cardThumbSrc, EL_COLOR } from "./shared";
 import { finisherOf } from "./DeckPickerSheet";
 import { CardView } from "./CardView";
-import { StorySquad } from "./StorySquad";
 
 const KIND_LABEL: Record<StoryNode["kind"], string> = {
   skirmish: "Skirmish", warden: "Warden", landmark: "Landmark", throne: "Throne",
@@ -61,8 +60,9 @@ export function StoryMap(props: {
   region: StoryRegion;
   save: StorySave;
   onFight: (node: StoryNode) => void;
-  /** The squad strip writes the region's roster back through here. */
-  onSave: (next: StorySave) => void;
+  /** Unused since the squad strip left the map; optional, so callers that
+   *  still pass it need not change. */
+  onSave?: (next: StorySave) => void;
   onOpenCollection: () => void;
   /** Open the map-selection screen. Switching regions is its job now. */
   onOpenRegions?: () => void;
@@ -78,9 +78,6 @@ export function StoryMap(props: {
 }) {
   const { region, save } = props;
   const [selId, setSelId] = useState<string | null>(null);
-  // A squad card opened for a proper read. Lives here rather than in the strip
-  // so the card lands over the whole screen, not inside a horizontal scroller.
-  const [squadPreview, setSquadPreview] = useState<string | null>(null);
 
   const { focusNodeId, onFocusHandled } = props;
   useEffect(() => {
@@ -98,7 +95,14 @@ export function StoryMap(props: {
   // re-exported at any size without moving a single node.
   const pos = (n: StoryNode) => ({ left: `${n.at.x}%`, top: `${n.at.y}%` });
 
-  const sel = selId ? nodes.find((n) => n.id === selId) ?? null : null;
+  // NOTHING PICKED = THE NEXT FIGHT. The panel used to open on "Pick a node",
+  // so a new player arriving by the Story tab met a map of padlocks and a line
+  // of instructions instead of the one fight they can take. The first open,
+  // uncleared node is shown until they pick another (gates last: a border is
+  // never the obvious next step). A finished region still opens on the hint.
+  const nextUp = nodes.find((n) => isOpen(save, n) && !isCleared(save, n.id) && !isGate(n))
+    ?? nodes.find((n) => isOpen(save, n) && !isCleared(save, n.id));
+  const sel = (selId ? nodes.find((n) => n.id === selId) : nextUp) ?? null;
   const owned = useMemo(() => new Set(save.collection), [save.collection]);
 
   // Edges come straight from `requires`, so the drawn map can't drift from the
@@ -131,15 +135,17 @@ export function StoryMap(props: {
       <header className="story-head">
         <div>
           <div className="story-eyebrow" style={{ color: EL_COLOR[region.element as keyof typeof EL_COLOR] }}>
-            {region.element} · {region.terrain} · {region.board}×{region.board} · 5×5 set pieces
+            {/* Element and ground only. "4×4 · 5×5 set pieces" was a format note
+                for squad builders, and every fight's own panel says its board. */}
+            {region.element} · {region.terrain}
             {isHard(save) && <span className="story-hard-tag">Hard</span>}
           </div>
           <h2>{region.name}</h2>
         </div>
         <div className="story-stats">
-          <span><b>{done}</b>/{total} nodes</span>
-          <span><b>{haveHere}</b>/{regionCards.length} cards</span>
-          <span>squad cap <b>{deckCapFor(save.cleared)}</b></span>
+          <span><b>{done}</b>/{total} fights won</span>
+          <span><b>{haveHere}</b>/{regionCards.length} cards found</span>
+          <span>squad of up to <b>{deckCapFor(save.cleared)}</b></span>
           {blight > 0 && (
             <span
               className="story-blight"
@@ -233,7 +239,7 @@ export function StoryMap(props: {
               return (
                 <button
                   key={n.id}
-                  className={`story-node ${state} ${n.kind} ${BIG_BATTLE_KINDS.includes(n.kind) ? "hex" : ""} ${selId === n.id ? "sel" : ""}`}
+                  className={`story-node ${state} ${n.kind} ${BIG_BATTLE_KINDS.includes(n.kind) ? "hex" : ""} ${sel?.id === n.id ? "sel" : ""}`}
                   data-el={region.element}
                   style={pos(n)}
                   onClick={() => setSelId(n.id)}
@@ -257,16 +263,11 @@ export function StoryMap(props: {
             })}
           </div>
 
-          {/* Under the map, because a squad is a property of the REGION and the
-              map IS the region. It used to be visible only inside prep for one
-              specific fight — the worst moment to learn you left your only healer
-              in another region, one tap from a battle. */}
-          <StorySquad
-            save={save}
-            region={region}
-            onSave={props.onSave}
-            onPreview={setSquadPreview}
-          />
+          {/* "Your squad here" used to sit under the map. It was the packing
+              step once (what you carry into a region); that step is gone and
+              every card fights everywhere (`squadLimitFor`), so the strip had
+              become a second, partial copy of the Collection (owner,
+              2026-12-12: "obsolete, since you have your squad everywhere"). */}
         </div>
 
         <aside className="story-side">
@@ -278,9 +279,6 @@ export function StoryMap(props: {
         </aside>
       </div>
 
-      {squadPreview && (
-        <CardView mode="browse" def={getDef(squadPreview)} onClose={() => setSquadPreview(null)} />
-      )}
     </div>
   );
 }
@@ -458,6 +456,11 @@ function NodePanel(props: {
           </p>
         )
       )}
+      {/* THE REWARD IN ONE LINE, the detail one tap down. Recruit odds, repeat
+          clears and foil rates stood open as two paragraphs of "rolls" and
+          "padlocks" above the Fight button; a new player needs to know only
+          what winning here gets them. Same words as the match: their RED home
+          row, and a square TAKEN. */}
       {open && !isGate(node) && (
         exhausted ? (
           <p className="np-drops exhausted">
@@ -466,22 +469,30 @@ function NodePanel(props: {
           </p>
         ) : (
           <p className="np-drops">
-            Recruit rolls are earned by <b>capture</b> — one per slot you padlock.
-            {cleared && " Repeat clears pay full recruit odds."}
+            <b>Win these cards:</b> every square of their red home row you take is a chance at one.
           </p>
         )
       )}
       {open && !isGate(node) && pool.length > 0 && (
-        allFoil ? (
-          <p className="np-foils done">You hold every card here in foil.</p>
-        ) : (
-          <p className="np-foils">
-            <i className="foil-tag inline" aria-hidden="true">✦</i>
-            <b>Foils drop here.</b> Every slot you padlock is a {isHard(save)
-              ? "foil roll on one of these cards: 1 in 20 for a card you own (Hard mode), 1 in 100 for one you don't"
-              : "1-in-100 shot at a foil of one of these cards"}{exhausted ? "" : " — one you don't have yet joins you in foil"}.
-          </p>
-        )
+        <details className="np-more">
+          <summary>Odds &amp; foils</summary>
+          {!exhausted && (
+            <p className="np-drops">
+              Each square you capture rolls once to recruit, at the odds shown on each card.
+              {cleared && " Repeat clears pay full recruit odds."}
+            </p>
+          )}
+          {allFoil ? (
+            <p className="np-foils done">You hold every card here in foil.</p>
+          ) : (
+            <p className="np-foils">
+              <i className="foil-tag inline" aria-hidden="true">✦</i>
+              <b>Foils drop here.</b> Every square you capture is a {isHard(save)
+                ? "foil roll on one of these cards: 1 in 20 for a card you own (Hard mode), 1 in 100 for one you don't"
+                : "1-in-100 shot at a foil of one of these cards"}{exhausted ? "" : " — one you don't have yet joins you in foil"}.
+            </p>
+          )}
+        </details>
       )}
 
       {previewId && (

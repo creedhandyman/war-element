@@ -363,7 +363,9 @@ export function CardView(props: CardViewProps) {
         {/* ── zone 3b · passives ──────────────────────────────────────────── */}
         {passives.length > 0 && (
           <div className="cd-section">
-            <div className="cd-h">What makes it different</div>
+            {/* Owner, 2026-12-12: "just say passive ability". The game's own
+                word for these, and the one the rules book uses. */}
+            <div className="cd-h">{passives.length === 1 ? "Passive ability" : "Passive abilities"}</div>
             <ul className="cd-list">
               {passives.map((p, i) => <li key={i}>{chipify(p)}</li>)}
             </ul>
@@ -433,7 +435,9 @@ export function CardView(props: CardViewProps) {
 
 const AUTO_MODES: { mode: AutoMode; label: string; blurb: string }[] = [
   { mode: "manual", label: "Manual", blurb: "You choose its action every round." },
-  { mode: "basic", label: "Auto", blurb: "It attacks on its own, but never spends magic." },
+  // "Basic", not "Auto": the match's ⋯ menu names the same mode Basic, and one
+  // setting under two names reads as two settings.
+  { mode: "basic", label: "Basic", blurb: "It attacks on its own, but never spends magic." },
   { mode: "full", label: "Full", blurb: "It attacks and fires its Special when it can." },
 ];
 

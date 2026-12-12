@@ -276,7 +276,16 @@ export function describeSharedPassives(def: CardDef): SharedPassive[] {
   // THE ELEMENT WHEEL (matchups.ts): what this card is strong and weak against.
   const beats = ELEMENT_BEATS[def.element];
   const beaten = beatenBy(def.element);
-  if (beats && beaten)
+  // DAWN and DUSK answer EACH OTHER, so for them both sides of the wheel name
+  // the same element and the label read "Strong vs DAWN · Weak vs DAWN" — true,
+  // and on its face a contradiction. Said as the rivalry it is.
+  if (beats && beaten && beats === beaten)
+    shared.push({
+      kind: "aura",
+      label: `Rivals with ${beats}`,
+      desc: `deals +25% DMG to ${beats} cards, and takes +25% DMG from them (the element wheel).`,
+    });
+  else if (beats && beaten)
     shared.push({
       kind: "aura",
       label: `Strong vs ${beats} · Weak vs ${beaten}`,
