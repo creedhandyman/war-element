@@ -7,7 +7,7 @@ import { getDef, deckById } from "../data/cards";
 import { FOIL_BONUS, foilStatFor } from "../data/foils";
 import { dominationMap, isImpassable, poiRing, type PoiDef } from "../data/domination";
 import { hasElementAura, tailwindDmg, weakenMult, weakenStacks } from "./auras";
-import { coin, shuffle } from "./rng";
+import { coin, randInt, shuffle } from "./rng";
 import { BURN_HEAL_MULT } from "./matchups";
 import { spellCapForBoard, spellbookFor, spellbookFromIds } from "./spells";
 import { creditHeal, emptyStats } from "./stats";
@@ -372,7 +372,14 @@ export function drawCards(draft: GameState, player: PlayerId, n: number): number
   return drawn;
 }
 
-/** Mulligan: return a subset to the deck, reshuffle, redraw back to 5. */
+/** Mulligan: set a subset aside, redraw back to 5 from the REST of the deck,
+ *  then shuffle the set-aside cards back in.
+ *
+ *  The returned cards used to go into the deck BEFORE the redraw, so a card you
+ *  had just thrown back could come straight back into your hand — a tester
+ *  swapped Pyrogon out and drew Pyrogon (2026-12-11). A swap now always brings
+ *  NEW cards. Only a deck too thin to refill the hand without them falls back
+ *  to drawing from what was returned. */
 export function applyMulligan(
   draft: GameState,
   player: PlayerId,
@@ -384,14 +391,23 @@ export function applyMulligan(
   if (returning.length !== returnHandIds.length)
     throw new Error("Mulligan references a card not in hand");
   p.hand = p.hand.filter((h) => !returnHandIds.includes(h.handId));
-  for (const h of returning) p.deck.push(h.defId);
   shuffle(draft, p.deck);
   // The reshuffle is exactly what used to undo a stacked deck — a scripted
   // opponent that mulligans must still redraw on curve.
   restackByCost(p);
   // Only the cards about to be DRAWN are in play here — the kept ones are
   // already counted inside, and the refill is short by exactly what was kept.
-  seedOpeningCurve(p, OPENING_HAND - p.hand.length);
+  const need = OPENING_HAND - p.hand.length;
+  seedOpeningCurve(p, need);
+  const drawn = drawCards(draft, player, need);
+  // Back in at random depths — but below whatever a scripted deck still has
+  // stacked on top, so a mulligan cannot bury the curve it was promised.
+  const stacked = Math.max(0, (p.stackCheapest ?? 0) + (p.stackFirst?.length ?? 0) - drawn);
+  for (const h of returning) {
+    const from = Math.min(stacked, p.deck.length);
+    p.deck.splice(from + randInt(draft, p.deck.length - from + 1), 0, h.defId);
+  }
+  // A deck too thin to refill without them draws the rest from what is left.
   drawCards(draft, player, OPENING_HAND - p.hand.length);
   p.mulliganDone = true;
   if (returning.length > 0)

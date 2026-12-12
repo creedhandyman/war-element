@@ -113,6 +113,49 @@ describe("the opening hand is dealt playable", () => {
   });
 });
 
+describe("a mulligan swaps cards OUT (tester, 2026-12-11)", () => {
+  // A player threw Pyrogon back and drew Pyrogon: the returned cards went into
+  // the deck before the redraw. They now go back in AFTER it.
+  it("never hands a returned card straight back", () => {
+    for (let k = 0; k < 60; k++)
+      for (const core of CORES) {
+        const s = createInitialState(k * 31 + 7, core.cards, core.cards, [], [], [], 4);
+        const before = s.players.P1.hand;
+        const back = before.slice(0, 3);
+        const kept = before.slice(3).map((h) => h.defId);
+        applyMulligan(s, "P1", back.map((h) => h.handId));
+        const now = s.players.P1.hand.map((h) => h.defId);
+        // Count by id: a deck may hold two copies, and the SECOND copy is fair.
+        for (const id of new Set(back.map((h) => h.defId))) {
+          const inDeckBefore = core.cards.filter((c) => c === id).length;
+          const returned = back.filter((h) => h.defId === id).length;
+          const keptN = kept.filter((c) => c === id).length;
+          const now_ = now.filter((c) => c === id).length;
+          expect(now_ - keptN, `${core.id} seed ${k}: ${id} came back`)
+            .toBeLessThanOrEqual(inDeckBefore - returned - keptN);
+        }
+        expect(s.players.P1.hand.length).toBe(OPENING_HAND);
+      }
+  });
+
+  it("puts every returned card back in the deck — nothing is lost or copied", () => {
+    const s = createInitialState(11, CORES[0].cards, CORES[0].cards, [], [], [], 4);
+    const all = [...s.players.P1.hand.map((h) => h.defId), ...s.players.P1.deck].sort();
+    applyMulligan(s, "P1", s.players.P1.hand.slice(0, 2).map((h) => h.handId));
+    const after = [...s.players.P1.hand.map((h) => h.defId), ...s.players.P1.deck].sort();
+    expect(after).toEqual(all);
+  });
+
+  it("a deck too thin to refill without them still refills the hand", () => {
+    // Six cards: five in hand, one in the deck. Throwing back three can only
+    // be refilled by drawing some of them again.
+    const six = CORES[0].cards.slice(0, 6);
+    const s = createInitialState(3, six, six, [], [], [], 4);
+    applyMulligan(s, "P1", s.players.P1.hand.slice(0, 3).map((h) => h.handId));
+    expect(s.players.P1.hand.length).toBe(Math.min(OPENING_HAND, six.length));
+  });
+});
+
 describe("it gives up rather than misbehaving", () => {
   const fake = (deck: string[]): PlayerState =>
     ({ deck: [...deck], hand: [] } as unknown as PlayerState);
