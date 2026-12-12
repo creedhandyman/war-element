@@ -11,11 +11,43 @@
  *  verb's `data-verb` — and re-measured every frame, because the hand fans, the
  *  board animates and the action ring moves with the acting card.
  */
-import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Beat, TutorialDef, TutTarget } from "./tutorial";
 import { Celebration } from "./Celebration";
+import { placeBanner, type Keep } from "./tut-place";
 
 type Rect = { x: number; y: number; w: number; h: number };
+
+/** What the line should not sit on, and how much each one matters. A square
+ *  with a card on it counts as a square AND an occupied square (and an enemy
+ *  Home square counts again) — the weights add. */
+const KEEP_CLEAR: readonly [string, number][] = [
+  [".hand", 5],
+  [".log-rail", 5],
+  [".wheel-verb", 6],
+  [".controls", 3],
+  [".board .slot.row-opp", 3],
+  [".queue-rail", 2],
+  [".board .slot[data-pos]", 1.5],
+  [".phase-ribbon", 1],
+];
+
+function keepClear(): Keep[] {
+  const out: Keep[] = [];
+  const add = (el: Element, weight: number) => {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) out.push({ box: { x: r.left, y: r.top, w: r.width, h: r.height }, weight });
+  };
+  for (const [sel, weight] of KEEP_CLEAR) {
+    for (const el of Array.from(document.querySelectorAll(sel))) add(el, weight);
+  }
+  // A card on the board. Not `:has()` — a selector an older browser cannot
+  // parse makes querySelectorAll THROW, and this runs four times a second.
+  for (const el of Array.from(document.querySelectorAll(".board .slot[data-pos]"))) {
+    if (el.querySelector(":scope > .token")) add(el, 6);
+  }
+  return out;
+}
 
 function selectorFor(t: TutTarget): string {
   switch (t.kind) {
@@ -96,20 +128,37 @@ export function TutorialRail(props: {
   const say = beat && usedPre && beat.pre ? beat.pre : beat;
   const big = beat ? (actionable ? say!.big : beat.wait ?? "Watch the board.") : "";
   const small = beat && actionable ? say!.small : undefined;
-  // WHERE THE LINE SITS. It used to be pinned to the top of the screen unless
-  // the target was in the top half — and the top of a phone screen is the
-  // ENEMY's Home row, the row the first lesson is about (tester, 2026-12-10:
-  // "the tutorial banner covers the enemy's row"). Now it sits NEXT TO what it
-  // points at: just above a target in the lower half, just below one in the
-  // upper half. While the player waits (the enemy is moving) it goes to the
-  // bottom, over the hand and controls that cannot be used then anyway.
-  const GAP = 12;
-  const at: CSSProperties | undefined = !live
-    ? undefined
-    : rect!.y + rect!.h / 2 >= window.innerHeight / 2
-      ? { top: "auto", bottom: Math.max(8, window.innerHeight - rect!.y + GAP) }
-      : { top: Math.min(window.innerHeight - 120, rect!.y + rect!.h + GAP), bottom: "auto" };
-  const low = !live;
+  // WHERE THE LINE SITS: wherever it covers least (see `tut-place.ts` for the
+  // two fixed rules that were each wrong on a phone). Re-placed on a short
+  // interval as well as per beat, because enemy cards walk under it while the
+  // player waits.
+  const sayRef = useRef<HTMLDivElement>(null);
+  const topRef = useRef<number | null>(null);
+  const [top, setTop] = useState<number | null>(null);
+  const rectKey = live ? `${Math.round(rect!.x)},${Math.round(rect!.y)},${Math.round(rect!.w)},${Math.round(rect!.h)}` : "none";
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = sayRef.current;
+      if (!el) return;
+      const b = el.getBoundingClientRect();
+      const viewH = window.innerHeight;
+      const target = live ? rect : null;
+      const next = placeBanner({
+        x: b.left, w: b.width, h: b.height, viewH,
+        keep: keepClear(),
+        target,
+        anchorY: target ? target.y + target.h / 2 : topRef.current != null ? topRef.current + b.height / 2 : viewH / 2,
+      });
+      if (next !== topRef.current) { topRef.current = next; setTop(next); }
+    };
+    place();
+    const id = window.setInterval(place, 250);
+    window.addEventListener("resize", place);
+    return () => { window.clearInterval(id); window.removeEventListener("resize", place); };
+    // `rect` is read through `rectKey`; re-placing on every new object would loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rectKey, live, big, small, askSkip]);
+  const at: CSSProperties = top == null ? { visibility: "hidden" } : { top, bottom: "auto" };
 
   return (
     <div className={`tut-rail${live ? " live" : " hold"}`} aria-live="polite">
@@ -132,7 +181,7 @@ export function TutorialRail(props: {
           anything, because the banner is already placed clear of what it points
           at. Quiet on purpose: the lesson is meant to be finished. */}
       {big ? (
-        <div className={`tut-say${low ? " low" : ""}`} style={at} role="status">
+        <div ref={sayRef} className="tut-say" style={at} role="status">
           <b>{big}</b>
           {small && <span>{small}</span>}
           {skipRow}

@@ -209,7 +209,22 @@ tile (it spans the row on a phone).
 - **`--guide-clear`**: while docked above the nav, the guide writes its height
   to this root variable and `.ar-foot` pads by it, so the Arena's Start button
   rides above the pill.
-- **The lesson banner** (`TutorialRail.tsx`) sits next to its target — above
-  one in the lower half, below one in the upper half — and at the bottom while
-  the player waits. It used to pin to the top, which on a phone is the enemy's
-  Home row, the row the first lesson is about.
+- **The lesson banner goes where it covers least** (`ui/tut-place.ts`,
+  2026-12-11). Two fixed rules were each wrong on a phone. Pinned to the top,
+  it covered the enemy's Home row, the row the first lesson is about.
+  Placed beside its target, it landed between the board and the hand, on the
+  battle log and sometimes the hand.
+  - A 375px phone has no empty strip tall enough for it, so `placeBanner`
+    sweeps the screen top to bottom. It scores each spot by weighted overlap
+    with `KEEP_CLEAR` (in `TutorialRail.tsx`): the target 1000, a card on
+    the board 6, an action-ring button 6, hand and log 5, the enemy Home row 3,
+    controls 3, the queue 2, an empty square 1.5, the ribbon 1. A small pull
+    keeps it near the target, or near where it last sat while the player
+    waits.
+  - It re-places on a 250 ms interval, because enemy cards walk under it.
+  - On phones (≤620px) the banner is compact, because the smaller it is the
+    less it covers.
+  - Measured over the whole first battle at 375x812: it never touched the
+    target, the log or the hand, and covered the enemy Home row by a pixel at
+    most.
+  - If you add match chrome a lesson needs to see, add it to `KEEP_CLEAR`.
