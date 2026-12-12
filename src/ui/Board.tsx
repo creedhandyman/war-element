@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { BossTelegraph, CardInstance, FieldBuff, FieldState, GameState, PlayerId, Pos } from "../engine";
 import type { StrikeZone } from "./attack-zone";
 import { cardAt, enemyOf, getSpell, homeRow, isContested } from "../engine";
@@ -228,6 +228,8 @@ function BoardView(props: {
   onSlotClick: (row: number, col: number) => void;
   onSlotDragOver: (row: number, col: number) => void; // drag-to-summon: hover
   onSlotDrop: (row: number, col: number) => void; // drag-to-summon: drop
+  /** A press on the board: picks up one of your cards to drag (ui/board-drag.ts). */
+  onBoardPointerDown?: (e: ReactPointerEvent<HTMLDivElement>) => void;
 }) {
   const { game } = props;
   // Render so the VIEWER's home is always at the bottom. P1 home is row 3
@@ -465,7 +467,7 @@ function BoardView(props: {
       {/* `tight` = a board with more than four columns, where every tile is
           smaller and the tokens have to shed furniture to keep the stat row on
           one line. Keyed on the size, not on a literal 5, so a 6x6 inherits it. */}
-      <div className={`board${game.boardSize > 4 ? " tight" : ""}`} data-ground={props.ground} ref={boardRef}>
+      <div className={`board${game.boardSize > 4 ? " tight" : ""}`} data-ground={props.ground} ref={boardRef} onPointerDown={props.onBoardPointerDown}>
         {/* Fields (Cost-6 terrain) — a board-wide haze in the element colour,
             framed like a wall. pointer-events:none so slots stay clickable. */}
         {/* Standing terrain is ONE battlefield even though it is stored as an

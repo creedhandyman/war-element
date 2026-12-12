@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import type { AutoMode, CardInstance, EnchantMode, GameState, Intent, PlayerId, Pos } from "../engine";
 import {
   applyIntent,
@@ -249,6 +249,8 @@ import { LessonCoach } from "./LessonCoach";
 import { TrainingGround } from "./TrainingGround";
 import { FirstRun, TutorialDone, TutorialRail } from "./TutorialRail";
 import { tapWords } from "./pointer";
+import { startBoardDrag, type BoardDrag } from "./board-drag";
+import { dragDropIntent } from "./drag-intent";
 import { navAttention } from "./nav-attention";
 import { claimGoal, goalEventsFor, recordGoalEvent } from "../data/goals";
 import { shouldConfirmPass } from "./pass-guard";
@@ -5218,10 +5220,61 @@ export function App() {
   slotOverRef.current = onSlotDragOver;
   const slotDropRef = useRef(onSlotDrop);
   slotDropRef.current = onSlotDrop;
+  // DRAG A CARD ON THE BOARD (ui/board-drag.ts; owner, 2026-12-12). In prep,
+  // drag your card onto a green square to move it. In battle, on its turn,
+  // drag it onto a glowing target for a basic attack, every hit on that one
+  // target, the same as tapping it and then Fire. Lifting arms exactly what a
+  // tap on the card arms, so the same squares light up, and the drop is
+  // checked by the same rules as a tap. Specials and spells stay on the ring:
+  // a drag cannot make the choices they need. Tap-then-tap still works.
+  const boardDrag = useRef<BoardDrag>(null!);
+  boardDrag.current = {
+    canLift: (row, col) => {
+      const c = cardAt(game, row, col);
+      if (!c || me === null || c.owner !== me) return false;
+      if (game.phase === "prep")
+        return game.prep?.priority === me && !game.prep.movedThisTurn && sel?.kind !== "spell" &&
+          legalMoves(game, me, c.instanceId).length > 0;
+      return awaitingId === c.instanceId && basicOk && picks.length === 0 &&
+        (pending === null || pending === "basic") && attackTimerRef.current === null;
+    },
+    onLift: (row, col) => {
+      const c = cardAt(game, row, col);
+      if (!c) return;
+      const name = getDef(c.defId).name;
+      if (game.phase === "prep") {
+        setStaged(null);
+        setSel({ kind: "card", instanceId: c.instanceId });
+        setHint(`Moving <b>${name}</b> — drop it on a green square.`);
+      } else {
+        setLinedUp(null);
+        setPending("basic");
+        setPicks([]);
+        setHint(`Drop <b>${name}</b> on a glowing target to attack it.`);
+      }
+    },
+    onDrop: (from, to) => {
+      if (me === null) return;
+      const r = dragDropIntent(game, me, from, to);
+      if ("back" in r) {
+        setHint(game.phase === "prep"
+          ? "Tap or drop on a green square to move — or tap the card to inspect it."
+          : "Drop it on a glowing target, tap one, or tap <b>Auto</b>.");
+      } else if ("reason" in r) {
+        setHint(`⚠ ${r.reason}`);
+      } else if (r.intent.type === "MOVE") {
+        dispatch(r.intent);
+        setHint("Moved (one move per turn). Summon more, or <b>Pass Priority</b>.");
+      } else {
+        dispatchStrike(r.intent);
+      }
+    },
+  };
   const boardHandlers = useMemo(() => ({
     click: (row: number, col: number) => slotClickRef.current(row, col),
     over: (row: number, col: number) => slotOverRef.current(row, col),
     drop: (row: number, col: number) => slotDropRef.current(row, col),
+    press: (e: ReactPointerEvent<HTMLElement>) => startBoardDrag(e, boardDrag),
   }), []);
   // The log panel's rows only change when the log does. LOG_KEEP lines, not
   // 60: a round on the bigger boards runs well past 60, so the panel could not
@@ -5304,6 +5357,7 @@ export function App() {
             onSlotClick={boardHandlers.click}
             onSlotDragOver={boardHandlers.over}
             onSlotDrop={boardHandlers.drop}
+            onBoardPointerDown={boardHandlers.press}
           />
 
           {/* THE SECOND PRESS for a two-row sweep. Same shape and same place as

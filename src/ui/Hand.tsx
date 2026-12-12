@@ -223,7 +223,7 @@ export function Hand(props: {
   live.current = props;
   /** A touch drag in flight: where it started, the floating copy, and whether
    *  it has moved far enough to be a drag rather than a tap. */
-  const touchDrag = useRef<{ handId: string; x: number; y: number; ghost: HTMLElement | null; card: HTMLElement } | null>(null);
+  const touchDrag = useRef<{ handId: string; x: number; y: number; ghost: HTMLElement | null; card: HTMLElement; lift: number } | null>(null);
   /** Swallow the click a finished drag leaves behind, so a drop back onto the
    *  hand does not also pick the card. */
   const swallowClick = useRef(false);
@@ -236,14 +236,22 @@ export function Hand(props: {
     return pos && pos.length === 2 && pos.every(Number.isFinite) ? [pos[0], pos[1]] : null;
   };
   const startTouchDrag = (e: React.PointerEvent<HTMLDivElement>, handId: string) => {
-    if (e.pointerType === "mouse" || !e.isPrimary) return;   // a mouse has HTML5 drag
-    touchDrag.current = { handId, x: e.clientX, y: e.clientY, ghost: null, card: e.currentTarget };
+    // EVERY POINTER, a mouse included. A mouse used to take HTML5 drag-and-drop
+    // (`draggable`), a second route with its own events, and a tester on a
+    // desktop still reported "dragging a card onto the board doesn't place it"
+    // (2026-12-12) after the finger route was fixed. One route now, the one the
+    // board's own cards use too (ui/board-drag.ts).
+    if (!e.isPrimary || e.button !== 0) return;
+    // Stop the browser starting its own image drag, which would end this one.
+    if (e.pointerType === "mouse") e.preventDefault();
+    const lift = e.pointerType === "mouse" ? 0 : 24;
+    touchDrag.current = { handId, x: e.clientX, y: e.clientY, ghost: null, card: e.currentTarget, lift };
     const move = (ev: PointerEvent) => {
       const d = touchDrag.current;
       if (!d) return;
       if (!d.ghost) {
         if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 10) return;
-        // A drag now. Arm it the way the HTML5 route does, then lift a copy.
+        // A drag now. Arm the summon (the legal squares light up), then lift a copy.
         live.current.onDragStartCard?.(d.handId);
         const r = d.card.getBoundingClientRect();
         const g = d.card.cloneNode(true) as HTMLElement;
@@ -256,8 +264,8 @@ export function Hand(props: {
         d.ghost = g;
         setLifted(d.handId);
       }
-      d.ghost.style.transform = `translate(${ev.clientX}px, ${ev.clientY - 24}px)`;
-      const sq = squareAt(ev.clientX, ev.clientY - 24);
+      d.ghost.style.transform = `translate(${ev.clientX}px, ${ev.clientY - d.lift}px)`;
+      const sq = squareAt(ev.clientX, ev.clientY - d.lift);
       if (sq) live.current.onDragOverSquare?.(sq[0], sq[1]);
     };
     const end = (ev: PointerEvent) => {
@@ -271,7 +279,7 @@ export function Hand(props: {
       setLifted(null);
       swallowClick.current = true;
       window.setTimeout(() => { swallowClick.current = false; }, 0);
-      const sq = ev.type === "pointerup" ? squareAt(ev.clientX, ev.clientY - 24) : null;
+      const sq = ev.type === "pointerup" ? squareAt(ev.clientX, ev.clientY - d.lift) : null;
       if (sq) live.current.onDropSquare?.(sq[0], sq[1]);
       else live.current.onDragEndCard?.();
     };
@@ -456,13 +464,7 @@ export function Hand(props: {
                     ? `${def.special.name}: ${def.special.text}`
                     : def.name
               }
-              draggable={summonable}
-              onDragStart={(e) => {
-                e.dataTransfer.setData("text/plain", h.handId);
-                e.dataTransfer.effectAllowed = "move";
-                props.onDragStartCard?.(h.handId);
-              }}
-              onDragEnd={() => props.onDragEndCard?.()}
+              draggable={false}
               onPointerDown={summonable ? (e) => startTouchDrag(e, h.handId) : undefined}
               onClick={() => {
                 if (swallowClick.current) return;
