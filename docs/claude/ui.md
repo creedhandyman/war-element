@@ -606,3 +606,31 @@ at the site.
 - **How to Play**: a five-line Quick start on top, the full reference folded in
   a `<details>`; the speed-queue line no longer says "right-hand rail" to a
   phone.
+
+## Play-test fixes, second round (2026-12-12)
+
+- **Dragging cards.** `ui/board-drag.ts` handles the gesture and
+  `ui/drag-intent.ts` decides what a drop does (it is pure and tested). In
+  prep, drag a board card to move it. In battle, drag the acting card onto a
+  target for a basic attack, with every hit on that target. The hand uses the
+  same pointer route for mouse as well as touch, because HTML5 `draggable` was
+  the route a tester still found broken. Lifting a card arms what a tap would,
+  so the tutorial's beats advance mid-drag and its hole opens on the drop
+  square. `.board .token.mine` has `touch-action: none`.
+- **Auto.** The ⋯ menu's Manual / Basic / Full is three buttons, not a
+  `<select>`. On a phone, the tap that picked an option carried through to
+  Surrender. The choice is held for the match (`matchAuto`) and sent with
+  every later SUMMON, ahead of a card's remembered default. It resets at the
+  next mulligan or when the match is left.
+- **Quick match header.** It reads `QUICK_LOANER_BLURB` on a loaner and
+  `QUICK_EVENT_BLURB` for a seated event or boss (`arena-nav.ts`). The plain
+  line promises shards for a premade win, which is false in both cases.
+- **Tower.** `.vt-screen` is `min(720px, 100%)`, not `100vw`. The overlay
+  scrolls, and `100vw` counts its scrollbar.
+- **Achievement toast.** It goes when the player taps a different bottom-nav
+  tab.
+- **Not reproduced: "the match report listed my ThunderCat on the opponent's
+  side."** 144 simulated matches with ThunderCat decks put every report row
+  on its owner's side. A row's owner is fixed when the row is created, and
+  twelve premades carry ThunderCat, so the opponent likely had one. If it
+  comes back, ask for the replay (`data/match-history.ts`).

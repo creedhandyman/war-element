@@ -271,7 +271,7 @@ import { useCloudAutosave } from "./cloud-autosave";
 import { SpellTray } from "./SpellTray";
 import { ArenaHeader, ArenaHub, ArenaSettings } from "./ArenaScreens";
 import {
-  BOARD_LABEL, VIEW_HEAD, VIEW_SETUP, boardForView, isDomView, loadArenaPrefs, openingDeck, saveArenaPrefs, viewForEntry, viewOpen,
+  BOARD_LABEL, QUICK_EVENT_BLURB, QUICK_LOANER_BLURB, VIEW_HEAD, VIEW_SETUP, boardForView, isDomView, loadArenaPrefs, openingDeck, saveArenaPrefs, viewForEntry, viewOpen,
   type ArenaPrefs, type ArenaView, type Board as ArenaBoard, type DomView, type HubStatus, type ModeView,
 } from "./arena-nav";
 import { announces, SummonAnnounce } from "./SummonAnnounce";
@@ -515,6 +515,13 @@ export function App() {
   };
   /** The action bar's overflow menu. Shut by default — the bar is one row. */
   const [barMenu, setBarMenu] = useState(false);
+  /** The ⋯ menu's "All Manual / Auto-Basic / Full-Auto" for this match, or null
+   *  if the player has not picked one. It used to set only the cards already on
+   *  the board, so every card summoned afterwards still stopped for "Attack" and
+   *  a target (tester, 2026-12-12: "Full-Auto only covers cards that were
+   *  already on the board when you set it"). Now it is also the mode every card
+   *  summoned for the rest of the match arrives on. */
+  const [matchAuto, setMatchAuto] = useState<AutoMode | null>(null);
   // Shut it when the phase moves on. Mid-battle CSS hides the whole block, the
   // scrim included, so an open menu would come back the next prep turn over a
   // board the player has already changed their mind about.
@@ -3542,7 +3549,9 @@ export function App() {
       // The player's remembered default for this card, if they set one. Read
       // here and sent WITH the intent, so the engine stays pure and an online
       // peer replaying it lands on the same mode.
-      autoMode: staging ? autoPrefFor(staging.defId) : undefined,
+      // The match-wide choice wins over a card's remembered default: it is the
+      // later, broader decision, and "All Full-Auto" means all of them.
+      autoMode: matchAuto ?? (staging ? autoPrefFor(staging.defId) : undefined),
     };
     const card = staging;
     // A legendary+ gets its art up BEFORE it lands, the same hold-then-dispatch
@@ -4511,6 +4520,7 @@ export function App() {
   }
 
   function setGlobalAuto(mode: "manual" | "basic" | "full") {
+    setMatchAuto(mode);
     let next = game;
     for (const c of Object.values(game.cards)) {
       if (c.owner === view && c.pos)
@@ -4519,6 +4529,9 @@ export function App() {
     setGame(next);
     if (online) broadcast(next); // keep the other client in sync
   }
+
+  // A new match starts with no match-wide auto choice.
+  useEffect(() => { if (!started || game.phase === "mulligan") setMatchAuto(null); }, [started, game.phase]);
 
   /** Send a mulligan that was confirmed before this seat's turn came round.
    *
@@ -5736,23 +5749,28 @@ export function App() {
                   {game.opening ? "Move: from round 1" : game.prep?.movedThisTurn ? "Move: used" : "Move: available"}
                 </span>
               )}
-              <select
-                className="ghost sm"
-                title="Set every one of your board cards' auto mode"
-                defaultValue=""
-                onChange={(e) => {
-                  if (e.target.value) setGlobalAuto(e.target.value as never);
-                  e.target.value = "";
-                  setBarMenu(false);
-                }}
+              {/* THREE BUTTONS, NOT A <select>. A native dropdown's list opens over
+                  the menu, and on a phone the tap that picked an option went on
+                  to land on Surrender beneath it once the menu closed (tester,
+                  2026-12-12). A button consumes its own click. */}
+              <div
+                className="ctl-auto"
+                role="group"
+                aria-label="Auto mode for all your cards"
+                title="Sets every card of yours on the board, and every card you summon for the rest of the match"
               >
-                <option value="" disabled>
-                  Auto…
-                </option>
-                <option value="manual">All Manual</option>
-                <option value="basic">All Auto-Basic</option>
-                <option value="full">All Full-Auto</option>
-              </select>
+                <span>Auto</span>
+                {(["manual", "basic", "full"] as const).map((m) => (
+                  <button
+                    key={m}
+                    className={`ghost sm${matchAuto === m ? " on" : ""}`}
+                    aria-pressed={matchAuto === m}
+                    onClick={() => { setGlobalAuto(m); setBarMenu(false); }}
+                  >
+                    {m === "manual" ? "Manual" : m === "basic" ? "Basic" : "Full"}
+                  </button>
+                ))}
+              </div>
               <button className="ghost sm" onClick={() => { clearAction(); setBarMenu(false); }}>
                 Clear
               </button>
@@ -6460,7 +6478,7 @@ export function App() {
               <>
                 <ArenaHeader
                   title={VIEW_HEAD[arenaView as ModeView].title}
-                  blurb={VIEW_HEAD[arenaView as ModeView].blurb}
+                  blurb={arenaView === "quick" && eventRun ? QUICK_EVENT_BLURB : arenaView === "quick" && onLoaner ? QUICK_LOANER_BLURB : VIEW_HEAD[arenaView as ModeView].blurb}
                   onBack={() => enterArenaView("hub")}
                 />
 
@@ -7491,7 +7509,14 @@ export function App() {
           // Tapping Arena while already in it returns to the list. Here and
           // not in `goTab`, which the back button also calls to restore a tab —
           // that must land on the screen it left, not reset it.
-          onTab={(t) => { if (t === "arena" && shownTab === "arena") markArenaView("hub"); goTab(t); }}
+          // Moving to another tab also puts away an achievement toast: it was
+          // following the player from screen to screen for its whole 12 s
+          // (tester, 2026-12-12). The Home tile keeps the count.
+          onTab={(t) => {
+            if (t !== shownTab) setAchToast([]);
+            if (t === "arena" && shownTab === "arena") markArenaView("hub");
+            goTab(t);
+          }}
         />
       )}
 

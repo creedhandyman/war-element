@@ -2429,6 +2429,10 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
 .ctl-scrim { display: none; }
 .ghost.sm { padding: 5px 8px; font-size: 10.5px; border-radius: 8px; white-space: nowrap; }
 .ctl-sub select.ghost.sm { max-width: 100%; }
+/* The ⋯ menu's match-wide auto mode: three buttons (App.tsx says why not a <select>). */
+.ctl-auto { display: flex; align-items: center; gap: 3px; }
+.ctl-auto > span { font-size: 10.5px; color: var(--ink-dim); margin-right: 2px; }
+.ctl-auto .ghost.sm.on { border-color: var(--gold-line); color: var(--gold-hi); }
 .lockin { padding: 10px 22px; border-radius: 10px; border: 1px solid var(--gold-hi); background: linear-gradient(180deg, var(--gold-lit), #b8903a); color: #241a06; font-family: var(--head); font-weight: 800; letter-spacing: 0.06em; font-size: 13px; cursor: pointer; box-shadow: 0 0 24px rgba(232, 200, 119, 0.4), 0 4px 14px rgba(0, 0, 0, 0.5); transition: 0.15s; }
 .lockin:hover { transform: translateY(-1px); }
 .lockin:disabled { background: linear-gradient(180deg, #3a4258, #2a3348); color: var(--ink-faint); cursor: default; box-shadow: none; transform: none; }
@@ -4744,6 +4748,9 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
     font-size: 14px; font-weight: 700; padding: 0 10px; border-radius: 10px;
     text-align: center; text-align-last: center; max-width: none;
   }
+  .ctl-auto { width: 100%; gap: 6px; }
+  .ctl-auto > span { font-size: 13px; margin-right: 0; }
+  .ctl-auto .ghost.sm { flex: 1; height: 42px; font-size: 14px; font-weight: 700; padding: 0 6px; border-radius: 10px; }
   .hint { display: none; }
   /* ...so the action prompt carries it instead while a card is up. See the
      `.bp-hint` block beside `.hint` in the base sheet. */
@@ -5349,6 +5356,8 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
   .ctl-sub .mv { display: none; }
   .ctl-sub .ghost.sm { font-size: 10px; padding: 4px 7px; }
   .ctl-sub select.ghost.sm { max-width: 84px; }
+  .ctl-auto > span { display: none; }
+  .ctl-auto .ghost.sm { font-size: 10px; padding: 4px 6px; }
   /* Battle-turn prompt compacted to one tight row so the bar height holds */
   .bprompt { gap: 4px; }
   .bp-title { font-size: 11px; } .bp-title small { font-size: 9px; }
@@ -8957,7 +8966,7 @@ button.deck-shot { padding: 0; cursor: pointer; }
    and clip a tall one — stretch + overflow-y is the Home pattern. */
 .vt-overlay { align-items: stretch; justify-items: center; overflow-y: auto; }
 .vt-screen {
-  width: min(720px, 100vw); padding: 14px 14px 90px;
+  width: min(720px, 100%); padding: 14px 14px 90px; /* 100%, not 100vw: the overlay scrolls, and 100vw counts its scrollbar, so the page scrolled sideways by that much (tester, 2026-12-12) */
   display: flex; flex-direction: column; gap: 14px;
 }
 .vt-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }

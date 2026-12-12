@@ -118,6 +118,19 @@ export const HUB_ENTRIES: readonly { id: HubEntryId; title: string; sub: string 
  *  Quick match moves no ladder and no run, but it is not unscored: `settleArena`
  *  pays the flat Arena win against any premade, whatever the mode. And a draft
  *  run ends at the top as well as at the bottom (`draftRunOver`). */
+/** Quick match's line while the player is on a LOANER. The ordinary line
+ *  promises shards for a premade win, and the loaner note under Start says the
+ *  match pays nothing; a tester read both on one screen (2026-12-12). */
+export const QUICK_LOANER_BLURB =
+  "One match against the AI. No ladder and no run. A loaner squad pays nothing: build a squad of your own and a win over a premade deck pays "
+  + `${SHARDS_PER_WIN.arena} shards.`;
+
+/** ...and while an EVENT is seated (a Void Tower boss, a one-time event). The
+ *  ordinary line's "a win over a premade deck pays" is not what an encounter
+ *  pays: it pays its own reward, shown on the event. */
+export const QUICK_EVENT_BLURB =
+  "A designed encounter against the AI. Any squad can fight it, a premade included, and a win pays the encounter's own reward.";
+
 export const VIEW_HEAD: Record<ModeView, { title: string; blurb: string }> = {
   quick: { title: "Quick match", blurb: `One match against the AI. No ladder and no run — though a win over a premade deck still pays ${SHARDS_PER_WIN.arena} shards.` },
   streak: { title: "Streak", blurb: "The opponent is dealt from your rung. Wins pay more the longer you hold it." },

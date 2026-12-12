@@ -281,7 +281,11 @@ describe("the wiring in App.tsx", () => {
   });
 
   it("re-tapping the Arena tab returns to the list — and the back button's tab restore does not", () => {
-    expect(APP).toContain('onTab={(t) => { if (t === "arena" && shownTab === "arena") markArenaView("hub"); goTab(t); }}');
+    // The bottom nav's handler: it now also puts away an achievement toast
+    // (2026-12-12), so it spans lines; the hub reset must still live in it.
+    const nav = APP.slice(APP.indexOf("onTab={(t) => {"), APP.indexOf("goTab(t);", APP.indexOf("onTab={(t) => {")) + 9);
+    expect(nav).toContain('if (t === "arena" && shownTab === "arena") markArenaView("hub");');
+    expect(nav).toContain("goTab(t);");
     const at = APP.indexOf("const goTab = ");
     const goTab = APP.slice(at, APP.indexOf("};", at));
     expect(goTab, "goTab also restores tabs for the back button").not.toContain("markArenaView");
