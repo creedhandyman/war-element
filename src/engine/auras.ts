@@ -330,6 +330,24 @@ export const DAWN_SP_GROWTH = 4; // +4 since 2026-10-01 (owner), was +5 that mor
  *  end of the roster to favour, and this is the end that stops the stall. */
 export const LEAF_SHIELD_CAP = 3;
 
+/** GROWTH — Photosynthesis's speed half (burn/2026-12-12-leaf-gale, NOT on
+ *  main until the owner picks it). A LEAF card gains +1 SP at the end of every
+ *  round, up to SP `LEAF_GROWTH_CAP`; a card PRINTED at SP 0 (Oak, Oakgre,
+ *  Dandelion, Walking Tree) stays rooted where it was planted.
+ *
+ *  Why speed and why 6: 99% of games end by CAPTURE, LEAF lost 75% of its
+ *  games by being out-raced to the Home row, and it was worst on the 5x5 (13%
+ *  into BOLT and DAWN), where the walk is longest. 16 of LEAF's 45 cards move
+ *  1 square or none. 6 is the first SP that strides 2 (`SP_MID_MAX` tier), so
+ *  a slow LEAF card grows into a normal walker within a round or two and stops
+ *  there — it never reaches the king-move tier (11+) that is GALE's identity.
+ *
+ *  Measured, canonical harness (docs/claude/balance.md), 50 seeds, 5,600
+ *  matches: LEAF 38.5 -> 44.1 (last -> 5th), LEAF v GALE 47.0 -> 55.0, spread
+ *  28.1 -> 27.1. Only LEAF's own matchups move. */
+export const LEAF_GROWTH_PER_ROUND = 1;
+export const LEAF_GROWTH_CAP = 6;
+
 /** Midnight Shade's death hit, exactly as the aura prints it.
  *
  *  Its own constant because not every DUSK card makes it: a card with an
@@ -354,7 +372,7 @@ function ordinal(n: number): string {
  *  down here the day the DAWN and BORE lines started quoting DAWN_STRIKE_PCT and
  *  the Exostone caps instead of typing them. */
 export const ELEMENT_AURA: Record<Element, AuraDef> = {
-  LEAF: { name: "Photosynthesis", desc: "End of round, LEAF cards heal +2 HP — plus 1 more for every ROOTed opponent — and regrow +1 shield per hit they took that round, up to 3 shields total." },
+  LEAF: { name: "Photosynthesis", desc: "End of round, LEAF cards heal +2 HP — plus 1 more for every ROOTed opponent — and regrow +1 shield per hit they took that round, up to 3 shields total. They also grow +1 SP a round, up to SP 6 (a card printed at SP 0 stays put)." },
   PYRO: { name: "Scorch", desc: "Basic attacks apply BURN, stacking up to BURN 5 on the same target." },
   BORE: { name: "Exostone", desc: `Enters play with shields by rarity — Rare ${EXOSTONE_SHIELDS.rare}, Epic ${EXOSTONE_SHIELDS.epic}, Legendary ${EXOSTONE_SHIELDS.legendary}, Mythic ${EXOSTONE_SHIELDS.mythic}. Never loses more than 1 shield to a single hit however heavy, and gains +1 shield whenever its attack breaks one off an opponent — at most ${EXOSTONE_STEAL_PER_ROUND} a round, and never past its printed shields + ${EXOSTONE_STEAL_CAP}. Stone earths a charge: it cannot be PARALYZED.` },
   DUSK: { name: "Midnight Shade", get desc() { return `End of round, drains ${DUSK_DRAIN} HP from an adjacent opponent — the lowest on HP — and heals itself for it. On death, ${DUSK_DEATH_HIT_TEXT}the shadows thicken — every DUSK card you control gains +${DUSK_SHADE_PCT}% dodge for a round, stacking with each fallen DUSK card (max ${DUSK_SHADE_PCT * DUSK_SHADE_MAX_STACKS}%).`; } },

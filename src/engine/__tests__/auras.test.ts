@@ -11,7 +11,7 @@ import { CARDS, getDef } from "../../data/cards";
 import { describeSharedPassives } from "../../ui/card-text";
 import {
   ARC_DISCHARGE_DIVISOR, DAWN_SP_GROWTH, DUSK_SHADE_MAX_STACKS, DUSK_SHADE_PCT, ELEMENT_AURA, EXOSTONE_DEFAULT,
-  EXOSTONE_SHIELDS, GALE_SP_CAP, LEAF_SHIELD_CAP, PYRO_BURN_DURATION, PYRO_BURN_STACK_CAP, hasElementAura,
+  EXOSTONE_SHIELDS, GALE_SP_CAP, LEAF_GROWTH_CAP, LEAF_SHIELD_CAP, PYRO_BURN_DURATION, PYRO_BURN_STACK_CAP, hasElementAura,
   slipstreamPct, tailwindDmg, GALE_TAILWIND_PER, GALE_TAILWIND_CAP, GALE_SLIPSTREAM_CAP, applyFlow, DUSK_DRAIN } from "../auras";
 import { applyStatus, basicAttack, defeatCard, shadeDodgePct, shadeStacksLive, slipstreamDodgePct } from "../combat";
 import { advance, applyIntent, openFlowRepick } from "../phases";
@@ -24,6 +24,9 @@ import { atCleanup, giveHand, place, prepState, statusOf } from "./helpers";
  *  cannot rot against a rename the way a hardcoded list would. */
 const cheapest = (el: Element) =>
   CARDS.filter((c) => c.element === el).sort((a, b) => a.cost - b.cost)[0];
+
+/** Real LEAF cards that carry the LEAF aura. */
+const LEAF_DEFS = () => CARDS.filter((c) => c.element === "LEAF" && hasElementAura(c, "LEAF"));
 
 /** Distinct DUSK bodies, for the stacking tests — one per death. */
 const DUSK_POOL = CARDS.filter((c) => c.element === "DUSK").map((c) => c.id);
@@ -62,6 +65,26 @@ describe("LEAF — Photosynthesis", () => {
     const foe = place(s2, cheapest("DUSK").id, "P2", 0, 0);
     applyStatus(s2, s2.cards[foe.instanceId], "ROOT", 3, 1, "LEAF");
     expect(advance(atCleanup(s2)).cards[leaf2.instanceId].curHp, "+2 base, +1 per root").toBe(6);
+  });
+
+  it("Growth: +1 SP a round up to LEAF_GROWTH_CAP; a printed SP 0 stays 0", () => {
+    const slow = LEAF_DEFS().find((d) => d.sp > 0 && d.sp < LEAF_GROWTH_CAP)!;
+    const s = prepState();
+    const a = place(s, slow.id, "P1", 3, 0);
+    place(s, cheapest("DUSK").id, "P2", 0, 0);
+    const after = advance(atCleanup(s)).cards[a.instanceId];
+    expect(slow.sp + after.spBonus).toBe(slow.sp + 1);
+
+    const capped = prepState();
+    const b = place(capped, slow.id, "P1", 3, 0, { spBonus: LEAF_GROWTH_CAP - slow.sp });
+    place(capped, cheapest("DUSK").id, "P2", 0, 0);
+    expect(advance(atCleanup(capped)).cards[b.instanceId].spBonus, "stops at the cap").toBe(LEAF_GROWTH_CAP - slow.sp);
+
+    const planted = LEAF_DEFS().find((d) => d.sp === 0)!;
+    const s3 = prepState();
+    const c = place(s3, planted.id, "P1", 3, 0);
+    place(s3, cheapest("DUSK").id, "P2", 0, 0);
+    expect(advance(atCleanup(s3)).cards[c.instanceId].spBonus, "a planted card never walks").toBe(0);
   });
 
   it("banks +1 shield PER HIT taken, capped above PRINTED shields", () => {

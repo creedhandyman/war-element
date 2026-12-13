@@ -4,7 +4,7 @@
 import { getDef } from "../data/cards";
 import { VOID_GATE, voidPlayerHeadStart } from "../data/void-tower";
 import { DOMINATION_HOLD_ROUNDS, DOMINATION_MAJORITY, POI_GOLD, dominationMap, heldCount, isImpassable, poiRing, resolveHolders, poiAt} from "../data/domination";
-import { applyFlow, AQUA_TIDE_EVERY, AQUA_TIDE_MAX, ARC_DISCHARGE_DIVISOR, DUSK_DRAIN, DAWN_SP_GROWTH, DAWN_STRIKE_PCT, EXOSTONE_DEFAULT, EXOSTONE_SHIELDS, type FlowMode, GALE_SP_CAP, hasArcDischarge, hasElementAura, LEAF_SHIELD_CAP, MISTY_FOG_MISS_PCT } from "./auras";
+import { applyFlow, AQUA_TIDE_EVERY, AQUA_TIDE_MAX, ARC_DISCHARGE_DIVISOR, DUSK_DRAIN, DAWN_SP_GROWTH, DAWN_STRIKE_PCT, EXOSTONE_DEFAULT, EXOSTONE_SHIELDS, type FlowMode, GALE_SP_CAP, hasArcDischarge, hasElementAura, LEAF_GROWTH_CAP, LEAF_GROWTH_PER_ROUND, LEAF_SHIELD_CAP, MISTY_FOG_MISS_PCT } from "./auras";
 import {
   applyShove, applyStatus, applyTimedBuff, basicAttack, chargeForward, checkLowHpTransform, defeatCard, directDamage, drainMaxHp, effectiveBasicHits, fireCardSpecial, fireElectrifiedVolley, label, noteDamageFx, noteShieldFx, onEnemySide, payAttackTrade, plateAlly, pushBack, spellHit, starBlast, TARGETLESS_HANDLERS, tickDamage, SPECIAL_HANDLERS } from "./combat";
 import { getSpell } from "./spells";
@@ -4090,6 +4090,13 @@ function doCleanupPhase(draft: GameState): void {
       // TOP of what it prints every round it was struck — so it ended rounds
       // harder to kill than it started, which is a stall engine rather than a
       // comeback. Bark regrows to a fixed line and stops there.
+      // Growth: the forest spreads. +1 SP a round up to LEAF_GROWTH_CAP, so a
+      // slow LEAF card grows into a two-square walker and stops there. A card
+      // printed at SP 0 is a planted thing and stays where it was put.
+      if (def.sp > 0) {
+        const curSp = def.sp + card.spBonus;
+        if (curSp < LEAF_GROWTH_CAP) card.spBonus += Math.min(LEAF_GROWTH_PER_ROUND, LEAF_GROWTH_CAP - curSp);
+      }
       const barkCeiling = LEAF_SHIELD_CAP;
       if (card.hitsTakenThisRound > 0 && card.curShields < barkCeiling) {
         const grown = Math.min(barkCeiling - card.curShields, card.hitsTakenThisRound);
