@@ -7,6 +7,7 @@ import {
   cardAttack, cardAttackEffects, lookVariant, roundEndEffects, spellEffects, spellVariant, wallsCrossed, type SpellFx,
 } from "../../ui/vfx/spell-fx";
 import { atBattle, place, prepState } from "./helpers";
+import { DUSK_DRAIN } from "../auras";
 
 type Tick = Extract<SpellFx, { kind: "tick" }>;
 const ticks = (fx: SpellFx[]) => fx.filter((f): f is Tick => f.kind === "tick");
@@ -64,7 +65,7 @@ describe("the end of the round, drawn status by status", () => {
     expect(ended!.delay).toBeGreaterThan(cleanse!.delay);
   });
 
-  it("Creeping Dark draws from the weakest card the DUSK card touches, back to itself", () => {
+  it.skipIf(DUSK_DRAIN === 0)("Creeping Dark draws from the weakest card the DUSK card touches, back to itself", () => {
     let s = prepState(2);
     place(s, "dusk_vamp", "P1", 2, 1);
     place(s, "leaf_greegon", "P2", 1, 1, { curHp: 3 });

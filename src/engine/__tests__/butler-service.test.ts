@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { advance } from "../phases";
 import { getDef } from "../../data/cards";
 import { atCleanup, place, prepState } from "./helpers";
+import { DUSK_DRAIN } from "../auras";
 
 describe("Butler's Service", () => {
   it("heals wounded allies standing beside it", () => {
@@ -21,10 +22,10 @@ describe("Butler's Service", () => {
     expect(n.cards[near.instanceId].curHp, "orthogonally adjacent").toBe(14);
     // Range is chebyshev, so the eight surrounding squares all count — the same
     // shape a Melee basic reaches.
-    // 14 from the Butler, +1 from CREEPING DARK: the diagonal gool is itself a
-    // DUSK card standing in contact with the enemy at (0,0), so it drains one
-    // and keeps it. Two auras land on the same body and both are working.
-    expect(n.cards[diagonal.instanceId].curHp, "diagonally adjacent").toBe(15);
+    // 14 from the Butler, +DUSK_DRAIN from CREEPING DARK: the diagonal gool is
+    // itself a DUSK card standing in contact with the enemy at (0,0), so it
+    // drains and keeps it (0 while the drain is switched off).
+    expect(n.cards[diagonal.instanceId].curHp, "diagonally adjacent").toBe(14 + DUSK_DRAIN);
     expect(n.log.some((l) => /attends 2 nearby/.test(l))).toBe(true);
     void butler;
   });

@@ -6,6 +6,15 @@ import { allyShieldTargets, arrivalStrike, canFireSpecial, validTargets } from "
 import { CARDS, getDef } from "../../data/cards";
 import { giveHand, place, prepState } from "./helpers";
 import type { Pos } from "../types";
+import { DAWN_STRIKE_PCT, hasElementAura } from "../auras";
+
+// The cheapest ordinary DAWN card whose Awakening strikes for more than 0 at
+// the current DAWN_STRIKE_PCT. Was a fixed dawn_glime (DMG 3), which went to a
+// 0-damage strike when the percentage dropped to 20 — chosen from the constant
+// so the dial can move without these tests going vacuous.
+const DAWN_STRIKER = CARDS.filter((c) => !c.boss && c.element === "DAWN" && hasElementAura(c, "DAWN")
+  && Math.floor((c.dmg * DAWN_STRIKE_PCT) / 100) > 0)
+  .sort((a, b) => a.cost - b.cost || a.id.localeCompare(b.id))[0].id;
 
 const has = (list: Pos[], row: number, col: number) => list.some((p) => p.row === row && p.col === col);
 
@@ -42,7 +51,7 @@ describe("arrivalStrike — the range a summon's arrival attack covers", () => {
     const s = prepState();
     place(s, "dusk_gool", "P2", 0, 3);
     place(s, "dusk_gool", "P2", 1, 0);
-    const a = arrivalStrike(s, getDef("dawn_glime"), "P1", { row: 3, col: 0 } as Pos)!;
+    const a = arrivalStrike(s, getDef(DAWN_STRIKER), "P1", { row: 3, col: 0 } as Pos)!;
     expect(a.says).toMatch(/nearest enemy/);
     expect(a.victims).toEqual([{ row: 1, col: 0 }]);
     expect(has(a.reach, 0, 3)).toBe(true);
@@ -51,7 +60,7 @@ describe("arrivalStrike — the range a summon's arrival attack covers", () => {
 
   it("reach is drawn even when nobody stands in it yet", () => {
     const s = prepState();
-    const def = getDef("dawn_glime");
+    const def = getDef(DAWN_STRIKER);
     const a = arrivalStrike(s, def, "P1", { row: 3, col: 1 } as Pos)!;
     expect(a.victims).toEqual([]);
     expect(a.reach.length).toBeGreaterThan(0);
@@ -81,7 +90,7 @@ describe("arrivalStrike — the range a summon's arrival attack covers", () => {
   it("never shades a square the summoner's own card stands on", () => {
     const s = prepState();
     place(s, "leaf_birch", "P1", 2, 0);
-    const a = arrivalStrike(s, getDef("dawn_glime"), "P1", { row: 3, col: 0 } as Pos)!;
+    const a = arrivalStrike(s, getDef(DAWN_STRIKER), "P1", { row: 3, col: 0 } as Pos)!;
     expect(has(a.reach, 2, 0)).toBe(false);
   });
 });

@@ -10,7 +10,7 @@ import { auraDrainBonus, auraMaxHpBonus } from "../state";
 import { CARDS, getDef } from "../../data/cards";
 import { describeSharedPassives } from "../../ui/card-text";
 import {
-  ARC_DISCHARGE_DIVISOR, DAWN_SP_GROWTH, DUSK_SHADE_MAX_STACKS, DUSK_SHADE_PCT, ELEMENT_AURA, EXOSTONE_DEFAULT,
+  ARC_DISCHARGE_DIVISOR, DAWN_SP_GROWTH, DAWN_STRIKE_PCT, DUSK_SHADE_MAX_STACKS, DUSK_SHADE_PCT, ELEMENT_AURA, EXOSTONE_DEFAULT,
   EXOSTONE_SHIELDS, GALE_SP_CAP, LEAF_GROWTH_CAP, LEAF_SHIELD_CAP, PYRO_BURN_DURATION, PYRO_BURN_STACK_CAP, hasElementAura,
   slipstreamPct, tailwindDmg, GALE_TAILWIND_PER, GALE_TAILWIND_CAP, GALE_SLIPSTREAM_CAP, applyFlow, DUSK_DRAIN } from "../auras";
 import { applyStatus, basicAttack, defeatCard, shadeDodgePct, shadeStacksLive, slipstreamDodgePct } from "../combat";
@@ -101,7 +101,19 @@ describe("LEAF — Photosynthesis", () => {
   });
 });
 
-describe("Creeping Dark (DUSK)", () => {
+describe("Creeping Dark (DUSK) — switched off (DUSK_DRAIN 0)", () => {
+  // Off since 2026-12-13: see DUSK_DRAIN. The dial is kept so turning it back
+  // on is one number, and the block below re-arms itself when it is.
+  it.skipIf(DUSK_DRAIN > 0)("drains nothing and the aura text does not claim it", () => {
+    expect(ELEMENT_AURA.DUSK.desc).not.toContain("drains");
+    const s = prepState();
+    place(s, "dusk_gool", "P1", 2, 1, { curHp: 10, maxHp: 40 });
+    const foe = place(s, "bolt_zipp", "P2", 1, 1, { curHp: 30, maxHp: 30 });
+    expect(advance(atCleanup(s)).cards[foe.instanceId].curHp).toBe(30);
+  });
+});
+
+describe.skipIf(DUSK_DRAIN === 0)("Creeping Dark (DUSK)", () => {
   // Both halves of Midnight Shade fire on DEATH: your card is killed, it deals
   // its damage back, the shadows thicken over whoever is left. That is a
   // comeback mechanic and nothing else — DUSK could not press an advantage,
@@ -562,11 +574,14 @@ describe("DAWN — Awakening", () => {
   it("strikes the nearest enemy on summon", () => {
     const s = prepState();
     s.players.P1.gold = 30;
-    const def = CARDS.filter((c) => c.element === "DAWN" && c.dmg >= 2).sort((a, b) => a.cost - b.cost)[0];
+    // A card whose strike is above 0 at the CURRENT percentage (was `dmg >= 2`,
+    // which only held while the strike was 40%+).
+    const def = CARDS.filter((c) => c.element === "DAWN" && Math.floor((c.dmg * DAWN_STRIKE_PCT) / 100) > 0)
+      .sort((a, b) => a.cost - b.cost)[0];
     const foe = place(s, cheapest("DUSK").id, "P2", 2, 0, { curHp: 500, maxHp: 500, curShields: 0 });
     const handId = giveHand(s, "P1", def.id);
     const next = applyIntent(s, { type: "SUMMON", player: "P1", handId, col: 0 });
-    expect(next.cards[foe.instanceId].curHp, "took half its DMG").toBeLessThan(500);
+    expect(next.cards[foe.instanceId].curHp, "took its Awakening strike").toBeLessThan(500);
   });
 
   it("burns ONE negative status off each round, and quickens to a cap", () => {

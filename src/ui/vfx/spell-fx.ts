@@ -577,7 +577,7 @@ export function roundEndEffects(before: GameState, after: GameState): SpellFx[] 
   const drained = new Map<string, number>();
   const drinkers = new Set<string>();
   for (const [id, c] of Object.entries(before.cards)) {
-    if (!c.pos || !after.cards[id]?.pos || !hasElementAura(getDef(c.defId), "DUSK")) continue;
+    if (DUSK_DRAIN <= 0 || !c.pos || !after.cards[id]?.pos || !hasElementAura(getDef(c.defId), "DUSK")) continue;
     const victim = Object.values(before.cards)
       .filter((e) => e.pos && e.owner !== c.owner && hpAfterBite(e) > 0 && chebyshev(c.pos!, e.pos) === 1)
       .sort((a, b) => hpAfterBite(a) - hpAfterBite(b) || a.instanceId.localeCompare(b.instanceId))[0];

@@ -103,7 +103,14 @@ export const VOID_DEFLECT_RETURN_PCT = 50;
  *
  *  Adjacency is the cost. It is not a free tick like LEAF's heal; the card has
  *  to be in contact, which is the same place it can be hit. */
-export const DUSK_DRAIN = 1;
+/** ZERO since 2026-12-13 (burn branch, owner's call pending): Creeping Dark is
+ *  switched off. The reason above was DUSK last at 40.5% under the old AI. The
+ *  AI that farms its home row (c3f7b7fb, 2026-09-26) made games ~5 rounds
+ *  longer, and a per-round drain pays out every one of them: canonical run,
+ *  DUSK 66.6% with the drain, 54.7% without. The owner's target for the two
+ *  end-game elements is ~55%. Set back to 1 to restore it — the hook, the text
+ *  and the tests all key off this number. */
+export const DUSK_DRAIN = 0;
 
 /** How many plates one BORE card may take off opponents in a single round.
  *
@@ -297,7 +304,10 @@ export const slipstreamPct = (gained: number): number =>
  *  matches: 30 -> 58.5%, 35 -> 58.9%, 40 -> 60.0%. Sweep before the BORE
  *  change: 65 -> 68.9, 45 -> 63.6, 25 -> 58.4, 0 -> 53.4. */
 /** FIFTY since 2026-10-01 (owner: "Dawn's summon dmg to 50%"), was 40. */
-export const DAWN_STRIKE_PCT = 40; // back to 40 the same day (owner)
+/** TWENTY since 2026-12-13 (burn branch, owner's call pending), was 40. The
+ *  home-row AI (c3f7b7fb) lifted DAWN from ~54% to 66.4%; with First Light cut
+ *  to +1 below, 20 here lands it at 54.8% (P2, canonical 8-core run). */
+export const DAWN_STRIKE_PCT = 20;
 
 /** How much First Light (DAWN) can ADD: +5 SP over the printed speed, since
  *  2026-10-01 (owner: "dawn speed growth capped at +5"). That replaced the
@@ -314,7 +324,10 @@ export const DAWN_STRIKE_PCT = 40; // back to 40 the same day (owner)
  *  in the turn order than they used to.
  *
  *  Well under GALE's 21 either way: speed stays GALE's identity. */
-export const DAWN_SP_GROWTH = 4; // +4 since 2026-10-01 (owner), was +5 that morning
+/** +1 since 2026-12-13 (burn branch, owner's call pending), was +4. The growth
+ *  is most of what longer games handed DAWN: with it off DAWN reads 54.9%, and
+ *  +2 alone only gets to ~64%. +1 keeps the statues waking, just less. */
+export const DAWN_SP_GROWTH = 1;
 
 /** The most armour Photosynthesis will regrow a LEAF card to — a FLAT TOTAL,
  *  not a bonus on top of its printed shields.
@@ -375,7 +388,7 @@ export const ELEMENT_AURA: Record<Element, AuraDef> = {
   LEAF: { name: "Photosynthesis", desc: "End of round, LEAF cards heal +2 HP — plus 1 more for every ROOTed opponent — and regrow +1 shield per hit they took that round, up to 3 shields total. They also grow +1 SP a round, up to SP 6 (a card printed at SP 0 stays put)." },
   PYRO: { name: "Scorch", desc: "Basic attacks apply BURN, stacking up to BURN 5 on the same target." },
   BORE: { name: "Exostone", desc: `Enters play with shields by rarity — Rare ${EXOSTONE_SHIELDS.rare}, Epic ${EXOSTONE_SHIELDS.epic}, Legendary ${EXOSTONE_SHIELDS.legendary}, Mythic ${EXOSTONE_SHIELDS.mythic}. Never loses more than 1 shield to a single hit however heavy, and gains +1 shield whenever its attack breaks one off an opponent — at most ${EXOSTONE_STEAL_PER_ROUND} a round, and never past its printed shields + ${EXOSTONE_STEAL_CAP}. Stone earths a charge: it cannot be PARALYZED.` },
-  DUSK: { name: "Midnight Shade", get desc() { return `End of round, drains ${DUSK_DRAIN} HP from an adjacent opponent — the lowest on HP — and heals itself for it. On death, ${DUSK_DEATH_HIT_TEXT}the shadows thicken — every DUSK card you control gains +${DUSK_SHADE_PCT}% dodge for a round, stacking with each fallen DUSK card (max ${DUSK_SHADE_PCT * DUSK_SHADE_MAX_STACKS}%).`; } },
+  DUSK: { name: "Midnight Shade", get desc() { return `${DUSK_DRAIN > 0 ? `End of round, drains ${DUSK_DRAIN} HP from an adjacent opponent — the lowest on HP — and heals itself for it. ` : ""}On death, ${DUSK_DEATH_HIT_TEXT}the shadows thicken — every DUSK card you control gains +${DUSK_SHADE_PCT}% dodge for a round, stacking with each fallen DUSK card (max ${DUSK_SHADE_PCT * DUSK_SHADE_MAX_STACKS}%).`; } },
   AQUA: { name: "Flow Change", desc: `On summon, choose a boost it keeps for good: Liquid +2 DMG (+1 DMG on a card printing 2 or 3 hits, +1 hit instead on ${MULTI_HIT_BONUS_MIN} or more) · Frozen +3 shields · Vapor +4 SP. Then the tide comes in: every ${AQUA_TIDE_EVERY} rounds that same choice deepens again — +1 DMG · +1 shield · +2 SP — up to ${AQUA_TIDE_MAX} times.` },
   DAWN: { name: "Awakening", desc: `On summon, strikes the nearest enemy for ${DAWN_STRIKE_PCT}% of its printed DMG, rounded down. End of round, burns one negative status off itself and gains +1 SP (up to +${DAWN_SP_GROWTH} over its printed speed).` },
   GALE: { name: "Zephyr", get desc() { return `Gains +2 SP at the end of every round (up to SP ${GALE_SP_CAP}), and the speed it gains pays off. Once it has gained ${GALE_TAILWIND_PER} SP it deals +${GALE_TAILWIND_CAP} DMG, and every ${GALE_SLIPSTREAM_PER} SP gained adds ${GALE_SLIPSTREAM_PCT}% dodge (up to ${GALE_SLIPSTREAM_CAP}%).`; } },

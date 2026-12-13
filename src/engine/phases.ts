@@ -4120,7 +4120,7 @@ function doCleanupPhase(draft: GameState): void {
     // on every DUSK card every round and a random pick would make the same
     // board play differently on a re-run. Lowest-HP is also the choice a player
     // would make: the drain is worth most when it finishes something.
-    if (hasElementAura(def, "DUSK") && card.pos && card.curHp > 0) {
+    if (DUSK_DRAIN > 0 && hasElementAura(def, "DUSK") && card.pos && card.curHp > 0) {
       const touching = enemyCards(draft, card.owner)
         .filter((e) => e.curHp > 0 && e.pos && chebyshev(card.pos!, e.pos) === 1)
         .sort((a, b) => a.curHp - b.curHp || a.instanceId.localeCompare(b.instanceId));
