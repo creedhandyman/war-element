@@ -45,7 +45,13 @@ harness runs put a whole AI game at ~0.2s.
 MB) and `public/spells/thumb` at 240px (12.2 -> 1.2 MB). `cardThumbSrc` /
 `spellThumbSrc` in `shared.ts` are what every surface calls; `cardArtSrc` /
 `spellArtSrc` remain for the three that genuinely show the art big — the card
-detail view, the gallery lightbox, the cast flash. Same screens after: 165 MB
+detail view, the gallery lightbox, the cast flash — and the legendary/mythic
+entrance (`SummonAnnounce` -> `<BattleFace full>`, owner 2026-12-13: "the
+legendary and mythic cards show a art preview before the card is placed that
+has a low res"). That one draws ~300px on a phone, so the 500px thumb was soft
+at 2-3x; it now loads the plate with the thumb as its CSS background, so a
+slow plate shows the copy instead of an empty frame. There is no higher-res
+source than the plate in the repo: sharper than this needs new art files. Same screens after: 165 MB
 and 6.1 MB, both -76%.
 
 **Run the script after dropping art in**, and commit the copy: `art.test.ts`

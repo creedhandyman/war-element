@@ -5,7 +5,7 @@ import { applyIntent } from "../phases";
 import { applyStatus, basicAttack, effectiveBasicHits, SPECIAL_HANDLERS } from "../combat";
 import {
   aoeRowsHit, areaBlastCells, blastArea, canBasicAttack, canFireSpecial, farRowCells,
-  hasFarRow, isActionBlocked, previewOnSummonArea, previewSpecialArea, previewSpecialFarRow, previewSpecialZoneAhead,
+  hasFarRow, isActionBlocked, previewOnSummonArea, previewSpecialArea, previewSpecialFarRow, specialIsZone,
   specialAreaShape, specialTargets, splashCells,
 } from "../rules";
 import { getSpell } from "../spells";
@@ -1679,10 +1679,8 @@ describe("an area Special shows its footprint before it fires", () => {
   });
 
   it("names the three shapes, and nothing else", () => {
-    // No card aims a `blastSize` square since Mortar's shell became a fixed zone
-    // (2026-10-06); the shape is still the engine's, so it is named off a stand-in.
-    expect(specialAreaShape({ name: "x", cost: 1, handler: "barrage", params: { blastSize: 4 }, text: "" } as never)).toBe("blast");
-    expect(specialAreaShape(getDef("pyro_mortar").special), "Mortar's zone is not aimed").toBeNull();
+    // Mortar's shell is an aimed 2x2 `blastSize` square again (owner, 2026-12-13).
+    expect(specialAreaShape(getDef("pyro_mortar").special), "Mortar's shell is aimed").toBe("blast");
     expect(specialAreaShape(getDef("aqua_cryo").special)).toBe("areaBlast");
     const splasher = CARDS.find((c) => c.special?.handler === "strike" && Number(c.special.params?.splash ?? 0) > 0);
     expect(splasher, "no strike-with-splash card in the set").toBeTruthy();
@@ -1694,43 +1692,43 @@ describe("an area Special shows its footprint before it fires", () => {
     expect(specialAreaShape(undefined)).toBeNull();
   });
 
-  // MORTAR'S ZONE (owner, 2026-10-06): a fixed 4x4 directly in front of it,
-  // nothing to aim. On a 4x4 board that is the whole board, as it always was.
-  it("Airburst covers the 4x4 directly ahead: the whole 4x4 board, lit when armed", () => {
+  // MORTAR'S SHELL (owner, 2026-12-13): a 2x2 square where it lands. It was a
+  // fixed 4x4 zone directly ahead (2026-10-06), which from the home row is the
+  // whole 4x4 board and nearly all of a 5x5 — a two-round board-wide STUN.
+  it("Airburst is aimed: a 2x2 on the pick, grown away from the mortar", () => {
     const s = prepState();
     const mortar = place(s, "pyro_mortar", "P1", 3, 0);
-    expect(previewSpecialArea(s, mortar.instanceId, at(1, 1)), "nothing anchored on a pick").toBeNull();
-    expect(previewSpecialZoneAhead(s, mortar.instanceId)).toHaveLength(16);
+    expect(specialIsZone(getDef("pyro_mortar").special), "no longer a fixed zone").toBe(false);
+    expect(set(previewSpecialArea(s, mortar.instanceId, at(1, 1))!)).toEqual(
+      set([at(0, 1), at(0, 2), at(1, 1), at(1, 2)]));
   });
 
-  it("on a 5x5 the zone is the four ranks ahead, four files round its lane, mirrored per seat", () => {
+  it("the engine hits exactly the lit square, never the rest of the board", () => {
     const s = bigPrepState();
-    const mine = place(s, "pyro_mortar", "P1", 4, 2);
-    expect(set(previewSpecialZoneAhead(s, mine.instanceId))).toEqual(set(
-      [0, 1, 2, 3].flatMap((row) => [1, 2, 3, 4].map((col) => at(row, col)))));
-    const theirs = place(s, "pyro_mortar", "P2", 0, 2);
-    expect(set(previewSpecialZoneAhead(s, theirs.instanceId))).toEqual(set(
-      [1, 2, 3, 4].flatMap((row) => [0, 1, 2, 3].map((col) => at(row, col)))));
-    // The engine hits exactly the zone: an opponent outside it is untouched.
-    const inZone = place(s, "leaf_stickviper", "P2", 1, 4, { curHp: 99, maxHp: 99, curShields: 0 });
-    const outside = place(s, "leaf_stickviper", "P2", 1, 0, { curHp: 99, maxHp: 99, curShields: 0 });
-    SPECIAL_HANDLERS.barrage(s, s.cards[mine.instanceId], [s.cards[outside.instanceId]],
-      getDef("pyro_mortar").special!.params as Record<string, number>);
-    expect(s.cards[inZone.instanceId].curHp).toBeLessThan(99);
-    expect(s.cards[outside.instanceId].curHp, "outside the zone, even when picked").toBe(99);
-  });
-
-  it("the shell hits what the slid square lights, not the old clipped sliver", () => {
-    const s = prepState();
-    const mortar = place(s, "pyro_mortar", "P1", 3, 0);
-    const picked = place(s, "leaf_stickviper", "P2", 1, 1, { curHp: 99, maxHp: 99, curShields: 0 });
-    // Column 0 and row 2 sat outside the old clip (it grew right and up from
-    // (1,1)); both are inside the full square now.
-    const left = place(s, "leaf_stickviper", "P2", 0, 0, { curHp: 99, maxHp: 99, curShields: 0 });
-    const low = place(s, "leaf_stickviper", "P2", 2, 3, { curHp: 99, maxHp: 99, curShields: 0 });
+    const mortar = place(s, "pyro_mortar", "P1", 4, 2);
+    const foe = { curHp: 99, maxHp: 99, curShields: 0 };
+    const picked = place(s, "leaf_stickviper", "P2", 2, 2, foe);
+    const inSquare = place(s, "leaf_stickviper", "P2", 1, 3, foe);
+    const beside = place(s, "leaf_stickviper", "P2", 2, 1, foe);
+    const beyond = place(s, "leaf_stickviper", "P2", 0, 2, foe);
     SPECIAL_HANDLERS.barrage(s, s.cards[mortar.instanceId], [s.cards[picked.instanceId]],
       getDef("pyro_mortar").special!.params as Record<string, number>);
-    for (const c of [picked, left, low])
+    for (const c of [picked, inSquare])
+      expect(s.cards[c.instanceId].curHp, `${c.pos!.row},${c.pos!.col} is in the square`).toBeLessThan(99);
+    for (const c of [beside, beyond])
+      expect(s.cards[c.instanceId].curHp, `${c.pos!.row},${c.pos!.col} is outside it`).toBe(99);
+  });
+
+  it("a pick in the corner slides the square back onto the board, not a clipped sliver", () => {
+    const s = prepState();
+    const mortar = place(s, "pyro_mortar", "P1", 3, 0);
+    const foe = { curHp: 99, maxHp: 99, curShields: 0 };
+    const picked = place(s, "leaf_stickviper", "P2", 0, 3, foe);
+    const others = [place(s, "leaf_stickviper", "P2", 0, 2, foe), place(s, "leaf_stickviper", "P2", 1, 2, foe),
+      place(s, "leaf_stickviper", "P2", 1, 3, foe)];
+    SPECIAL_HANDLERS.barrage(s, s.cards[mortar.instanceId], [s.cards[picked.instanceId]],
+      getDef("pyro_mortar").special!.params as Record<string, number>);
+    for (const c of [picked, ...others])
       expect(s.cards[c.instanceId].curHp, `${c.pos!.row},${c.pos!.col} was hit`).toBeLessThan(99);
   });
 

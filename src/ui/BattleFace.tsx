@@ -14,7 +14,7 @@
 // current HP, statuses, auras, whose turn it is — and an entrance is the
 // PRINTED card, before any of that is true of it.
 import type { CardDef } from "../engine";
-import { cardThumbSrc, EL_ICON } from "./shared";
+import { cardArtSrc, cardThumbSrc, EL_ICON } from "./shared";
 import { EdgeName, EdgeRim } from "./EdgeFace";
 
 export function BattleFace(props: {
@@ -25,6 +25,12 @@ export function BattleFace(props: {
   /** How much was taken off that price, for the discounted treatment. */
   cut?: number;
   foil?: boolean;
+  /** Draw the FULL plate rather than the 500px copy. The hand card is ~112px
+   *  wide and the copy is plenty; the legendary entrance holds the same face at
+   *  ~300px, which on a 3x phone wants ~900 real pixels and read soft from the
+   *  copy (owner, 2026-12-13). The copy stays underneath as a background, so
+   *  the card is never blank while the full plate is still loading. */
+  full?: boolean;
 }) {
   const { def } = props;
   const price = props.price ?? def.cost;
@@ -37,7 +43,9 @@ export function BattleFace(props: {
     <>
       <img
         className="card-art"
-        src={cardThumbSrc(def)}
+        src={props.full ? cardArtSrc(def) : cardThumbSrc(def)}
+        style={props.full ? { backgroundImage: `url(${cardThumbSrc(def)})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+        decoding={props.full ? "sync" : undefined}
         alt=""
         onError={(e) => { e.currentTarget.style.display = "none"; }}
       />

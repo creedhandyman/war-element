@@ -129,7 +129,7 @@ export function SummonAnnounce({ defId, mine, at }: {
             ["--drop-ms" as string]: `${DROP_MS}ms`,
           } : undefined}
         >
-          <BattleFace def={def} />
+          <BattleFace def={def} full />
         </div>
       </div>
       <div className="announce-who">{mine ? "You summon" : "Your opponent summons"}</div>

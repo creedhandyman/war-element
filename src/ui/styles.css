@@ -573,6 +573,32 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
   background: rgba(4, 4, 8, 0.85); border: 1.5px solid currentColor; color: currentColor;
   box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
 }
+/* THE WARD (App `wardRow`): the opponent's summon row while an armed spell
+   cannot reach it. A cool shimmer laid over the row's squares, plus a label
+   naming the rule. Above the squares (so the shimmer reads on top of cards),
+   below a wall's label, and it never takes a click: tapping a warded card must
+   still do whatever tapping it did before. */
+.wardframe {
+  position: absolute; inset: -3px; z-index: 4; pointer-events: none;
+  border-radius: 10px; border: 2px solid rgba(150, 205, 255, 0.75);
+  background: rgba(120, 190, 255, 0.10);
+  box-shadow: 0 0 14px rgba(120, 190, 255, 0.45), inset 0 0 18px rgba(120, 190, 255, 0.25);
+}
+/* The shimmer breathes on its own layer and animates OPACITY only: a sliding
+   background would repaint the row every frame (styles.test's ratchet). */
+.wardframe::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(115deg, transparent 15%, rgba(190, 230, 255, 0.30) 45%, transparent 75%);
+  animation: wardglow 2.4s ease-in-out infinite;
+}
+@keyframes wardglow { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+.wardmark {
+  position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%);
+  font-size: 10px; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap;
+  padding: 1px 8px; border-radius: 999px; color: #d6ecff;
+  background: rgba(4, 8, 16, 0.88); border: 1.5px solid rgba(150, 205, 255, 0.85);
+}
+@media (prefers-reduced-motion: reduce) { .wardframe::before { animation: none; opacity: 0.6; } }
 /* Two walls on one row (both players): nudge the labels apart. */
 .wallmark.mine { left: 30%; }
 .wallmark.enemy { left: 70%; }

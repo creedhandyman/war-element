@@ -702,3 +702,21 @@ without flooding the screen. What changed, and where:
     for a two-seat match with a known viewer.
   - Hot seat and four-seat matches keep the seat names.
   - The "me" highlight now follows the viewer's seat, not a hard-coded P1.
+
+## The ward over the enemy summon row (owner, 2026-12-13)
+
+Owner: "The spells the can't target the home row are confusing is this rule
+needed if so we should let it be known by showing protection over the enemy
+home row". Owner chose to keep the rule (`canSpellHitEnemy` / `canAoeRow` /
+`canPlaceWallRow` in rules.ts, unchanged) and make it visible.
+
+- `App.tsx` `wardRow`: the enemy home row while a selected spell CANNOT reach
+  it, two-seat prep only. Single-target enemy spells and walls always; row AoEs
+  only when no legal aim would hit that row (so a "tworows" sweep, which may
+  reach it since 2026-10-14, shows no ward). `area: "board"` spells: none.
+- `Board.tsx` draws `.wardframe` + `.wardmark` ("Summon row · spells can't
+  target here") inside that `.brow`. `pointer-events: none` — a tap on a
+  warded card does what it did before.
+- The shimmer is an OPACITY pulse on `::before`: a sliding background
+  repainted the row every frame and `styles.test`'s repaint ratchet failed it.
+  Specials are not spells and never ward (Mortar's blast reaches that row).

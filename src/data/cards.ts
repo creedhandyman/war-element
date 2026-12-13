@@ -14466,18 +14466,19 @@ export const CARDS: CardDef[] = [
       // MELEE swing pick a flier through the dodge, and is a complete no-op on a
       // Ranged caster like this one — printing it here would have been a param
       // that costs magic and silently does nothing.
-      // A FIXED 4x4 ZONE DIRECTLY AHEAD (owner, 2026-10-06), no longer aimed.
-      // It was a `blastSize` square anchored on any target the shell could
-      // reach — which for a ranged Special is the whole board, so on a 5x5 or
-      // 7x7 it landed anywhere. Now it is the four ranks in front of the
-      // mortar, four files wide around its lane (`zoneAheadCells`): on the
-      // standard 4x4 board that is still every opponent (2026-09-25's call).
-      // `targets: 99` because the zone decides the count, not the cap.
+      // A 2x2 BLAST WHERE THE SHELL LANDS (owner, 2026-12-13). It was a fixed
+      // 4x4 zone directly ahead (2026-10-06), and from the home row that zone is
+      // the whole 4x4 board and all but one file of a 5x5 — every opponent
+      // stunned for two rounds, which played as a board wipe. Now the player
+      // picks a target in range and the shell bursts in the 2x2 square anchored
+      // on it, grown away from the mortar (`blastArea`, drawn on the board
+      // before Confirm). A cluster-breaker, never the whole field.
+      // `targets: 99` because the square decides the count, not the cap.
       // STUN rather than ROOT, on a 3-round cooldown (owner's call).
       cooldown: 3,
-      params: { dmg: 6, targets: 99, zoneAhead: 4, vsFlyingDmg: 4, statusKind: "STUN", statusDuration: 2 },
+      params: { dmg: 6, targets: 99, blastSize: 2, vsFlyingDmg: 4, statusKind: "STUN", statusDuration: 2 },
       targetSide: "enemy",
-      text: "6 DMG and STUN 2 rounds to every opponent in the 4×4 area directly in front of it — 10 instead against anything FLYING, which the shell brings down. 3-round cooldown.",
+      text: "Pick a target: 6 DMG and STUN 2 rounds to every opponent in the 2×2 square where the shell lands — 10 instead against anything FLYING, which the shell brings down. 3-round cooldown.",
     },
   },
   {

@@ -3773,6 +3773,27 @@ export function App() {
     }
   }, [sel]);
 
+  // THE WARD. Spells that pick a card or a row cannot touch the opponent's home
+  // (summon) row (rules.ts `canAoeRow` / `canSpellHitEnemy` / `canPlaceWallRow`);
+  // board-wide sweeps and two-row sweeps can. Nothing said so: the row simply
+  // never lit, and a player aiming at the card sitting there read it as a bug
+  // (owner, 2026-12-13). So while a spell is armed that cannot reach that row,
+  // the row wears a visible ward and says why. Asked through the same legality
+  // checks the glow uses, so the ward and the rule cannot disagree.
+  const wardRow = useMemo<number | null>(() => {
+    if (sel?.kind !== "spell" || game.phase !== "prep" || seatsOf(game).length !== 2) return null;
+    const spell = getSpell(sel.spellId);
+    const enemyHome = homeRow(enemyOf(view), game.boardSize);
+    if (armedPickSide === "enemy") return enemyHome;
+    if (spell.kind === "wall") return enemyHome;
+    if (spell.kind === "aoe" && spell.area !== "board") {
+      for (let r = 0; r < game.boardSize; r++)
+        if (aoeRowsHit(spell, r).includes(enemyHome) && canCastSpell(game, view, spell.id, { row: r }).ok) return null;
+      return enemyHome;
+    }
+    return null;
+  }, [sel, game, view, armedPickSide]);
+
   // A reroute spell with at least one card already given its new square — the
   // Pass button becomes "Move N" and casts what has been placed so far.
   const rerouteReady = sel?.kind === "spell" && !!getSpell(sel.spellId).rerouteCount
@@ -5361,6 +5382,7 @@ export function App() {
             previewArea={previewArea}
             previewReach={previewReach}
             aimArea={boardAim}
+            wardRow={wardRow}
             blast={blast}
             strike={remoteStrike ?? strike}
             telegraphs={telegraphs}

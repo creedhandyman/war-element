@@ -201,3 +201,19 @@ describe("a Special is weighed on the heal, the shields and the bane it carries"
     expect(chooseBattleAction(s, me.instanceId).action).toBe("basic");
   });
 });
+
+// MORTAR'S SHELL IS A 2x2 SQUARE NOW (owner, 2026-12-13). Read as a plain
+// barrage it would count every opponent in reach as hit; the AI has to aim at
+// the square that catches the most.
+describe("a blast Special is aimed where its square catches the most", () => {
+  it("Mortar drops the shell on the pair, not on the lone body", () => {
+    const s = battle();
+    const me = place(s, "pyro_mortar", "P2", 0, 2);
+    const big = { curHp: 900, maxHp: 900, curShields: 0 };
+    place(s, "bore_kobra", "P1", 2, 0, big);
+    const pair = [place(s, "bore_kobra", "P1", 2, 3, big), place(s, "bore_kobra", "P1", 2, 4, big)];
+    const act = chooseBattleAction(s, me.instanceId);
+    expect(act.action).toBe("special");
+    expect(pair.map((c) => c.instanceId)).toContain(act.targetId);
+  });
+});

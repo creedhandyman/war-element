@@ -200,3 +200,14 @@ the board and the versus screen. `pinSuit` is kept for tests and balance runs.
 Don't bring back a per-deck suit pin without a reason for a player to want one:
 it only ever existed to choose a hero. (The campaign's `save.hero` and
 `heroBookFor` are the player's campaign character — unrelated, untouched.)
+
+## Mortar's Airburst is an aimed 2x2 (owner, 2026-12-13)
+
+Owner: "Mortar needs to be nerfed the special needs to hit a 4x4 area not the
+whole board". It already WAS a 4x4 zone ahead of the mortar (`zoneAhead: 4`),
+which from the home row is the entire 4x4 board and most of a 5x5 — so "the
+whole board" was accurate. Owner chose "2x2 aimed": `blastSize: 2` on the
+`barrage` handler (one tap anchors, the square grows away from the caster and
+slides back onto the board — `blastArea`), dmg/STUN/flier bonus/cooldown kept.
+`ai.ts` aims it at the pick whose square catches the most (`inBlast`), and
+ai-riders.test fails if that branch is disabled.

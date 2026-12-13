@@ -179,6 +179,10 @@ function BoardView(props: {
    *  Gold, not the target red: an enemy inside the footprint keeps its red rim
    *  (still a legal anchor to re-aim onto) and gains the wash underneath. */
   aimArea: Pos[];
+  /** THE WARD: the opponent's home row while an armed spell cannot reach it
+   *  (App `wardRow`). A shield band over the row and one line saying why, so
+   *  a row that never lights reads as a rule rather than a bug. */
+  wardRow?: number | null;
   /** THE BOSS TELEGRAPH. `blast` is every square a boss Special will cover at
    *  the end of THIS round — the red zone. `telegraphs` carries the countdowns,
    *  one per boss, hung on the square the boss is standing on. Both are empty
@@ -481,6 +485,11 @@ function BoardView(props: {
         })}
         {rows.map((row) => (
           <div className="brow" key={row} data-row={row}>
+            {props.wardRow === row && (
+              <div className="wardframe" aria-label="Summon row: spells can't target here">
+                <span className="wardmark">🛡 Summon row · spells can't target here</span>
+              </div>
+            )}
             {game.walls
               .filter((w) => w.row === row)
               .map((w) => {

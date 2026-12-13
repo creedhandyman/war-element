@@ -38,6 +38,8 @@ import {
   bestAimPick,
   domMap,
   matchesVsTarget,
+  inBlast,
+  isAirborne,
 } from "./rules";
 import type {
   CardInstance,
@@ -1590,6 +1592,34 @@ function chooseBattleActionUnaimed(state: GameState, instanceId: string): Battle
     }
     if (selfKills) {
       // fall through to the basic-attack policy below
+    } else if (sp.handler === "barrage" && Number(params.blastSize ?? 0) > 1) {
+      // A BLAST lands on a square anchored at the pick, not on every target in
+      // reach (Mortar's Airburst Shell, 2x2 since 2026-12-13). Read as an
+      // ordinary barrage, `specTargets` is everything the shell can reach —
+      // the whole board for a ranged caster — so the volley count and the
+      // "wide" test would both describe a board wipe the shell no longer does.
+      // Score each pick by the opponents its square actually catches, aim at
+      // the best one, and weigh only those.
+      const size = Number(params.blastSize);
+      const vsFly = Number(params.vsFlyingDmg ?? 0);
+      const foes = enemyCards(state, card.owner).filter((e) => e.curHp > 0 && e.pos);
+      const hitOn = (e: CardInstance) => dmgOn(e) + (vsFly > 0 && isAirborne(e) ? vsFly : 0);
+      let best: { aim: CardInstance; caught: CardInstance[]; value: number; kills: number } | null = null;
+      for (const aim of specTargets) {
+        if (!aim.pos) continue;
+        const caught = foes.filter((e) => inBlast(state.boardSize, card.pos ?? null, aim.pos!, size, e.pos!));
+        const value = caught.reduce((sum, e) =>
+          sum + estimateVolley(hitOn(e), hits, pen, e) + strikeRiderValue(state, card, params, e, hitOn(e), hits, pen), 0);
+        const kills = caught.filter((e) => willKill(e, estimateVolley(hitOn(e), hits, pen, e), state.boardSize)).length;
+        if (!best || kills > best.kills || (kills === best.kills && value > best.value))
+          best = { aim, caught, value, kills };
+      }
+      if (best) {
+        const wide = best.caught.length >= 3 && skillOf(state, card.owner).readsMagic;
+        const killsMore = best.kills > 0 && !basicCanKill;
+        if (wide || killsMore || (rich && best.value + castRiderValue(state, card, params) > effectiveDmg(state, card) * def.hits))
+          return { action: "special", targetId: best.aim.instanceId };
+      }
     } else if (sp.handler === "strike" || sp.handler === "barrage" || sp.handler === "combo") {
       const kill = specTargets.find((t) => willKill(t, estimateVolley(dmgOn(t), hits, pen, t), state.boardSize));
       const basicKillsIt =
