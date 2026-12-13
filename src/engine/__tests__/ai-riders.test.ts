@@ -151,3 +151,53 @@ describe("spells the AI could never choose", () => {
     expect(cast(aiPrepIntent(reconBoard(1), "P2"), "bolt_recon_ping")).toBe(false);
   });
 });
+
+// THE THIRD LEDGER'S BLIND SPOTS (Oct 2026): three Specials fired on 3-9% of the
+// boards they reached. Replaying their turns showed the AI choosing the basic
+// because it could not see what the Special was for — a self-heal, shields
+// for the neighbours, a bigger number against the card's chosen prey.
+describe("a Special is weighed on the heal, the shields and the bane it carries", () => {
+  it("Voltogon drinks its 11 back when it is hurt", () => {
+    const s = battle();
+    const me = place(s, "bolt_voltogon", "P2", 1, 2, { curHp: 8, dmgBonus: 2 }); // basic 12; Special 11 + heal 11
+    place(s, "leaf_greegon", "P1", 2, 2, { curHp: 900, maxHp: 900, curShields: 0 });
+    expect(chooseBattleAction(s, me.instanceId).action).toBe("special");
+  });
+
+  it("...and swings at full health, where the heal mends nothing", () => {
+    const s = battle();
+    const me = place(s, "bolt_voltogon", "P2", 1, 2, { dmgBonus: 2 });
+    place(s, "leaf_greegon", "P1", 2, 2, { curHp: 900, maxHp: 900, curShields: 0 });
+    expect(chooseBattleAction(s, me.instanceId).action).toBe("basic");
+  });
+
+  it("Blackice brings the Avalanche down when two allies stand beside it", () => {
+    const s = battle();
+    const me = place(s, "aqua_blackice", "P2", 1, 2, { curShields: 5 }); // basic = shields = 5; Special 3 + 3 shields per neighbour
+    place(s, "leaf_greegon", "P2", 1, 1);
+    place(s, "leaf_greegon", "P2", 1, 3);
+    place(s, "leaf_greegon", "P1", 2, 2, { curHp: 900, maxHp: 900, curShields: 0 });
+    expect(chooseBattleAction(s, me.instanceId).action).toBe("special");
+  });
+
+  it("...and swings its shield-weapon when nobody is near enough to plate", () => {
+    const s = battle();
+    const me = place(s, "aqua_blackice", "P2", 1, 2, { curShields: 5 });
+    place(s, "leaf_greegon", "P1", 2, 2, { curHp: 900, maxHp: 900, curShields: 0 });
+    expect(chooseBattleAction(s, me.instanceId).action).toBe("basic");
+  });
+
+  it("Drakonbane's Sunlight Strike hits a 25+ max-HP giant for 14", () => {
+    const s = battle();
+    const me = place(s, "dawn_drakonbane", "P2", 1, 2, { dmgBonus: 1 }); // basic 10; Special 10, or 14 vs its prey
+    place(s, "bore_kobra", "P1", 2, 2, { curHp: 900, maxHp: 900, curShields: 0 }); // not a Dragon: the max-HP rule
+    expect(chooseBattleAction(s, me.instanceId).action).toBe("special");
+  });
+
+  it("...but is only a 10 against anything smaller, no better than the basic", () => {
+    const s = battle();
+    const me = place(s, "dawn_drakonbane", "P2", 1, 2, { dmgBonus: 1 });
+    place(s, "bore_kobra", "P1", 2, 2, { curHp: 20, maxHp: 20, curShields: 0 });
+    expect(chooseBattleAction(s, me.instanceId).action).toBe("basic");
+  });
+});

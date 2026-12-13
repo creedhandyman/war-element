@@ -75,6 +75,15 @@ overpowered.** The real finds were design flaws that measurement never
 surfaced — Aurora's unbounded orb recharge and Keeper's Hive Mind absorbing to
 the death. Both were fixed on reasoning, not on a win-rate delta.
 
+### The ledger cannot see a Talent that destroys its card
+
+The per-card Balance Ledger (`C:\Users\IlIKingPin\war-element-ledger3\`,
+page at claude.ai/artifact/Dkw3NvkK6RMtLrULqv2ehp) counts a Talent as fired
+when the card carries `talentUsed`. Canister's Detonate kills the Canister and
+`defeatCard` deletes the instance in the same `advance`, so the third reading
+reported 0% for a Talent that fires in 37% of games. Count self-destructing
+Talents from the log. The other "rarely fires" flags are split in ai.md.
+
 ### Pin the harness before you trust a number
 
 **The single most expensive lesson in this file.** Every reading below was

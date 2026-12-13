@@ -126,3 +126,49 @@ floors: Floor 2 bare +11 and Floor 3 with an ally +10 (n=64 / 48, borderline).
 
 **Treat balance readings taken before this change as measurements of a
 different game** — cards-plus-AI numbers all moved, as with the income fix.
+
+## The third ledger's seven "rarely fires" flags — three AI gaps, one miscount, three cards (2026-12-12)
+
+The third Balance Ledger (15 Oct, b0c1f9fd) flagged seven abilities that fired
+on 0-12% of the boards they reached against a 37-55% norm for their cost.
+Replaying every turn those cards stood at the front of the queue (140 games
+each, the ledger's own setup — forced into the opening hand, all seven
+opponents, both boards and seats) and asking `canFireSpecial` and
+`chooseBattleAction` why, split them three ways:
+
+- **A miscount — Canister's Detonate (0%).** It fires in 37% of games (21 of
+  56). Detonate destroys the card and `defeatCard` deletes the instance in the
+  same step, so a ledger that looks for `talentUsed` on the card never sees it.
+  Any ledger rerun must count a self-destructing Talent from the log
+  ("lights its own fuse") rather than from the card.
+- **Three AI gaps, fixed.** The strike/barrage branch could not see what the
+  Special was for. Voltogon's Gigavolt Strike heals 11 and Blackice's Avalanche
+  plates every ally touching it in +3 shields — `castRiderValue` now prices
+  both, once per cast (a barrage sums `strikeRiderValue` per target, so they do
+  not belong there). Drakonbane's Sunlight Strike prints 10 and lands 14 on a
+  Dragon or a 25+ max-HP body; the branch read 10 against a 10-DMG basic
+  (9 + its tribe's +1). `dmgOn(t)` reads `dmgVsTarget` through the same
+  `matchesVsTarget` combat uses. On the same 140 games: Drakonbane fired in
+  4 -> 9 games, Blackice 7 -> 10, Voltogon 3 -> 4; wins 82 -> 82, 31 -> 32,
+  53 -> 53. `ai-riders.test.ts` pairs each with a should-not case; on the old
+  ai.ts the three should-fire cases fail.
+- **Three card questions, not AI questions** (owner's call, untouched). Once
+  the gaps were closed every remaining decline was correct play:
+  - Squall's Extinguisher (8 PEN, foes under 9 HP) is weaker than Squall's
+    own basic — 7, +2 Tailwind at SP 12, +1 Opening Gust on enemy ground — which already
+    finishes what the execute is for. 50 castable turns, 13 casts.
+  - Sarra's Bluflame Slashing reaches only the row directly ahead, on a
+    Ranged Mage that stands back; when a target IS there it fires 9 of 16.
+  - Spinosaur's Tail Spin (cost 4) fires every time two or more foes are
+    adjacent (3 of 3); a single foe takes 6 against an 8-DMG basic.
+  And after the fix Blackice's and Voltogon's own basics outgrow their
+  Specials (Blackice's is its shield count, often 8-19; Voltogon's grows +1
+  a kill) — the Special stays the weaker play on most turns.
+
+**Magic, not policy, is the binding constraint.** "Not enough magic" was the
+largest single refusal for six of the seven (Blackice 417 of 798 turns,
+Sarra 187 of 413, Spinosaur 183 of 310), and among turns it could cast, most
+declines were `rich` failing on the suit's `specialSurplus`. A card whose
+Special costs 3-4 competes with every spell and Special in its core for one
+pool; the rarely-fires list is partly a list of expensive Specials in
+magic-hungry cores.

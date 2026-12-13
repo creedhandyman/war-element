@@ -37,6 +37,7 @@ import {
   homeSlots,
   bestAimPick,
   domMap,
+  matchesVsTarget,
 } from "./rules";
 import type {
   CardInstance,
@@ -1492,6 +1493,29 @@ function strikeRiderValue(
   return v - n("selfDamage");
 }
 
+/** Riders paid ONCE per cast, however many bodies the volley lands on, so they
+ *  are kept out of `strikeRiderValue` (which a barrage sums per target).
+ *
+ *  Found by the third Balance Ledger (Oct 2026): three Specials sat at 3-9% of
+ *  the boards they reached, and replaying their turns showed the AI turning
+ *  them down for its basic. Voltogon's Gigavolt Strike heals 11 and Blackice's
+ *  Avalanche plates every ally touching it in +3 shields; neither was read, so
+ *  both looked like a weaker basic (Blackice's 3 DMG against its 5-DMG
+ *  shield-weapon). Shields are priced at 1 HP each — the floor of what one
+ *  blocks. */
+function castRiderValue(state: GameState, card: CardInstance, params: Record<string, number | string>): number {
+  const n = (k: string) => Number(params[k] ?? 0);
+  let v = 0;
+  if (n("healSelf") > 0) v += Math.min(n("healSelf"), Math.max(0, effectiveMaxHp(state, card) - card.curHp));
+  if (n("nearAlliesShields") > 0 && card.pos) {
+    const near = boardCards(state, card.owner).filter((a) =>
+      a.instanceId !== card.instanceId && a.curHp > 0 && a.pos
+      && Math.max(Math.abs(a.pos.row - card.pos!.row), Math.abs(a.pos.col - card.pos!.col)) === 1);
+    v += n("nearAlliesShields") * near.length;
+  }
+  return v;
+}
+
 /**
  * Battle policy (used for the AI's cards AND for P1 cards on full-auto):
  * Special only when it's clearly worth the pool (a kill, a multi-target hit,
@@ -1529,6 +1553,12 @@ function chooseBattleActionUnaimed(state: GameState, instanceId: string): Battle
     const dmg = Number(params.dmg ?? 0);
     const hits = Number(params.hits ?? 1);
     const pen = Number(params.pen ?? 0) > 0;
+    // The number the Special ACTUALLY lands on `t`: Sunlight Strike prints 10
+    // and hits a Dragon or a 25+ max-HP body for 14 (combat.ts reads
+    // `dmgVsTarget` through the same matcher). Read at 10 against Drakonbane's
+    // own 9 DMG basic (10 with its tribe's +1), it never out-damaged the basic.
+    const bane = Number(params.dmgVsTarget ?? 0);
+    const dmgOn = (t: CardInstance) => (bane > 0 && matchesVsTarget(def, t) ? bane : dmg);
     // Magic is its own pool now — unspent surplus is wasted value, so be
     // liberal when flush: fire anything decent, not only guaranteed kills.
     //
@@ -1555,22 +1585,24 @@ function chooseBattleActionUnaimed(state: GameState, instanceId: string): Battle
     if (!selfKills && REACH_SPECIALS.has(sp.handler) && specTargets.length > 0
         && skillOf(state, card.owner).readsMagic) {
       const worth = (t: CardInstance) =>
-        estimateVolley(dmg, hits, pen, t) + strikeRiderValue(state, card, params, t, dmg, hits, pen);
+        estimateVolley(dmgOn(t), hits, pen, t) + strikeRiderValue(state, card, params, t, dmgOn(t), hits, pen);
       reachOnlyTarget = [...specTargets].sort((a, b) => worth(b) - worth(a))[0].instanceId;
     }
     if (selfKills) {
       // fall through to the basic-attack policy below
     } else if (sp.handler === "strike" || sp.handler === "barrage" || sp.handler === "combo") {
-      const kill = specTargets.find((t) => willKill(t, estimateVolley(dmg, hits, pen, t), state.boardSize));
+      const kill = specTargets.find((t) => willKill(t, estimateVolley(dmgOn(t), hits, pen, t), state.boardSize));
       const basicKillsIt =
         kill && willKill(kill, estimateVolley(effectiveDmg(state, card), def.hits, Boolean(def.keywords.PEN), kill), state.boardSize);
       const wide = sp.handler === "barrage" && specTargets.length >= 3
         && skillOf(state, card.owner).readsMagic;
+      const bestDmg = specTargets.reduce((m, t) => Math.max(m, dmgOn(t)), dmg);
       const outDamagesBasic =
-        dmg * hits * (sp.handler === "barrage" ? Math.min(specTargets.length, Number(params.targets ?? 1)) : 1) >
+        bestDmg * hits * (sp.handler === "barrage" ? Math.min(specTargets.length, Number(params.targets ?? 1)) : 1) >
         effectiveDmg(state, card) * def.hits;
       if ((kill && !basicKillsIt) || wide || (rich && outDamagesBasic)) {
-        return { action: "special", targetId: kill?.instanceId ?? specTargets[0]?.instanceId };
+        const aim = kill ?? specTargets.find((t) => dmgOn(t) === bestDmg) ?? specTargets[0];
+        return { action: "special", targetId: aim?.instanceId };
       }
       // ...AND WHAT IT CARRIES. Raw damage undersells every Special that trades
       // some of it for a status or a burst (see `statusValue`). This only adds a
@@ -1579,11 +1611,13 @@ function chooseBattleActionUnaimed(state: GameState, instanceId: string): Battle
       if (rich && !basicCanKill && specTargets.length > 0) {
         const volleys = sp.handler === "barrage" ? Math.min(specTargets.length, Number(params.targets ?? 1)) : 1;
         const scored = specTargets
-          .map((t) => ({ t, v: strikeRiderValue(state, card, params, t, dmg, hits, pen) }))
+          .map((t) => ({ t, v: dmgOn(t) * hits + strikeRiderValue(state, card, params, t, dmgOn(t), hits, pen) }))
           .sort((a, b) => b.v - a.v);
-        // A barrage leaves its rider on every body it lands on.
-        const rider = scored.slice(0, volleys).reduce((sum, x) => sum + x.v, 0);
-        if (dmg * hits * volleys + rider > effectiveDmg(state, card) * def.hits)
+        // A barrage leaves its rider on every body it lands on; a cast rider
+        // (a self-heal, shields for the neighbours) is paid once.
+        const value = scored.slice(0, volleys).reduce((sum, x) => sum + x.v, 0)
+          + castRiderValue(state, card, params);
+        if (value > effectiveDmg(state, card) * def.hits)
           return { action: "special", targetId: scored[0].t.instanceId };
       }
       // CAST FOR THE STEP ALONE (`moveIfNoTarget`): nothing in reach for the
