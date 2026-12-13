@@ -146,15 +146,104 @@ the 30.4 before the GALE/DAWN aura reworks. Lifting LEAF alone, by any option,
 leaves that shape intact (spread 27.1 after A). The questions only you can
 answer:
 
-- **DAWN leads by choice** (balance.md: "the final boss"). Is ~66% the lead
-  you want, or did it drift there? It was 55.0 in the last recorded table.
-- **DUSK at 66.6 is new.** Something between September and now lifted it
-  ~13 points. It would take a bisect (6 minutes a reading in parallel) to name
-  the commit; the element wheel (Oct 8, DAWN and DUSK each get +25% against
-  the other) and the four-card STEALTH pass (Oct 4) are the first suspects.
-- Once those two are settled, re-read LEAF before pulling any lever on it.
-  A round-robin sums to 50: bringing the top down lifts all four bottom
-  elements at once.
+Answered the next day; see "DAWN and DUSK at 66" below. Owner, 2026-12-13:
+DAWN and DUSK are the end-game elements and should sit **about 55%**, a
+little better than the field, not 66%.
+
+## DAWN and DUSK at 66: found (2026-12-13)
+
+### One commit did it, and it was not a card change
+
+Same harness, DAWN and DUSK games only (2,600 matches a reading, n=1,400 per
+element), walked back through the 565 commits since the September reading.
+The September commit `54b95b4` reproduces its recorded table **exactly**
+(dawn 55.0 · bolt 53.7 · dusk 53.2 … spread 13.3), so old and new numbers
+are comparable.
+
+```
+                                   DAWN   DUSK   rounds (DAWN's games)
+54b95b4  09-13 (Sept reading)      55.0   53.2   12.9
+#70      09-26                     53.6   50.3   13.0
+#97      a25e5ff6 Exostone tally   54.2   50.0   13.0
+#98      c3f7b7fb AI farms home    72.4   66.9   18.2     <- the step
+#140     09-29                     72.6   66.9   18.3
+#210     10-03                     65.9   58.9   18.5
+#280     10-04                     67.7   65.5   18.4
+#350-490 10-08 .. 10-10            ~66    ~66    18.4
+today    9cdd4a63                  66.4   66.6   18.3
+```
+
+**`c3f7b7fb` "fix(ai): the AI farms its home row instead of sending
+everything forward"** moved DAWN +18.2 and DUSK +16.9 in one commit. Nothing
+after Oct 10 moved either. The AI now keeps its home row filled for gold
+instead of rushing, so games run ~5 rounds longer, and DAWN's and DUSK's
+auras both pay out EVERY ROUND. balance.md already noted this commit
+"re-priced the whole table"; it never measured how much of that went to
+these two.
+
+Confirmed on today's code: switching the farming off (`farms: false` for
+every skill) puts them back at **DAWN 55.0, DUSK 52.5**. The AI change is the
+right AI (the owner asked for it, and it beats the old AI 76.8%), so the fix
+belongs on the two auras, not on the AI.
+
+### Which part of each aura the long games pay
+
+Today's code, one part switched off at a time (DAWN+DUSK games):
+
+```
+change                                    DAWN   DUSK
+none                                      66.4   66.6
+DAWN speed growth off (+4 -> 0)           54.9   68.3
+DAWN summon strike off (40% -> 0)         57.5   68.1
+DUSK drain off (Creeping Dark)            68.4   54.7
+DUSK dodge-on-death off (shade 5% -> 0)   68.9   54.0
+DUSK death hit-back ~off                  67.1   65.0   noise
+```
+
+Half-measures do not get there; the response is not linear:
+
+```
+DAWN growth / strike   DUSK                 DAWN   DUSK
++2 / 40%               dodge cap 2 stacks   64.1   62.5
++1 / 40%               dodge 3%             60.5   62.7
++1 / 40%               dodge cap 2 stacks   60.5   63.3
++0 / 40%               dodge cap 1 stack    56.0   61.6
++2 / 0%                dodge cap 1 stack    54.9   61.5
++1 / 20%               dodge 2%             54.1   63.6
++0 / 40%               drain off            56.5   56.9
+```
+
+DAWN reaches 55 while keeping both of its parts. DUSK only reaches the
+mid-50s by losing the drain (or the dodge, which the owner restored to 5% on
+2026-10-01 after trying 3%; so the drain is the one to take). Creeping Dark
+was added when DUSK sat last at 40.5% under the OLD AI; under the new AI it is
+worth ~12 points, so the reason it was added no longer holds.
+
+### Packages, full 8-element table (5,600 matches)
+
+```
+today          dusk 66.6 · dawn 66.4 · bolt 56.1 · bore 52.1 · aqua 40.8 · gale 40.4 · pyro 39.1 · leaf 38.5   spread 28.1
+P1             bolt 59.2 · dusk 56.5 · bore 55.9 · dawn 55.6 · gale 45.3 · aqua 45.1 · pyro 42.3 · leaf 40.0   spread 19.2
+P2             bolt 59.1 · dusk 57.4 · bore 56.0 · dawn 54.8 · aqua 44.6 · gale 44.6 · pyro 42.6 · leaf 40.8   spread 18.4
+P2 + Growth    bolt 58.1 · dusk 56.3 · bore 55.2 · dawn 53.7 · leaf 46.9 · gale 43.4 · aqua 43.3 · pyro 43.1   spread 15.0
+```
+
+- **P1**: DAWN strike 40% -> 0 (`DAWN_STRIKE_PCT`), growth +4 -> +2
+  (`DAWN_SP_GROWTH`); DUSK drain removed (`DUSK_DRAIN` 1 -> 0).
+- **P2**: DAWN strike 40% -> 20%, growth +4 -> +1; DUSK drain removed.
+- **Growth**: the LEAF change on this branch (commit `a9f5047e`).
+
+**Recommendation: P2 + LEAF Growth.** Spread 28.1 -> 15.0, the tightest
+reading since September, with DAWN 53.7 and DUSK 56.3 both near the owner's
+55, and DAWN keeping both halves of its aura (the statues still wake, just
+less). Not committed: these are owner-set constants with history behind
+them (the strike was "move dawn to 60" on 2026-09-30, under the old AI), so
+the owner picks.
+
+**What is left after that:** BOLT (58-59) and BORE (55-56) end up level with
+or above the end-game elements, and PYRO/AQUA/GALE sit at 43. If DAWN/DUSK
+should read as *the* top, BOLT is the next element to look at, and its
+balance.md history says it is the one element that cares about board size.
 
 ## Not measured
 
