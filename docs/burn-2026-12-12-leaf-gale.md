@@ -236,14 +236,87 @@ P2 + Growth    bolt 58.1 · dusk 56.3 · bore 55.2 · dawn 53.7 · leaf 46.9 · 
 **Recommendation: P2 + LEAF Growth.** Spread 28.1 -> 15.0, the tightest
 reading since September, with DAWN 53.7 and DUSK 56.3 both near the owner's
 55, and DAWN keeping both halves of its aura (the statues still wake, just
-less). Not committed: these are owner-set constants with history behind
-them (the strike was "move dawn to 60" on 2026-09-30, under the old AI), so
-the owner picks.
+less). **Owner picked P2 (2026-12-13); committed on this branch as
+`41be1171`.** The committed code reproduces the toggled run exactly (same
+eight numbers). One side effect worth knowing: at 20% a DAWN card needs
+printed DMG 5+ to strike at all, so 22 of 48 DAWN cards now strike for 0
+on summon (13 did at 40%).
 
 **What is left after that:** BOLT (58-59) and BORE (55-56) end up level with
 or above the end-game elements, and PYRO/AQUA/GALE sit at 43. If DAWN/DUSK
 should read as *the* top, BOLT is the next element to look at, and its
 balance.md history says it is the one element that cares about board size.
+
+## BOLT after P2 (2026-12-13)
+
+Owner: "p2 bolt next". With P2 + Growth in, BOLT is the top element at 58.1,
+above both end-game elements. Measured on `41be1171` with throwaway dials
+(BOLT-only runs are 1,400 matches; full tables 5,600).
+
+### BOLT's row (win % for BOLT; 4x4 / 5x5)
+
+```
+bolt v bore   16.0   14 / 18
+bolt v dawn   46.0   49 / 43
+bolt v aqua   64.5   49 / 80
+bolt v dusk   65.0   55 / 75
+bolt v leaf   67.5   56 / 79
+bolt v gale   71.5   60 / 83
+bolt v pyro   76.0   71 / 81
+```
+
+BORE hard-counters it; it beats five of the rest, mostly on the 5x5 board.
+That board-size lean is old (balance.md, "BOLT is the one element that cares
+which board it is on") and fits the cards: BOLT has the most Ranged cards
+(30 of 45; the others 18-26) and the LOWEST printed damage per gold (1.52).
+The aura is what turns that into damage.
+
+### What each part is worth (BOLT-only, 1,400 matches)
+
+```
+as committed                        58.1
++1 DMG vs a statused target off     50.7   (-7.4)   BOLT_VS_STATUS_DMG 1 -> 0
+ELECTRIFY-on-hit off                55.3   (-2.8)   basics no longer apply it
+ARC Discharge off                   55.6   (-2.5)   Arc, GigaVolt, Jack Arc
+ELECTRIFY off + Discharge off       52.8
+ELECTRIFY off + Discharge halved    54.1   (ARC_DISCHARGE_DIVISOR 4 -> 8)
+```
+
+The +1 rider is most of it because the ELECTRIFY half makes it self-enabling:
+from the second hit of any exchange the target always carries a status, so
+the "conditional" +1 is really base damage (the same point the
+BOLT_VS_STATUS_DMG comment already makes about the old +2).
+
+### The two options, full 8-element table (5,600 matches)
+
+```
+P2 + Growth   bolt 58.1 · dusk 56.3 · bore 55.2 · dawn 53.7 · leaf 46.9 · gale 43.4 · aqua 43.3 · pyro 43.1   spread 15.0
++ B1          dusk 57.6 · bore 56.2 · dawn 54.6 · bolt 50.7 · leaf 48.5 · aqua 44.4 · pyro 44.0 · gale 44.0   spread 13.6
++ B2          dusk 57.8 · bore 56.1 · dawn 54.4 · bolt 52.8 · leaf 47.4 · aqua 44.1 · pyro 43.9 · gale 43.5   spread 14.3
+```
+
+- **B1**: drop the +1 (`BOLT_VS_STATUS_DMG` 1 -> 0). One number. BOLT's aura
+  is left as "basic attacks leave the target ELECTRIFIED", a marker that only
+  the cards that read it (GigaVolt, Dynamo, Powertrip, Storm Swarm) care
+  about. BOLT v BORE falls to 9%.
+- **B2**: keep the +1, but basics stop applying ELECTRIFIED, and ARC's
+  Discharge comes off its three carriers. The +1 now needs a real status on
+  the target, from BOLT's own status cards or a partner element's (PYRO's
+  BURN, AQUA's FREEZE), which makes it a pairing reward instead of free
+  damage. BOLT v BORE falls to 10%.
+
+The two spreads (13.6 vs 14.3) are inside noise of each other. B2 lands BOLT
+just under DAWN and DUSK, which is the shape the owner asked for. B1 lands it
+four points under.
+
+**Recommendation: B2.** BOLT drops to 52.8, under both end-game elements, and keeps
+the +1 that the aura is named for. B1 is the simpler change if one number is
+preferred over two edits.
+
+**What neither fixes:** BOLT's matchups stay lopsided: about 10% against BORE
+and 55-71% against everything else, mostly on 5x5. That comes from the cards
+(the Ranged count), not the aura, and an aura trim only moves the whole row
+down. BORE (56) now sits level with the end-game elements too.
 
 ## Not measured
 
