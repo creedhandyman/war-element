@@ -59,9 +59,11 @@ describe("the squad check reads a squad on its way as on its way", () => {
   });
 
   it("scales to the squad's size, so a campaign cap gets its own numbers", () => {
-    expect(squadTargets(18)).toEqual({ opening: 2, topEnd: 4 });
-    expect(squadTargets(30)).toEqual({ opening: 2, topEnd: 6 });
-    expect(squadTargets(12)).toEqual({ opening: 2, topEnd: 2 });
+    // topEnd follows the shelf's heaviest list (asserted below); these moved
+    // from 4/6/2 when the Hard and Elite premades took on more Legendaries.
+    expect(squadTargets(18)).toEqual({ opening: 2, topEnd: 5 });
+    expect(squadTargets(30)).toEqual({ opening: 2, topEnd: 8 });
+    expect(squadTargets(12)).toEqual({ opening: 2, topEnd: 3 });
   });
 });
 

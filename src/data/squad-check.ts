@@ -67,9 +67,14 @@ export const CHECK_PRED: Record<Exclude<CheckId, "elements">, (d: CardDef) => bo
  *             every opening hand (state.ts `seedOpeningCurve`), but only ones
  *             the squad owns — and round one pays exactly 1 Gold, which buys
  *             nothing else.
- *    topEnd   a CEILING of two ninths at cost 7+: four of 18, six of 30. That
- *             is the most any premade on either shelf carries, so it flags
- *             only a squad heavier than every tuned list. The heavy end is
+ *    topEnd   a CEILING of four fifteenths at cost 7+: five of 18, eight of
+ *             30. That is the most any premade on either shelf carries, so it
+ *             flags only a squad heavier than every tuned list. It was two
+ *             ninths (four / six) until the Hard and Elite lists took on more
+ *             Legendaries and Mythics (owner, 2026-12-13: "the hard and elite
+ *             need to have higher level cards") — rarity tracks cost, so that
+ *             upgrade IS a heavier top end, and those lists measured stronger
+ *             for it (rung means +4 to +11 against the eight cores), not weaker. The heavy end is
  *             where "fill with my best cards" goes, and that fill won 3-14%
  *             (see `autoDeck`). The ceiling does NOT push the other way:
  *             cutting a squad's dearest cards measured -4.3.
@@ -77,7 +82,7 @@ export const CHECK_PRED: Record<Exclude<CheckId, "elements">, (d: CardDef) => bo
 export function squadTargets(size: number): Record<Exclude<CheckId, "elements">, number> {
   return {
     opening: Math.min(OPENING_CHEAP_MIN, size),
-    topEnd: Math.floor((size * 2) / 9),
+    topEnd: Math.round((size * 4) / 15),
   };
 }
 

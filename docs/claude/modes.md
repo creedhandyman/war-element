@@ -104,6 +104,48 @@ Inferno Blitz 46.7 · Blight 48.3 · **Radiant Host 26.7 · Scrapyard Reactor
 file already warns that ablation needs a control group; the same is true of a
 bare win rate against a hand-picked field.
 
+### Rarity climbs with the rung now (owner, 2026-12-13)
+
+Owner: "The pre-made decks need to be upgraded, mostly the higher level ones.
+The hard and elite need to have higher level cards." The shelf ran BACKWARDS
+on rarity: Easy lists carried 5-6 Legendaries, Elite 4x4 lists mostly none.
+Not an accident — rarity is welded to cost here (Rare 1-3, Epic 3-5,
+Legendary 6-8, Mythic 9-10) and the rungs were tuned on curve, so the cheap
+fast lists ended up on top.
+
+What changed (owner chose "upgrade the top, keep the base" + "trim Easy"):
+- Hard and Elite: the 3-5 cost middle swapped for same-element Legendaries/
+  Mythics, same class and Melee/Ranged where one existed, never a card under 3
+  (round-one play and the cheap ordering are untouched). Targets: Elite 5L+2M
+  of 18 / 8L+2M of 30, Hard 4L+1-2M / 6L+2M. Undertow and Wildfire 5x5 stop at
+  6L+2M (below).
+- Easy: Legendaries -> the priciest same-element Epic that keeps the rung's
+  no-Tank/no-Support plan, down to 2 of 18 / 3 of 30. The near-clone cap
+  (20% shared with a rung-mate) blocks the rest on 5x5: Sapling Creek keeps 6,
+  Static Shallows and Scrapyard Reactor 5 (BOLT's free Epics run out), Ember
+  Wake 4. Scrapyard keeps Havoc and Burnout, which it is built around.
+- The builder's 7+ ceiling (`squadTargets.topEnd`) follows the shelf, so it
+  moved from 4/18, 6/30 to 5/18, 8/30 (`round(size*4/15)`); Prism 4x4 traded
+  Steel (8) for Spinosaur (6) so one list did not set it alone.
+
+Measured, each tiered list vs the 8 cores, both seats, 12 seeds (192 games,
+~+-7 a list), no scripted opening, its own board, `k*53+1009`:
+
+| rung | 4x4 before -> after | 5x5 before -> after |
+| --- | --- | --- |
+| easy | 26.9 -> 28.1 | 28.2 -> 28.5 |
+| mid (untouched) | 25.9 | 26.7 |
+| hard | 36.3 -> 40.2 | 34.7 -> 46.2 |
+| elite | 42.5 -> 48.9 | 39.7 -> 47.0 |
+
+Heavier did NOT mean weaker this time, unlike the "highest rarity per element"
+cut recorded above (9.7%): that one dropped the cheap base, this kept it. Two
+lists did fall, and no single swap explained either (each one-swap undo was
+within noise): Undertow 5x5 29.2 -> 18.2 and Wildfire 5x5 44.8 -> 26.6.
+Undoing two swaps each (Diam + Rain; Aftermath + Snapmaw) put them back at
+28.1 and 42.2. Hard 5x5 (46.2) and Elite 5x5 (47.0) are level on this
+harness; Elite also gets the scripted opening, which it leaves out.
+
 ## The Arena is two levels — `ui/arena-nav.ts`, `ui/ArenaScreens.tsx`
 
 The Arena used to be one screen that asked everything at once: who you play (vs
