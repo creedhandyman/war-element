@@ -3771,11 +3771,12 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
 .db-saved-h { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); font-weight: 700; }
 .db-empty { font-size: 11px; color: var(--ink-faint); }
 .db-saved-row { display: flex; gap: 6px; align-items: stretch; }
-.db-saved-row.on .db-load { border-color: var(--accent); background: rgba(167, 139, 250, 0.14); }
-.db-load { flex: 1; text-align: left; display: flex; flex-direction: column; gap: 1px; padding: 7px 9px; border-radius: 9px; background: var(--void-2); border: 1px solid var(--panel-line); color: var(--ink); cursor: pointer; transition: 0.12s; }
-.db-load b { font-size: 12px; }
-.db-load span { font-size: 10px; color: var(--ink-dim); }
-.db-del { flex: none; width: 34px; border-radius: 9px; background: var(--void-2); border: 1px solid var(--panel-line); color: var(--ink-dim); cursor: pointer; font-size: 13px; }
+/* A saved squad wears the premade card (`.db-tpl`, below): same padding, type
+   and icons. `.db-load` only lets it share the row with the delete button. */
+.db-load { flex: 1; }
+.db-saved-row.on .db-load { border-color: var(--accent); background: rgba(167, 139, 250, 0.10); }
+.db-editing { color: var(--accent); }
+.db-del { flex: none; width: 40px; border-radius: 9px; background: rgba(0, 0, 0, 0.18); border: 1px solid var(--panel-line); color: var(--ink-dim); cursor: pointer; font-size: 13px; }
 .db-del:hover { border-color: var(--threat); color: var(--threat); }
 .db-pool { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; border-left: 1px solid var(--panel-line); padding-left: 18px; }
 /* The builder's grid takes whatever the column has left. Scoped: `.db-grid` is

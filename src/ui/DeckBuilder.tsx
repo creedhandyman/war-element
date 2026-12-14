@@ -1186,11 +1186,18 @@ export function DeckBuilder(props: {
         const usable = squadUsableIn(sq, story
           ? { owned: story.owned, cap: story.cap }
           : ownedList ? { owned: ownedList } : {});
-        return { id: sq.id, name: sq.name, cards: sq.cards, spells: sq.spells, tag: sq.element, usable };
+        // The elements it leans on, read the way the premades below show
+        // theirs. A saved list can outlive a card id; skip one rather than
+        // take the whole Library down over a stale save.
+        const known = sq.cards.filter((id) => { try { getDef(id); return true; } catch { return false; } });
+        return {
+          id: sq.id, name: sq.name, cards: sq.cards, spells: sq.spells, tag: sq.element, usable,
+          els: squadElements(known), size: sq.boardSize,
+        };
       }).map((d) => (
         <div key={d.id} className={`db-saved-row ${editingId === d.id ? "on" : ""} ${d.usable.ok ? "" : "locked"}`}>
           <button
-            className="db-load"
+            className="db-load db-tpl"
             // Load the book with the team — re-tuning a squad must not silently
             // drop the spells it was saved with.
             onClick={() => {
@@ -1200,10 +1207,25 @@ export function DeckBuilder(props: {
             }}
             title={d.usable.ok ? "Load this squad" : `Load to edit — ${d.usable.reason}`}
           >
-            <b>{d.name}</b>
-            <span>
-              {d.cards.length} cards
-              {d.spells && d.spells.length ? ` · ${d.spells.length} spells` : ""}
+            {/* The same card as a premade (owner, 2026-12-13: "look more like
+                the pre-made"): element icons and the name on top, the facts
+                where a premade has its one-line note. */}
+            <span className="db-tpl-top">
+              {d.els.length > 0 && (
+                <span className="db-tpl-els" aria-hidden="true">
+                  {d.els.map((el) => (
+                    <img key={el} src={EL_ICON[el]} alt="" draggable={false}
+                      onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                  ))}
+                </span>
+              )}
+              <b>{d.name}</b>
+              {editingId === d.id && <em className="dp-tier db-editing">Editing</em>}
+            </span>
+            <span className="db-tpl-note">
+              {d.cards.length} card{d.cards.length === 1 ? "" : "s"}
+              {d.spells && d.spells.length ? ` · ${d.spells.length} spell${d.spells.length === 1 ? "" : "s"}` : ""}
+              {d.size ? ` · ${d.size}×${d.size}` : ""}
               {d.tag ? ` · for ${d.tag}` : ""}
               {!d.usable.ok && <em className="db-locked-why"> · {d.usable.reason}</em>}
             </span>
