@@ -12,7 +12,7 @@ import { describeSharedPassives } from "../../ui/card-text";
 import {
   ARC_DISCHARGE_DIVISOR, DAWN_SP_GROWTH, DAWN_STRIKE_PCT, DUSK_SHADE_MAX_STACKS, DUSK_SHADE_PCT, ELEMENT_AURA, EXOSTONE_DEFAULT,
   EXOSTONE_SHIELDS, GALE_SP_CAP, LEAF_GROWTH_CAP, LEAF_SHIELD_CAP, PYRO_BURN_DURATION, PYRO_BURN_STACK_CAP, hasElementAura,
-  slipstreamPct, tailwindDmg, GALE_TAILWIND_PER, GALE_TAILWIND_CAP, GALE_SLIPSTREAM_CAP, applyFlow, DUSK_DRAIN } from "../auras";
+  ARC_DISCHARGE_ON, BOLT_ELECTRIFY_ON_HIT, BOLT_VS_STATUS_DMG, hasArcDischarge, slipstreamPct, tailwindDmg, GALE_TAILWIND_PER, GALE_TAILWIND_CAP, GALE_SLIPSTREAM_CAP, applyFlow, DUSK_DRAIN } from "../auras";
 import { applyStatus, basicAttack, defeatCard, shadeDodgePct, shadeStacksLive, slipstreamDodgePct } from "../combat";
 import { advance, applyIntent, openFlowRepick } from "../phases";
 import { basicIsInert } from "../rules";
@@ -187,7 +187,19 @@ describe.skipIf(DUSK_DRAIN === 0)("Creeping Dark (DUSK)", () => {
   });
 });
 
-describe("ARC tribe — Discharge", () => {
+describe("ARC tribe — Discharge, switched off (ARC_DISCHARGE_ON false)", () => {
+  // Off since 2026-12-13: see ARC_DISCHARGE_ON. The block below re-arms itself
+  // when the switch goes back on.
+  it.skipIf(ARC_DISCHARGE_ON)("no card carries it, and no ARC legendary sheds anything", () => {
+    expect([...CARDS].filter(hasArcDischarge)).toEqual([]);
+    const s = prepState();
+    place(s, "bolt_jack_arc", "P1", 3, 0);
+    const prey = place(s, "dusk_gool", "P2", 2, 0, { curHp: 30, maxHp: 30, curShields: 0 });
+    expect(advance(atCleanup(s)).cards[prey.instanceId].curHp).toBe(30);
+  });
+});
+
+describe.skipIf(!ARC_DISCHARGE_ON)("ARC tribe — Discharge", () => {
   // A tribe passive, but NOT a whole-tribe one: only ARC's MYTHIC and LEGENDARY
   // shed a quarter of their CURRENT basic damage to every opponent in reach at
   // the end of each round. It shipped across all fourteen ARC cards and was too
@@ -690,7 +702,19 @@ describe("GALE — Zephyr", () => {
 });
 
 describe("BOLT — Electrify", () => {
-  it("a basic hit leaves the target carrying a status", () => {
+  it.skipIf(BOLT_ELECTRIFY_ON_HIT)("with the setup half off, a basic hit leaves a clean target clean", () => {
+    // Off since 2026-12-13: see BOLT_ELECTRIFY_ON_HIT. The +1 now needs a
+    // status something else put there, and the aura text says only that.
+    expect(ELEMENT_AURA.BOLT.desc).not.toContain("leave the target ELECTRIFIED");
+    expect(ELEMENT_AURA.BOLT.desc).toContain(`+${BOLT_VS_STATUS_DMG} DMG`);
+    const s = prepState();
+    const bolt = place(s, cheapest("BOLT").id, "P1", 3, 0);
+    const foe = place(s, cheapest("DUSK").id, "P2", 2, 0, { curHp: 500, maxHp: 500, curShields: 0 });
+    basicAttack(s, bolt.instanceId, foe.instanceId);
+    expect(s.cards[foe.instanceId].statuses).toEqual([]);
+  });
+
+  it.skipIf(!BOLT_ELECTRIFY_ON_HIT)("a basic hit leaves the target carrying a status", () => {
     const s = prepState();
     const bolt = place(s, cheapest("BOLT").id, "P1", 3, 0);
     const foe = place(s, cheapest("DUSK").id, "P2", 2, 0, { curHp: 500, maxHp: 500, curShields: 0 });

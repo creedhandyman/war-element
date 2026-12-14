@@ -313,6 +313,20 @@ four points under.
 the +1 that the aura is named for. B1 is the simpler change if one number is
 preferred over two edits.
 
+**Owner picked B2 (2026-12-13); committed on this branch.** Two switches in
+`auras.ts`, `BOLT_ELECTRIFY_ON_HIT` and `ARC_DISCHARGE_ON`, both `false`;
+flipping either back to `true` restores that half, text and tests included.
+The committed code reproduces the dial run exactly (same eight numbers).
+BOLT's aura now reads "BOLT cards deal +1 DMG to any opponent carrying a
+status", and Arc, GigaVolt and Jack Arc no longer show a Discharge line.
+
+Where the branch ends up, against where it started:
+
+```
+start (9cdd4a63)  dusk 66.6 · dawn 66.4 · bolt 56.1 · bore 52.1 · aqua 40.8 · gale 40.4 · pyro 39.1 · leaf 38.5   spread 28.1
+branch head       dusk 57.8 · bore 56.1 · dawn 54.4 · bolt 52.8 · leaf 47.4 · aqua 44.1 · pyro 43.9 · gale 43.5   spread 14.3
+```
+
 **What neither fixes:** BOLT's matchups stay lopsided: about 10% against BORE
 and 55-71% against everything else, mostly on 5x5. That comes from the cards
 (the Ranged count), not the aura, and an aura trim only moves the whole row

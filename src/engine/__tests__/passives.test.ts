@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { applyStatus, basicAttack, defeatCard, drainMaxHp, effectiveBasicHits, hasEvasion, shadeDodgePct, shadeStacksLive, SPECIAL_HANDLERS, TARGETLESS_HANDLERS } from "../combat";
 import { weakenStacks, tailwindDmg } from "../auras";
 import { hillGivesHit, isMidRow } from "../types";
-import { applyFlow, DAWN_STRIKE_PCT, DUSK_DRAIN, DUSK_SHADE_DEATH_DIVISOR, DUSK_SHADE_MAX_STACKS, DUSK_SHADE_PCT, EXOSTONE_DEFAULT, EXOSTONE_SHIELDS, FOG_MISS_PCT, hasElementAura, MISTY_FOG_MISS_PCT, PYRO_BURN_STACK_CAP } from "../auras";
+import { applyFlow, BOLT_ELECTRIFY_ON_HIT, DAWN_STRIKE_PCT, DUSK_DRAIN, DUSK_SHADE_DEATH_DIVISOR, DUSK_SHADE_MAX_STACKS, DUSK_SHADE_PCT, EXOSTONE_DEFAULT, EXOSTONE_SHIELDS, FOG_MISS_PCT, hasElementAura, MISTY_FOG_MISS_PCT, PYRO_BURN_STACK_CAP } from "../auras";
 import { advance, applyIntent } from "../phases";
 import { basicIsInert, canFireSpecial, canFireTalent, canMove, canTarget, effectiveSpecialCost, specialTargets, validTargets } from "../rules";
 import { boardCards, effectiveDmg, effectiveSp, healCard, isBloodfire, notePassive, spawnTokens , cardAt} from "../state";
@@ -1945,11 +1945,17 @@ describe("medium-tier passives (audit batch)", () => {
     const foe = place(s, "dusk_gool", "P2", 1, 0, { curHp: 30, maxHp: 30, curShields: 0 });
     const buzz = place(s, "bolt_buzz", "P1", 2, 1);
     // Unmarked: 3 DMG + 1 King of the Hill (buzz stands in a mid row) = 4.
-    // The hit ALSO leaves the target ELECTRIFIED now — Electrify sets up its own
-    // payoff rather than waiting on another card to apply a status.
     basicAttack(s, buzz.instanceId, foe.instanceId);
     expect(s.cards[foe.instanceId].curHp).toBe(26);
-    expect(statusOf(s.cards[foe.instanceId], "ELECTRIFIED")).toBeTruthy();
+    if (BOLT_ELECTRIFY_ON_HIT) {
+      // The hit also leaves the target ELECTRIFIED: the aura sets up its own payoff.
+      expect(statusOf(s.cards[foe.instanceId], "ELECTRIFIED")).toBeTruthy();
+    } else {
+      // Since 2026-12-13 the basic does not mark (BOLT_ELECTRIFY_ON_HIT); the
+      // mark comes from a card that applies it, as a Special would.
+      expect(statusOf(s.cards[foe.instanceId], "ELECTRIFIED")).toBeUndefined();
+      applyStatus(s, s.cards[foe.instanceId], "ELECTRIFIED", 1, 0, "BOLT");
+    }
     // Marked: Electrify adds +1 vs a statused target = 5.
     basicAttack(s, buzz.instanceId, foe.instanceId);
     expect(s.cards[foe.instanceId].curHp).toBe(21);
@@ -3693,7 +3699,7 @@ describe("Sphere — a 2-DMG PEN Tank", () => {
 });
 
 describe("Electrify sets up its own payoff", () => {
-  it("a BOLT basic leaves the target ELECTRIFIED", () => {
+  it.skipIf(!BOLT_ELECTRIFY_ON_HIT)("a BOLT basic leaves the target ELECTRIFIED", () => {
     // BOLT measured WORST on offence despite the second-best printed damage per
     // cost — the same shape LEAF had. "+1 vs a statused opponent" did nothing on
     // the opening hit of any exchange, while PYRO's equivalent has always done

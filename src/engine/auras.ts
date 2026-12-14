@@ -392,7 +392,7 @@ export const ELEMENT_AURA: Record<Element, AuraDef> = {
   AQUA: { name: "Flow Change", desc: `On summon, choose a boost it keeps for good: Liquid +2 DMG (+1 DMG on a card printing 2 or 3 hits, +1 hit instead on ${MULTI_HIT_BONUS_MIN} or more) · Frozen +3 shields · Vapor +4 SP. Then the tide comes in: every ${AQUA_TIDE_EVERY} rounds that same choice deepens again — +1 DMG · +1 shield · +2 SP — up to ${AQUA_TIDE_MAX} times.` },
   DAWN: { name: "Awakening", desc: `On summon, strikes the nearest enemy for ${DAWN_STRIKE_PCT}% of its printed DMG, rounded down. End of round, burns one negative status off itself and gains +1 SP (up to +${DAWN_SP_GROWTH} over its printed speed).` },
   GALE: { name: "Zephyr", get desc() { return `Gains +2 SP at the end of every round (up to SP ${GALE_SP_CAP}), and the speed it gains pays off. Once it has gained ${GALE_TAILWIND_PER} SP it deals +${GALE_TAILWIND_CAP} DMG, and every ${GALE_SLIPSTREAM_PER} SP gained adds ${GALE_SLIPSTREAM_PCT}% dodge (up to ${GALE_SLIPSTREAM_CAP}%).`; } },
-  BOLT: { name: "Electrify", desc: "Basic attacks leave the target ELECTRIFIED, and BOLT cards deal +1 DMG to any opponent carrying a status." },
+  BOLT: { name: "Electrify", get desc() { return `${BOLT_ELECTRIFY_ON_HIT ? "Basic attacks leave the target ELECTRIFIED, and BOLT" : "BOLT"} cards deal +${BOLT_VS_STATUS_DMG} DMG to any opponent carrying a status.`; } },
   VOID: { name: "One Eyes", desc: `Takes what it hits: each basic attack that lands steals ${VOID_STEAL_PER_ATTACK} DMG from its target and keeps it — once per attack, however many hits land (up to +${VOID_STEAL_CAP}; nothing is robbed below ${VOID_STEAL_FLOOR} DMG). And it watches — the first hit it takes is deflected, then every ${ordinal(VOID_DEFLECT_EVERY)} after that (${[0, 1, 2].map((k) => ordinal(1 + k * VOID_DEFLECT_EVERY)).join(", ")}…), taking half and returning half to the attacker.` },
 };
 
@@ -462,6 +462,17 @@ export const ELEMENT_AURA: Record<Element, AuraDef> = {
  *  keeps the setup — which is what made the aura legible — and takes back the
  *  part that was double-counting. */
 export const BOLT_VS_STATUS_DMG = 1;
+
+/** Electrify's SETUP half: a BOLT basic leaves a clean target ELECTRIFIED.
+ *  OFF since 2026-12-13 (owner: "Commit B2"). It made the +1 above
+ *  self-enabling, so from the second hit of any exchange the "conditional"
+ *  rider was simply base damage. Without it the +1 needs a real status on the
+ *  target, from BOLT's own status cards or a partner element's (BURN, FREEZE,
+ *  ROOT...), which turns it into a pairing reward. Worth 2.8 points alone;
+ *  with ARC_DISCHARGE_ON off, BOLT 58.1 -> 52.8 (canonical 8-core run:
+ *  dusk 57.8 · bore 56.1 · dawn 54.4 · bolt 52.8, spread 14.3). Cards that
+ *  apply ELECTRIFIED with their own Specials (GigaVolt, Dynamo...) still do. */
+export const BOLT_ELECTRIFY_ON_HIT: boolean = false;
 
 /** Blinding Star (Supernova): the flat miss chance its glare imposes on every
  *  enemy basic attack, board-wide, while it lives.
@@ -549,6 +560,15 @@ export function weakenMult(n: number): number {
  *  the same rule Bird Bomb's death blast uses. */
 export const ARC_DISCHARGE_DIVISOR = 4;
 
+/** OFF since 2026-12-13 (owner: "Commit B2"). With DAWN and DUSK trimmed to
+ *  ~55% (P2), BOLT was the top element at 58.1%, and the owner wants the two
+ *  end-game elements on top. Discharge was worth 2.5 of that (BOLT-only run,
+ *  1,400 matches); together with BOLT_ELECTRIFY_ON_HIT it brings BOLT to
+ *  52.8% on the canonical 8-core table. Set back to true to restore it on
+ *  Arc, GigaVolt and Jack Arc: the hook and the card text both ask
+ *  hasArcDischarge. */
+export const ARC_DISCHARGE_ON: boolean = false;
+
 /** Does this card actually carry ARC's Discharge?
  *
  *  THE ONE PLACE THAT RULE LIVES, and it is a function rather than a comment
@@ -562,6 +582,7 @@ export const ARC_DISCHARGE_DIVISOR = 4;
  *  Both the Cleanup hook and the inspector call this now. A third caller should
  *  too — the rule is not "is it ARC", it is this. */
 export function hasArcDischarge(def: CardDef): boolean {
+  if (!ARC_DISCHARGE_ON) return false;
   const tribes = def.tribe == null ? [] : Array.isArray(def.tribe) ? def.tribe : [def.tribe];
   return tribes.includes("ARC") && (def.rarity === "mythic" || def.rarity === "legendary");
 }

@@ -12,7 +12,7 @@ import { describeOwnPassives, describePassives } from "../../ui/card-text";
 import { KEYWORDS, KEYWORD_STYLE } from "../../ui/shared";
 import { cardHasKeyword } from "../../ui/filters";
 import { buildableCards } from "../../data/custom-decks";
-import { hasArcDischarge } from "../auras";
+import { ARC_DISCHARGE_ON, hasArcDischarge } from "../auras";
 import { NEGATIVE_STATUSES } from "../types";
 
 /** Card-def fields that carry a real ability the player should be told about.
@@ -431,7 +431,7 @@ describe("the card text does not promise a passive the card lacks", () => {
     expect(wrong, `text and engine disagree:\n${wrong.join("\n")}`).toEqual([]);
   });
 
-  it("and that is genuinely three cards, not sixteen", () => {
+  it.skipIf(!ARC_DISCHARGE_ON)("and that is genuinely three cards, not sixteen", () => {
     // Pins the SIZE of the set. Were `hasArcDischarge` loosened back to plain
     // tribe membership, the test above would still pass — text and engine would
     // agree, on the wrong rule.
