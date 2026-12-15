@@ -332,6 +332,27 @@ and 55-71% against everything else, mostly on 5x5. That comes from the cards
 (the Ranged count), not the aura, and an aura trim only moves the whole row
 down. BORE (56) now sits level with the end-game elements too.
 
+### ARC gets its specialty back (2026-12-14, `932e91ce`)
+
+Owner: B2 took away what was ARC's own. "give arc the zap basic attack and
+discharge back. That was his specialty", and Discharge is "supposed to
+discharge the power gained in the round to everything around it".
+
+- **Discharge** is now ARC's alone and works as described. Each kill gives
+  +5 DMG for the round (Hyper Power Surge, Light Slasher's chain included),
+  and at end of round that power goes into every enemy next to ARC instead
+  of fading. No kill, no discharge. GigaVolt and Jack Arc stay without the
+  old quarter-damage version.
+- **Zap**: ARC's basic attack leaves the target ELECTRIFIED again.
+- Fixed in the same commit: B2 had also taken Discharge off the Void Tower
+  boss Overclock. Bosses keep it.
+
+```
+branch head   dusk 57.4 · bore 56.0 · dawn 54.4 · bolt 53.4 · leaf 47.4 · aqua 43.9 · pyro 43.9 · gale 43.6   spread 13.9
+```
+
+BOLT +0.6 (noise), still under DAWN and DUSK.
+
 ## Not measured
 
 - The 7x7 Domination board, where LEAF reads ~33% for reasons balance.md
