@@ -436,7 +436,10 @@ describe("DUSK — Midnight Shade", () => {
     s.round = 1;
     const seen: number[] = [];
     for (let i = 1; i <= 7; i++) { kill(s, i); seen.push(shadeDodgePct(s, s.cards[survivor.instanceId])); }
-    expect(seen).toEqual([5, 10, 15, 20, 25, 25, 25].map((n) => (n / 5) * DUSK_SHADE_PCT));
+    // One stack a death up to DUSK_SHADE_MAX_STACKS, then flat. Derived from the
+    // cap (was a literal 5-stack curve, which broke when the cap went to 4).
+    expect(DUSK_SHADE_MAX_STACKS, "seven deaths must run past the ceiling").toBeLessThan(7);
+    expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7].map((n) => Math.min(n, DUSK_SHADE_MAX_STACKS) * DUSK_SHADE_PCT));
     expect(shadeStacksLive(s, "P1")).toBe(DUSK_SHADE_MAX_STACKS);
     expect(s.players.P1.shadeUntil, "nothing past the ceiling is kept").toHaveLength(DUSK_SHADE_MAX_STACKS);
   });

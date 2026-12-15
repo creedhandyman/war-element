@@ -134,7 +134,13 @@ export const EXOSTONE_STEAL_PER_ROUND = 2;
  *  so Exostone's own +2 is the floor this measures from, not part of the theft.
  *  Only the LOOT is capped; shields from a Special, a spell or an ally aura are
  *  not this rule's business and pass through untouched. */
-export const EXOSTONE_STEAL_CAP = 10;
+/** FIVE since 2026-12-14 (owner: "tame Dusk and Bore a little bit"), was 10.
+ *  BORE-only runs, 1,400 matches: cap 10 -> 56.0%, 4 -> 52.9%; plates stolen
+ *  per round 2 -> 1 read 54.4, and a -1 on Rare/Epic arrival plating read
+ *  47.4 (far too much: BORE's pool is 18 Rare + 12 Epic). On the canonical
+ *  8-core table with DUSK_SHADE_MAX_STACKS 4 (same commit): bore 54.4, just
+ *  under the end-game elements (dusk 55.6, dawn 55.0). */
+export const EXOSTONE_STEAL_CAP = 5;
 
 /** Exostone's arrival plating, by rarity. It was a flat +2 for every BORE card,
  *  which handed the same slab to a 1-cost Rare and a 10-cost Mythic — most
@@ -650,7 +656,12 @@ export const DUSK_SHADE_PCT = 5; // back to 5 the same day (owner: "give the 5% 
  *  that scales with how badly the round went, so it stays capped even now that
  *  the death recoil has gone back to a half (DUSK_SHADE_DEATH_DIVISOR). Five
  *  stacks — a quarter of all incoming hits — is the ceiling. */
-export const DUSK_SHADE_MAX_STACKS = 5;
+/** FOUR since 2026-12-14 (owner: "tame Dusk and Bore a little bit"), was 5,
+ *  so the ceiling is 20% dodge, not 25%. The 5% a stack the owner restored on
+ *  2026-10-01 is untouched; only how many fallen cards can stack is trimmed.
+ *  DUSK-only runs: 5 -> 57.4%, 3 -> 53.4%. On the canonical 8-core table with
+ *  EXOSTONE_STEAL_CAP 5 (same commit): dusk 55.6, dawn 55.0, bore 54.4. */
+export const DUSK_SHADE_MAX_STACKS = 4;
 
 // AQUA Flow Change — the three-way summon choice. The summon pick is PERMANENT.
 //

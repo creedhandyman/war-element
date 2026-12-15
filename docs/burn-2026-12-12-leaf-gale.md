@@ -353,6 +353,32 @@ branch head   dusk 57.4 · bore 56.0 · dawn 54.4 · bolt 53.4 · leaf 47.4 · a
 
 BOLT +0.6 (noise), still under DAWN and DUSK.
 
+### DUSK and BORE tamed a little (2026-12-14)
+
+Owner: "we need to tame Dusk and Bore a little bit". One-element runs
+(1,400 matches each), from dusk 57.4 / bore 56.0:
+
+```
+DUSK  dodge stacks 5 -> 3 (DUSK_SHADE_MAX_STACKS)        53.4
+DUSK  death hit-back half -> a third                     56.0
+BORE  stolen-plate cap +10 -> +4 (EXOSTONE_STEAL_CAP)    52.9
+BORE  plates stolen a round 2 -> 1                       54.4
+BORE  Legendary/Mythic arrival plating -1                54.2
+BORE  Rare/Epic arrival plating -1                       47.4   (far too much)
+```
+
+Full 8-element table, two pairs:
+
+```
+gentle  (stacks 4, cap +5)  dusk 55.6 · dawn 55.0 · bore 54.4 · bolt 54.1 · leaf 48.1 · aqua 45.1 · pyro 44.1 · gale 43.6   spread 12.1
+firm    (stacks 3, cap +4)  dawn 55.4 · bolt 54.6 · bore 53.8 · dusk 53.6 · leaf 48.5 · aqua 45.6 · pyro 44.4 · gale 44.1   spread 11.3
+```
+
+**Committed: gentle.** The firm pair drops DUSK under BOLT and BORE, the wrong
+order. The gentle one keeps the two end-game elements on top at ~55, with
+BORE and BOLT just under them. DUSK's 5% a stack (owner-restored on
+2026-10-01) is untouched; only the ceiling moved, from 25% to 20%.
+
 ## Not measured
 
 - The 7x7 Domination board, where LEAF reads ~33% for reasons balance.md
