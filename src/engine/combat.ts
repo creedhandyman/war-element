@@ -2435,7 +2435,7 @@ export function basicAttack(
       // hit of any exchange, and PYRO's equivalent has always done its own
       // setup. Applied only when the target carries NO status yet, so it never
       // overwrites a real debuff with an inert marker.
-      if (BOLT_ELECTRIFY_ON_HIT && hasElementAura(aDef, "BOLT") && t.curHp > 0 && t.statuses.length === 0) {
+      if (((BOLT_ELECTRIFY_ON_HIT && hasElementAura(aDef, "BOLT")) || aDef.electrifyOnHit) && t.curHp > 0 && t.statuses.length === 0) {
         applyStatus(draft, t, "ELECTRIFIED", 1, 0, "BOLT");
       }
       // One Eyes (VOID aura), the thief's half: it takes what it hits. Each

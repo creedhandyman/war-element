@@ -582,7 +582,10 @@ export const ARC_DISCHARGE_ON: boolean = false;
  *  Both the Cleanup hook and the inspector call this now. A third caller should
  *  too — the rule is not "is it ARC", it is this. */
 export function hasArcDischarge(def: CardDef): boolean {
-  if (!ARC_DISCHARGE_ON) return false;
+  // Off for the collectible carriers (see ARC_DISCHARGE_ON), never for a Void
+  // Tower boss: Overclock's tuning was measured with it, and the tower is not
+  // part of the element-balance change that turned it off.
+  if (!ARC_DISCHARGE_ON && !def.boss) return false;
   const tribes = def.tribe == null ? [] : Array.isArray(def.tribe) ? def.tribe : [def.tribe];
   return tribes.includes("ARC") && (def.rarity === "mythic" || def.rarity === "legendary");
 }

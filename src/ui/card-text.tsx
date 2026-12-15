@@ -15,7 +15,7 @@ import { ELEMENT_BEATS, beatenBy } from "../engine/matchups";
 import type { ReactNode } from "react";
 import type { CardDef, CardInstance, StatusKind } from "../engine";
 import { BLINDING_STAR_MISS_PCT, ELEMENT_AURA, MISTY_FOG_MISS_PCT, SP_SLOW_MAX, WEAKEN_MAX_STACKS, WEAKEN_PCT_PER_STACK, getDef, hasArcDischarge } from "../engine";
-import { DUSK_DEATH_HIT_TEXT } from "../engine/auras";
+import { BOLT_VS_STATUS_DMG, DUSK_DEATH_HIT_TEXT } from "../engine/auras";
 import { RANGED_REACH, holdsTheLine } from "../engine/rules";
 import { KEYWORD_STYLE, STATUS_STYLE } from "./shared";
 
@@ -1177,6 +1177,13 @@ export function describePassives(def: CardDef): string[] {
         ? body.charAt(0).toUpperCase() + body.slice(1)
         : `Mounted: ${body}`;
     })());
+  if (def.dischargeRoundPower)
+    named(
+      "dischargeRoundPower",
+      "End of round, the DMG it gained this round (from its kills) discharges into every opponent around it, then resets. No kill, no charge.",
+    );
+  if (def.electrifyOnHit)
+    named("electrifyOnHit", `Its basic attack leaves a target with no status ELECTRIFIED (BOLT cards deal +${BOLT_VS_STATUS_DMG} DMG to it).`);
   if (def.basicLineReach)
     named(
       "basicLineReach",

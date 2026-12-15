@@ -1546,6 +1546,19 @@ export interface CardDef {
    *  a rider reaches PAST its own allies but not through an enemy front line.
    *  Basics only: melee Specials keep their own reach. */
   basicLineReach?: number;
+  /** Discharge (ARC): the power this card built up THIS ROUND — its round-only
+   *  DMG bonus, which Hyper Power Surge's kills feed, Light Slasher's chain
+   *  included — does not just expire at Cleanup. It discharges: that much
+   *  damage to every opponent around it (adjacent), then resets with the round.
+   *  No kill, no charge, nothing to discharge. Owner, 2026-12-14: "it's
+   *  supposed to discharge the power gained in the round to everything around
+   *  it". */
+  dischargeRoundPower?: boolean;
+  /** Zap (ARC): this card's basic attack leaves a clean target ELECTRIFIED,
+   *  whether or not the element-wide BOLT_ELECTRIFY_ON_HIT is on. Owner,
+   *  2026-12-14: "give arc the zap basic attack ... back. That was his
+   *  specialty." */
+  electrifyOnHit?: boolean;
   /** Echolocation (The Deepest): the card is BLIND and aims by sound. Its BASIC
    *  attack can only find a target that is either right beside it (king reach,
    *  chebyshev ≤ 1) or that MOVED this round — footsteps it can hear anywhere on

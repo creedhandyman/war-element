@@ -4058,6 +4058,18 @@ function doCleanupPhase(draft: GameState): void {
             draft.log.push(`${label(draft, card)} discharges — ${zap} DMG to ${caught.length} in reach.`);
         }
       }
+      // DISCHARGE (ARC, the card): the round-only DMG it built — Hyper Power
+      // Surge's +5 a kill — goes out into everything around it instead of just
+      // expiring at the reset below. Read BEFORE that reset; no kill, no charge.
+      if (def.dischargeRoundPower && card.curHp > 0 && card.pos && card.dmgBonusRound > 0) {
+        const charge = card.dmgBonusRound;
+        const caught = enemyCards(draft, card.owner).filter(
+          (e) => e.curHp > 0 && e.pos && chebyshev(card.pos!, e.pos) <= 1,
+        );
+        for (const e of caught) tickDamage(draft, card, e, charge, false);
+        if (caught.length)
+          draft.log.push(`${label(draft, card)} discharges the round's power — ${charge} DMG to ${caught.length} around it.`);
+      }
     }
     if (hasElementAura(def, "LEAF")) {
       // Photosynthesis feeds on what the roots hold: +2 base, and +1 more for

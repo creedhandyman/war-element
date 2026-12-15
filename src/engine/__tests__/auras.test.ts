@@ -190,12 +190,60 @@ describe.skipIf(DUSK_DRAIN === 0)("Creeping Dark (DUSK)", () => {
 describe("ARC tribe — Discharge, switched off (ARC_DISCHARGE_ON false)", () => {
   // Off since 2026-12-13: see ARC_DISCHARGE_ON. The block below re-arms itself
   // when the switch goes back on.
-  it.skipIf(ARC_DISCHARGE_ON)("no card carries it, and no ARC legendary sheds anything", () => {
-    expect([...CARDS].filter(hasArcDischarge)).toEqual([]);
+  it.skipIf(ARC_DISCHARGE_ON)("no collectible card carries it, and no ARC legendary sheds anything", () => {
+    // The Void Tower boss Overclock keeps it: its tuning was measured with it.
+    expect([...CARDS].filter(hasArcDischarge).map((d) => d.id)).toEqual(["boss_overclock"]);
     const s = prepState();
     place(s, "bolt_jack_arc", "P1", 3, 0);
     const prey = place(s, "dusk_gool", "P2", 2, 0, { curHp: 30, maxHp: 30, curShields: 0 });
     expect(advance(atCleanup(s)).cards[prey.instanceId].curHp).toBe(30);
+  });
+});
+
+describe("ARC (the card) — Discharge and Zap", () => {
+  // Owner, 2026-12-14: ARC's kills power it up for the round (Hyper Power
+  // Surge, +5 DMG a kill, Light Slasher's chain included), and that power
+  // "discharges ... to everything around it" at the end of the round instead of
+  // just fading. And its basic zaps (leaves the target ELECTRIFIED). Both are
+  // ARC's alone, independent of the element-wide switches.
+  const FOE = { curHp: 30, maxHp: 30, curShields: 0 };
+  const arcDef = () => getDef("bolt_elecdroid");
+
+  it("a kill charges it, and the charge discharges into everything around it at end of round", () => {
+    const s = prepState();
+    const arc = place(s, "bolt_elecdroid", "P1", 2, 1, { curShields: 0 });
+    const prey = place(s, "bolt_zipp", "P2", 1, 1, { curHp: 1, maxHp: 30, curShields: 0 });
+    const near = place(s, "bolt_zipp", "P2", 1, 2, FOE);
+    const far = place(s, "bolt_zipp", "P2", 0, 3, FOE);
+    basicAttack(s, arc.instanceId, prey.instanceId);
+    expect(s.cards[prey.instanceId], "the kill").toBeUndefined();
+    const charge = s.cards[arc.instanceId].dmgBonusRound;
+    expect(charge, "Hyper Power Surge's round-long DMG is the charge").toBe(arcDef().onKill!.buffDmgRound);
+    const n = advance(atCleanup(s));
+    expect(30 - n.cards[near.instanceId].curHp, "adjacent: takes the whole charge").toBe(charge);
+    expect(n.cards[far.instanceId].curHp, "not around it").toBe(30);
+    expect(n.cards[arc.instanceId].dmgBonusRound, "spent, and reset with the round").toBe(0);
+  });
+
+  it("no kill, no charge: nothing discharges", () => {
+    const s = prepState();
+    place(s, "bolt_elecdroid", "P1", 2, 1);
+    const near = place(s, "bolt_zipp", "P2", 1, 2, FOE);
+    expect(advance(atCleanup(s)).cards[near.instanceId].curHp).toBe(30);
+  });
+
+  it("Zap: ARC's basic leaves a clean target ELECTRIFIED", () => {
+    const s = prepState();
+    const arc = place(s, "bolt_elecdroid", "P1", 2, 1);
+    const foe = place(s, "bolt_zipp", "P2", 1, 1, { curHp: 500, maxHp: 500, curShields: 0 });
+    basicAttack(s, arc.instanceId, foe.instanceId);
+    expect(s.cards[foe.instanceId].statuses.map((x) => x.kind)).toContain("ELECTRIFIED");
+  });
+
+  it("both are on ARC's card text", () => {
+    const names = Object.values(arcDef().passiveNames ?? {});
+    expect(names).toContain("Discharge");
+    expect(names).toContain("Zap");
   });
 });
 

@@ -3246,8 +3246,14 @@ export const CARDS: CardDef[] = [
     // Hyper Power Surge (On Kill): +5 DMG this round, +5 SP (round-long, applies
     // to future basics — separate from the combo's in-special escalation).
     // Arc (Aura): the grid it anchors — ARC allies gain +2 DMG and +2 SP.
-    passiveNames: { onKill: "Hyper Power Surge", aura: "Arc" },
+    // Discharge: that round-long +5 is CHARGE. What ARC builds in a round (every
+    // kill, Light Slasher's chain included) does not just fade at Cleanup, it
+    // discharges into everything around it. Zap: its basic leaves the target
+    // ELECTRIFIED. Both are ARC's own (owner, 2026-12-14), not the element's.
+    passiveNames: { onKill: "Hyper Power Surge", aura: "Arc", dischargeRoundPower: "Discharge", electrifyOnHit: "Zap" },
     onKill: { buffDmgRound: 5, buffSp: 5 },
+    dischargeRoundPower: true,
+    electrifyOnHit: true,
     aura: { scope: "tribe", match: "ARC", dmg: 2, sp: 2 },
     special: {
       name: "Light Slasher",
