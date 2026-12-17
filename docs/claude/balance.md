@@ -273,6 +273,24 @@ This moves AI-played AQUA only (Arena, Story and AI seats). A human picks for
 themselves, and Vapor on an already-fast card is just as weak in their hands.
 Making Vapor worth picking is a separate, player-facing question.
 
+### GALE's dodge arrives in three rounds, not six (owner, 2026-12-16)
+
+"Fix gale." After the AQUA pick, GALE was last on 5x5 at 36.8 (4x4 48.2), and
+it ends a match with the fewest cards standing of any element (4.4 a side on
+5x5, the field 5.4-8.4). Its bodies die before Slipstream pays: at 5% per 4 SP
+gained, the 15% cap took six rounds of Zephyr. Now 5% per 2.
+
+GALE core vs the field, 420 matches a cell, 4x4 / 5x5: old 45.7 / 35.0, per 2
+46.7 / 41.7, per 1 47.4 / 42.6. Zephyr +3 a round on top overshot 4x4 (54.3)
+for nothing on 5x5 (42.1). Ruled out: the dodge cap (20 and 25 read the same
+as 15), Tailwind +2 (38.8), and BOLT's wheel bonus (removing it, 36.2). No
+Zephyr at all: 28.8 / 20.2, so speed is the engine and not the problem.
+
+Full table, 20 seeds, before -> after: GALE 4x4 48.2 -> 51.1, 5x5 36.8 -> 43.2;
+nobody else moved more than 1.8. The 5x5 bottom is now a cluster (leaf 41.1,
+pyro 42.9, gale 43.2); 4x4's outlier is PYRO at 34.6, unchanged by this.
+GALE's remaining 5x5 gap is its BOLT matchup (13-23% in every variant).
+
 ### LEAF on the 7x7 is a MODE problem, not an element problem
 
 LEAF is fine in the duel (49.1) and last by twelve points on the 7x7 (33.4),

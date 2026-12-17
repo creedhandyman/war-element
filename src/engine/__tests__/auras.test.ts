@@ -12,7 +12,7 @@ import { describeSharedPassives } from "../../ui/card-text";
 import {
   ARC_DISCHARGE_DIVISOR, DAWN_SP_GROWTH, DAWN_STRIKE_PCT, DUSK_SHADE_MAX_STACKS, DUSK_SHADE_PCT, ELEMENT_AURA, EXOSTONE_DEFAULT,
   EXOSTONE_SHIELDS, GALE_SP_CAP, LEAF_GROWTH_CAP, LEAF_SHIELD_CAP, PYRO_BURN_DURATION, PYRO_BURN_STACK_CAP, hasElementAura,
-  ARC_DISCHARGE_ON, BOLT_ELECTRIFY_ON_HIT, BOLT_VS_STATUS_DMG, hasArcDischarge, slipstreamPct, tailwindDmg, GALE_TAILWIND_PER, GALE_TAILWIND_CAP, GALE_SLIPSTREAM_CAP, applyFlow, DUSK_DRAIN } from "../auras";
+  ARC_DISCHARGE_ON, BOLT_ELECTRIFY_ON_HIT, BOLT_VS_STATUS_DMG, hasArcDischarge, slipstreamPct, tailwindDmg, GALE_TAILWIND_PER, GALE_TAILWIND_CAP, GALE_SLIPSTREAM_CAP, GALE_SLIPSTREAM_PER, applyFlow, DUSK_DRAIN } from "../auras";
 import { applyStatus, basicAttack, defeatCard, shadeDodgePct, shadeStacksLive, slipstreamDodgePct } from "../combat";
 import { advance, applyIntent, openFlowRepick } from "../phases";
 import { basicIsInert } from "../rules";
@@ -677,11 +677,13 @@ describe("GALE — Zephyr's Tailwind and Slipstream", () => {
     expect(tailwindDmg(per * (cap + 5)), "flat once capped").toBe(cap);
   });
 
-  it("converts SP GAINED into dodge: 5% per 4, with a ceiling", () => {
+  it("converts SP GAINED into dodge: 5% per 2, with a ceiling", () => {
     // Ceiling went 20 -> 15 on 2026-10-01 (GALE_SLIPSTREAM_CAP). Read off SP
-    // GAINED since 2026-10-03 (owner), 5% per 4.
-    expect([0, 3, 4, 7, 8, 12, 16, 40].map(slipstreamPct))
-      .toEqual([0, 0, 5, 5, 10, 15, 20, 20].map((n) => Math.min(n, GALE_SLIPSTREAM_CAP)));
+    // GAINED since 2026-10-03 (owner). 5% per 2 since 2026-12-16 (was per 4):
+    // the 15% now arrives after three rounds of Zephyr, not six.
+    expect(GALE_SLIPSTREAM_PER).toBe(2);
+    expect([0, 1, 2, 3, 4, 6, 12, 40].map(slipstreamPct))
+      .toEqual([0, 0, 5, 5, 10, 15, 30, 100].map((n) => Math.min(n, GALE_SLIPSTREAM_CAP)));
   });
 
   it("pays on SP GAINED, not printed: a fresh card has earned nothing yet", () => {
@@ -694,7 +696,7 @@ describe("GALE — Zephyr's Tailwind and Slipstream", () => {
     expect(slipstreamDodgePct(s, s.cards[k.instanceId]), "no dodge yet").toBe(0);
     s.cards[k.instanceId].spBonus = 4;   // two rounds of Zephyr
     expect(effectiveDmg(s, s.cards[k.instanceId]), "4 gained: still short of 5").toBe(def.dmg);
-    expect(slipstreamDodgePct(s, s.cards[k.instanceId]), "4 gained: first dodge step").toBe(5);
+    expect(slipstreamDodgePct(s, s.cards[k.instanceId]), "4 gained: two dodge steps").toBe(10);
     s.cards[k.instanceId].spBonus = 6;   // three rounds
     expect(effectiveDmg(s, s.cards[k.instanceId]), "5+ gained: +1 DMG").toBe(def.dmg + 1);
   });
@@ -727,9 +729,9 @@ describe("GALE — Zephyr's Tailwind and Slipstream", () => {
     }
   });
 
-  it("a GALE card that has gained 8 SP carries a real dodge chance", () => {
+  it("a GALE card that has gained 4 SP carries a real dodge chance", () => {
     const s = prepState();
-    const k = place(s, "gale_klipso", "P1", 3, 0, { spBonus: 8 }); // 8 gained -> 2 steps -> 10%
+    const k = place(s, "gale_klipso", "P1", 3, 0, { spBonus: 4 }); // 4 gained -> 2 steps -> 10%
     expect(slipstreamDodgePct(s, s.cards[k.instanceId])).toBe(10);
   });
 });

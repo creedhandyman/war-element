@@ -216,8 +216,22 @@ export const GALE_TAILWIND_PER = 5;
 /** ...to here, so a multi-hit body cannot turn it into a blowout. */
 export const GALE_TAILWIND_CAP = 1; // +1 since 2026-10-01 (owner), was +3
 
-/** SLIPSTREAM: `GALE_SLIPSTREAM_PCT` dodge per this-many SP gained. */
-export const GALE_SLIPSTREAM_PER = 4;
+/** SLIPSTREAM: `GALE_SLIPSTREAM_PCT` dodge per this-many SP gained.
+ *
+ *  4 -> 2 (owner, 2026-12-16: "fix gale"). GALE was last on the 5x5 at 36.8
+ *  and ends a match with the fewest cards standing of any element (4.4 a
+ *  side, the field 5.4-8.4): its bodies die. At 4 a card reached the 15% cap
+ *  after 12 SP gained, six rounds of Zephyr, so most GALE cards died before
+ *  their dodge arrived; at 2 it is there in three. The CAP is the owner's and
+ *  is untouched (20 and 25 measured the same as 15 here, so it is not what
+ *  binds). GALE core vs the field, 420 matches a cell, 4x4 / 5x5:
+ *
+ *    per 4 (old)   45.7 / 35.0      per 2 + Zephyr +3   54.3 / 42.1
+ *    per 2         46.7 / 41.7      Tailwind cap +2       — / 38.8
+ *    per 1         47.4 / 42.6      no Zephyr at all   28.8 / 20.2
+ *
+ *  Ruled out on the way: BOLT's wheel bonus (removing it: 35.0 -> 36.2). */
+export const GALE_SLIPSTREAM_PER = 2;
 export const GALE_SLIPSTREAM_PCT = 5;
 /** And no further — a card that dodges most of what is thrown at it stops
  *  being fragile-and-fast and starts being unkillable. */
