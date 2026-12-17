@@ -720,3 +720,17 @@ home row". Owner chose to keep the rule (`canSpellHitEnemy` / `canAoeRow` /
 - The shimmer is an OPACITY pulse on `::before`: a sliding background
   repainted the row every frame and `styles.test`'s repaint ratchet failed it.
   Specials are not spells and never ward (Mortar's blast reaches that row).
+
+## The builder's squad is photos now (owner, 2026-12-16)
+
+Owner: "show a square photo of each card in the deck like the story mode
+when the filters are untoggled show the cost spread of the squad being built".
+
+- Squad tab / desktop rail: `.db-tiles` grid of `.db-tile` wrappers, each
+  holding Story's own `.sp-tile` squared (`aspect-ratio: 1`) — rarity rim,
+  cost badge, name — plus a corner `.db-tile-x`. Photo opens the card, ✕ drops
+  it. The wrapper keeps the `fresh` flash and the top-end `heavy` badge the old
+  `.dbl-row` text list carried; those row styles are deleted.
+- Cards tab: with Filters folded and a squad started, `.db-spread` shows
+  "Squad costs" + `CostCurve` where the filter box would be. It is the only
+  curve a landscape phone sees (the rail's `.dbs-mini` is hidden there).

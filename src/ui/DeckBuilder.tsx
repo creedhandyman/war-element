@@ -977,30 +977,28 @@ export function DeckBuilder(props: {
             <button className="db-linkbtn" onClick={() => setView("library")}>start from a premade</button>.
           </div>
         ) : (
-          listed.map((id) => {
-            const d = getDef(id);
-            const heavy = topHeavy && CHECK_PRED.topEnd(d);
-            return (
-              <div key={id} className={`dbl-row${id === lastAdded ? " fresh" : ""}${heavy ? " heavy" : ""}`} data-el={d.element}>
-                <button className="dbl-open" onClick={() => setDetailId(id)} title={`${d.name} — see the card`}>
-                  <span className="dbl-cost">{d.cost}</span>
-                  <span className="dbl-name">{d.name}</span>
-                  {/* The class, and the card view's own 🏹 for a card that
-                      shoots — the two things a name does not say. */}
-                  <span className="dbl-meta" title={`${d.cardClass} · ${d.attackType}`}>
-                    {d.cardClass}{d.attackType === "Ranged" ? " 🏹" : ""}
-                  </span>
-                  <span className="dbl-stats">
-                    <i className="s-dmg">{d.dmg}{d.hits > 1 ? `×${d.hits}` : ""}</i>
-                    <i className="s-hp">{d.hp}</i>
-                    <i className="s-sp">{d.sp}</i>
-                  </span>
-                </button>
-                <button className="dbl-x" title={`Remove ${d.name}`} aria-label={`Remove ${d.name}`}
-                  onClick={() => toggle(id)}>✕</button>
-              </div>
-            );
-          })
+          // SQUARE PHOTOS, the way Story's squad reads (owner, 2026-12-16:
+          // "show a square photo of each card in the deck like the story
+          // mode"). Tap the photo for the card; the corner ✕ drops it.
+          <div className="db-tiles">
+            {listed.map((id) => {
+              const d = getDef(id);
+              const heavy = topHeavy && CHECK_PRED.topEnd(d);
+              return (
+                <div key={id} className={`db-tile${id === lastAdded ? " fresh" : ""}${heavy ? " heavy" : ""}`}>
+                  <button className={`sp-tile r-${d.rarity ?? "rare"}`} onClick={() => setDetailId(id)}
+                    title={`${d.name} · ${d.cardClass}${d.attackType === "Ranged" ? " 🏹" : ""} — see the card`}>
+                    <img src={cardThumbSrc(d)} alt="" loading="lazy" draggable={false}
+                      onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
+                    <span className="sp-tile-cost">{d.cost}</span>
+                    <span className="sp-tile-name">{d.name}</span>
+                  </button>
+                  <button className="db-tile-x" title={`Remove ${d.name}`} aria-label={`Remove ${d.name}`}
+                    onClick={() => toggle(id)}>✕</button>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
     </div>
@@ -1404,6 +1402,15 @@ export function DeckBuilder(props: {
         )}
       </div>
       </div>
+      )}
+      {/* FILTERS FOLDED: the space they leave shows the squad's cost spread
+          instead (owner, 2026-12-16), so picking cards shows the curve fill in
+          without leaving the grid. Nothing until there is a squad to chart. */}
+      {!filtersOpen && picked.length > 0 && (
+        <div className="db-spread" aria-label="Your squad's cost spread">
+          <span className="db-sort-lbl">Squad costs</span>
+          <CostCurve stats={stats} />
+        </div>
       )}
       {focus && (
         <div className={`db-focus ${focusCheck?.state === "ok" ? "met" : ""}`} role="status">
