@@ -246,6 +246,33 @@ they are the cheap thing to reach for:
   never casts it), and forcing it into the opening COSTS dawn 6.7 points. It is
   11.1 under its cost band. A dead card, not an overpowered one.
 
+### AQUA on the 5x5 was the AI's Flow pick (owner, 2026-12-16)
+
+"Aqua is the weakest on 5x5, buff it." The 8-core table (20 seeds a board)
+read AQUA 50.0 on 4x4 and 31.9 on 5x5, the only element with a gap like that
+between boards. Almost every game ended by CAPTURE on both boards. Forcing one
+Flow on every AI card (AQUA core vs the field, 420 matches a cell):
+
+| pick | 4x4 | 5x5 |
+| --- | --- | --- |
+| by class (old) | 50.0 | 31.9 |
+| Vapor | — | 19.8 |
+| Liquid | 53.6 | 44.5 |
+| Frozen | 61.9 | 48.3 |
+
+The old `aiFlowChoice` gave Vapor to every Assassin and Ranger (a third of the
+element), and those are cards already in the fast SP tier, so +4 SP bought
+almost nothing. Tide variants did little: max 8 read 31.4, a tide every round
+43.3. The fix is in the pick: Frozen for every card in a duel on 5x5 and up.
+4x4 and 7x7 Domination keep the class pick: Frozen overshoots on 4x4 (61.9),
+and Domination read 44.3 -> 67.9 with Frozen and still 51.4 -> 58.9 with a
+Frozen/Liquid split. Full table after, 5x5: aqua 32.1 -> 50.4, bolt 57.5 -> 52.9,
+dusk 57.9 -> 55.7, gale 40.4 -> 36.8, the rest within 1.
+
+This moves AI-played AQUA only (Arena, Story and AI seats). A human picks for
+themselves, and Vapor on an already-fast card is just as weak in their hands.
+Making Vapor worth picking is a separate, player-facing question.
+
 ### LEAF on the 7x7 is a MODE problem, not an element problem
 
 LEAF is fine in the duel (49.1) and last by twelve points on the 7x7 (33.4),

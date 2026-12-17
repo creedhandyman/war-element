@@ -2683,9 +2683,30 @@ function applyAllyOnSummon(
   }
 }
 
-/** AI's Flow Change pick: tanks/support shore up, fast strikers gain speed,
- *  everyone else takes damage. */
-function aiFlowChoice(cardClass: string): FlowMode {
+/** AI's Flow Change pick (AQUA). Owner, 2026-12-16: "Aqua is the weakest on
+ *  5x5, buff it" — and on the 5x5 the weakness was mostly THIS function. It
+ *  gives Vapor (+4 SP) to every Assassin and Ranger, a third of the element,
+ *  and those cards are already fast, so the SP bought almost nothing. AQUA
+ *  core vs the field, 420 matches a cell:
+ *
+ *    pick for every card      4x4    5x5
+ *    by class (below)         50.0   31.9
+ *    Vapor                     —     19.8
+ *    Liquid                   53.6   44.5
+ *    Frozen                   61.9   48.3
+ *
+ *  A 5x5 duel runs ~22 rounds to a 4x4's ~18 and is won by owning five home
+ *  squares, so a body that stays standing is what wins it: Frozen for every
+ *  card there. Full 8-core table, 20 seeds, 5x5 old -> new: aqua 32.1 -> 50.4,
+ *  nobody else moved more than 4.6 (bolt 57.5 -> 52.9).
+ *
+ *  SCOPED to the 5x5-and-up DUEL on purpose. On 4x4 AQUA was already 50, and
+ *  Frozen-for-all overshoots there (61.9). On 7x7 DOMINATION it read 44.3 ->
+ *  67.9 (and still 51.4 -> 58.9 with a Frozen/Liquid split), because holding a
+ *  Point is standing still and surviving, and speed to reach one is worth the
+ *  Vapor. Both keep the class pick unchanged. */
+function aiFlowChoice(cardClass: string, draft: GameState): FlowMode {
+  if (draft.boardSize >= 5 && !draft.domination) return "ice";
   if (cardClass === "Tank" || cardClass === "Support") return "ice";
   if (cardClass === "Assassin" || cardClass === "Ranger") return "steam";
   return "water";
@@ -2712,7 +2733,7 @@ export function openFlowRepick(draft: GameState): void {
     );
     if (kin.length === 0) continue;
     if (!draft.humans.includes(p)) {
-      for (const c of kin) applyFlow(c, aiFlowChoice(getDef(c.defId).cardClass));
+      for (const c of kin) applyFlow(c, aiFlowChoice(getDef(c.defId).cardClass, draft));
       field.repickRound = draft.round;
       draft.log.push(`${p}'s Downpour re-shapes ${kin.length} ${field.element} all(y/ies).`);
       continue;
@@ -2750,7 +2771,7 @@ function applyOneElementSummonAura(draft: GameState, inst: CardInstance, def: Ca
         // Human chooses via the UI; gate until they pick.
         draft.pendingFlow = inst.instanceId;
       } else {
-        const aiMode = aiFlowChoice(def.cardClass);
+        const aiMode = aiFlowChoice(def.cardClass, draft);
         applyFlow(inst, aiMode, true); // the summon pick is PERMANENT
         inst.flowMode = aiMode;       // …and the tide remembers it
       }

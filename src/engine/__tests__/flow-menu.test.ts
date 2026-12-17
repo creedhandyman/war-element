@@ -6,9 +6,11 @@ import { AQUA_TIDE_EVERY, FLOW_MODES, LIQUID_HIT_BLURB, liquidGivesHit, type Flo
 import { effectiveBasicHits } from "../combat";
 import { downpourKin, flowPreview, nextTideRound } from "../flow";
 import { advance, applyIntent } from "../phases";
-import { effectiveDmg, effectiveSp } from "../state";
+import { boardCards, createInitialState, effectiveDmg, effectiveSp } from "../state";
+import { CARDS } from "../../data/cards";
+import { DOMINATION_7X7, newDomination } from "../../data/domination";
 import type { CardInstance, GameState } from "../types";
-import { atCleanup, giveHand, place, prepState } from "./helpers";
+import { atCleanup, bigPrepState, giveHand, place, prepState } from "./helpers";
 
 const MODES: FlowMode[] = ["water", "ice", "steam"];
 /** "+2 DMG" -> 2 */
@@ -127,5 +129,36 @@ describe("Downpour's side, as the menu counts it", () => {
     const n = applyIntent(s, { type: "FLOW_CHANGE", player: "P1", instanceId: a.instanceId, mode: "steam" });
     const touched = [a, b, other, foe].filter((c) => n.cards[c.instanceId].spBonusRound > 0).map((c) => c.instanceId).sort();
     expect(touched).toEqual(kin);
+  });
+});
+
+// The AI's own Flow pick (owner, 2026-12-16: "Aqua is the weakest on 5x5,
+// buff it"). On a 5x5-and-up DUEL every AI card takes Frozen; the 4x4 and
+// Domination keep the class pick (Vapor for an Assassin). Measured in the
+// comment on `aiFlowChoice`.
+describe("the AI's Flow pick depends on the board", () => {
+  const assassin = CARDS.find((d) => d.element === "AQUA" && d.cardClass === "Assassin" && d.cost <= 3)!;
+  const aiSummon = (s: GameState) => {
+    s.humans = [];
+    s.players.P1.gold = 20;
+    const h = giveHand(s, "P1", assassin.id);
+    // Domination deploys onto its shrines rather than a home row.
+    const at = s.domination ? DOMINATION_7X7.shrines[0] : { row: undefined, col: 1 };
+    const n = applyIntent(s, { type: "SUMMON", player: "P1", handId: h, col: at.col, row: at.row });
+    return boardCards(n, "P1").find((c) => c.defId === assassin.id)!;
+  };
+  it("4x4: an Assassin still takes Vapor", () => {
+    expect(aiSummon(prepState()).flowMode).toBe("steam");
+  });
+  it("5x5 duel: every card takes Frozen", () => {
+    expect(aiSummon(bigPrepState()).flowMode).toBe("ice");
+  });
+  it("7x7 Domination: the class pick again", () => {
+    const s = createInitialState(42, undefined, undefined, [], undefined, undefined, DOMINATION_7X7.boardSize);
+    s.domination = newDomination(DOMINATION_7X7);
+    s.players.P1.mulliganDone = true; s.players.P2.mulliganDone = true;
+    s.round = 1; s.phase = "prep"; s.firstPlayer = "P1";
+    s.prep = { priority: "P1", consecutivePasses: 0, movedThisTurn: false };
+    expect(aiSummon(s).flowMode).toBe("steam");
   });
 });
