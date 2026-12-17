@@ -208,7 +208,18 @@ function describeOnSummon(os: {
       const count = n("count") || 1;
       if (!token) break;
       const who = getDef(token).name;
-      return `On summon: deploy ${count > 1 ? `${count} ${who}s` : `a ${who}`}${n("radius") ? " in an adjacent slot" : ""}.`;
+      // Volta's Rodds arrive upgraded (`tokenShields`) — say so, or the card
+      // promises a stock token.
+      const extra = n("tokenShields") ? ` carrying +${n("tokenShields")} shields` : "";
+      return `On summon: deploy ${count > 1 ? `${count} ${who}s` : `a ${who}`}${extra}${n("radius") ? " in an adjacent slot" : ""}.`;
+    }
+    case "nearbyBurst": {
+      // PolarBear's Polar Storm: both halves read the 8 squares around it.
+      const bits: string[] = [];
+      if (n("allyShields")) bits.push(`give every touching ally +${n("allyShields")} shields`);
+      if (n("dmg")) bits.push(`deal ${n("dmg")} DMG to every touching opponent`);
+      if (!bits.length) break;
+      return `On summon: ${bits.join(" and ")}.`;
     }
     case "empowerElement": {
       // Trial by Fire (Magmadon): a tithe, not a gift — same-element allies pay

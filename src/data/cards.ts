@@ -1383,9 +1383,11 @@ export const CARDS: CardDef[] = [
     shields: 0,
     keywords: { TRAMPLE: true },
     tribe: "Ice",
-    // Polar Storm (On Summon): give allies in the row directly ahead +1 shield.
-    // (Simplified from the canon 3-round ally buff + AoE — owner's call: shields only.)
-    onSummon: { handler: "grantShield", params: { amount: 1 }, targetSide: "ally" },
+    // Polar Storm (On Summon), owner 2026-12-16: "give nearby allies 3 shields
+    // and deal 5 DMG to any nearby opponents". Nearby = the 8 squares around
+    // where it lands, both halves. Was +1 shield to the row ahead only.
+    passiveNames: { onSummon: "Polar Storm" },
+    onSummon: { handler: "nearbyBurst", params: { nearby: 1, allyShields: 3, dmg: 5 } },
     special: {
       name: "Ice Crash Claw",
       cost: 2,
@@ -8226,17 +8228,24 @@ export const CARDS: CardDef[] = [
     // keys off a Rodd STANDING, so a failed deploy quietly costs the passive
     // too. Omitting radius keeps adjacency as the preference and then opens the
     // search to the rest of the board.
+    //
+    // AN UPGRADED ROD (owner, 2026-12-16: "Volta and Havoc are underpowered —
+    // Volta needs an upgraded rodd with more shields +3 and reduce cost to 1
+    // magic"): every Rodd Volta raises, on summon or by its Special, carries
+    // +3 shields over a drafted one (`tokenShields`) — 6, not 3 — and Grid
+    // Deployment costs 1 magic, down from 3. A Rodd drafted into a deck is
+    // untouched; the upgrade is Volta's.
     passiveNames: { onSummon: "Relay Network", penWhileAlly: "Overcharge" },
-    onSummon: { handler: "spawn", params: { token: "bolt_rodd", count: 1 } },
+    onSummon: { handler: "spawn", params: { token: "bolt_rodd", count: 1, tokenShields: 3 } },
     penWhileAlly: ["bolt_rodd"],
-    // Grid Deployment: deploy another Rodd into an adjacent open slot.
+    // Grid Deployment: deploy another upgraded Rodd into an adjacent open slot.
     special: {
       name: "Grid Deployment",
-      cost: 3,
+      cost: 1,
       handler: "spawn",
-      params: { token: "bolt_rodd", count: 1 },
+      params: { token: "bolt_rodd", count: 1, tokenShields: 3 },
       targetSide: "self",
-      text: "Deploy a Rodd (0/7/4🛡 · Conduction, Arc) into an open slot beside it, or the nearest free one if it is boxed in.",
+      text: "Deploy an upgraded Rodd (0/7/6🛡 · Conduction, Arc) into an open slot beside it, or the nearest free one if it is boxed in.",
     },
   },
   {
@@ -8438,15 +8447,17 @@ export const CARDS: CardDef[] = [
     totemSpiritAura: true,
     // Raise the Totem Pole (On Summon): plant a Pole that scorches the row ahead.
     summonSpawn: { token: "gale_totem_pole", count: 1 },
-    // Rampage: one extra BASIC hit for 3 rounds. On a 6-DMG single-hit body that
-    // is a doubled basic while it runs, rather than the +1 DMG it granted before.
+    // Spirit Howl (owner, 2026-12-16): "weakness opponents and +1 DMG for
+    // allies in range for 2 rounds". Replaces Rampage (1 extra basic hit for 3
+    // rounds, self only): the totem now calls the war band rather than fighting
+    // harder itself. "In range" = Totem's basic reach (`howlReach`).
     special: {
-      name: "Rampage",
+      name: "Spirit Howl",
       cost: 2,
-      handler: "empower",
-      params: { selfHits: 1, buffRounds: 3 },
+      handler: "spiritHowl",
+      params: { allyDmg: 1, rounds: 2 },
       targetSide: "self",
-      text: "Gain 1 basic attack hit for 3 rounds.",
+      text: "Every opponent in its range is WEAKENed and every ally in its range (itself too) gains +1 DMG, both for 2 rounds.",
     },
   },
   {
@@ -10450,21 +10461,24 @@ export const CARDS: CardDef[] = [
     special: {
       name: "ThunderShot",
       cost: 3,
-      handler: "strike",
-      // A shot, so it reaches. Unlike the basics above it does NOT roll to
-      // miss: Specials auto-hit throughout the game, and carving an exception
-      // for this one would make a 3-magic cast a gamble.
-      ranged: true,
+      // A BOLT DOWN THE LANE (owner, 2026-12-16: "Havoc special should hit 3
+      // spaces in the column ahead through opponents"). It was `strike`, one
+      // target anywhere; now it is a zone — every opponent in the 3 squares
+      // straight ahead of Havoc in its own column, the first body not
+      // shielding the ones behind it (`columnAhead`, read by both
+      // `specialTargets` and the board's preview). Like every Special it does
+      // NOT roll Havoc's Wild Shot miss chance.
+      handler: "barrage",
       // The MUTE lands only on a target that was ALREADY carrying something
       // when the shot was fired — BOLT's identity is punishing the afflicted,
       // spent here on silence instead of damage.
       params: {
-        dmg: 7,
+        dmg: 7, hits: 1, targets: 3, columnAhead: 3,
         statusKind: "PARALYZE", statusDuration: 2,
         statusIfAlready: "MUTED", statusIfAlreadyRounds: 2,
       },
       targetSide: "enemy",
-      text: "7 DMG to any target and PARALYZE it for 2 rounds. If it already had a status, MUTE it for 2 rounds as well.",
+      text: "A bolt down its column: 7 DMG to every opponent in the 3 squares straight ahead, through each other, and PARALYZE them for 2 rounds. One that already had a status is MUTED for 2 rounds as well.",
     },
   },
   {

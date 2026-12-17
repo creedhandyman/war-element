@@ -734,3 +734,13 @@ when the filters are untoggled show the cost spread of the squad being built".
 - Cards tab: with Filters folded and a squad started, `.db-spread` shows
   "Squad costs" + `CostCurve` where the filter box would be. It is the only
   curve a landscape phone sees (the rail's `.dbs-mini` is hidden there).
+
+## Home's squad builder is the Arena's (owner, 2026-12-16)
+
+"The home tab limits you to the story cap." Home's Squads tile, the first-run
+guide's squad step and Home's Collection screen opened the CAMPAIGN builder
+(`navDo({ t: "builder" })`), which caps a squad at the current region's
+travelling limit (`storyBuilderCap`). They now open the Arena builder
+(`setBuilderOpen(true)`), with no story cap. Story's own screens (its
+Collection and StoryPrep's Edit) still use the capped builder, which is right
+there.

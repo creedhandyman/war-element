@@ -3084,6 +3084,9 @@ export type Intent =
  *  facts live in it. combat.ts re-exports this so no existing import moved. */
 export const TARGETLESS_HANDLERS = new Set([
   "spawn", "surfsUp", "lockSpecials", "stormCall", "boulderThrow", "seek",
+  // Its ally half (shields) lands with no opponent nearby, which is the usual
+  // case for a card arriving on its own home row.
+  "nearbyBurst",
 ]);
 
 export const OPENING_HAND = 4;

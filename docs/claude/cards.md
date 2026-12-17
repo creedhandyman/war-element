@@ -211,3 +211,36 @@ whole board" was accurate. Owner chose "2x2 aimed": `blastSize: 2` on the
 slides back onto the board — `blastArea`), dmg/STUN/flier bonus/cooldown kept.
 `ai.ts` aims it at the pick whose square catches the most (`inBlast`), and
 ai-riders.test fails if that branch is disabled.
+
+## Four card upgrades (owner, 2026-12-16) — three new engine shapes
+
+Owner: "Volta and Havoc are underpowered", plus a new PolarBear on-summon and
+a new Totem Special. Each one added a param or handler other cards can reuse:
+
+- **`columnAhead: N`** (Havoc's ThunderShot, a `barrage`): every opponent in
+  the N squares straight ahead in the caster's own column, through each other.
+  `columnAheadCells` (rules.ts) reads along the card's AIM and does NOT slide
+  back onto the board the way `zoneAheadCells` does — near the far edge it just
+  covers fewer squares. `specialIsZone`, `specialTargets` and
+  `previewSpecialZoneAhead` (the board preview) all read it. Like `zoneAhead`
+  it is sourced from the board, so the Home-Slot rule does not stop it.
+- **`statusIfAlready` in `barrage`.** It only existed in `strike`; moving
+  ThunderShot to `barrage` would have quietly dropped its MUTE rider. The
+  "already afflicted" read happens BEFORE the hit, per target.
+- **`tokenShields`** on `spawn` (Volta): extra shields on each body it raises.
+  The token's card is untouched, so a drafted Rodd stays 3 shields; Volta's are 6.
+  Grid Deployment went 3 → 1 magic.
+- **`nearbyBurst`** on-summon (PolarBear's Polar Storm): +`allyShields` to
+  touching allies (not itself), `dmg` to touching opponents
+  (`onSummonTargets` `nearby`, so the placement preview paints them). It is
+  in `TARGETLESS_HANDLERS`, because the shields have to land when no enemy is
+  near, which is the usual case on a home row.
+- **`spiritHowl`** (Totem's Spirit Howl, replacing Rampage): WEAKEN on every
+  opponent, and a timed +`allyDmg` on every ally (Totem included), all within
+  the card's BASIC reach (`howlReach`, the same ring as `allyShieldTargets`).
+  The AI casts it only with an opponent in the ring or 3+ allies in it.
+
+Tests that pinned the old behaviour were rewritten, not just loosened:
+`ranged-grants.test.ts` hard-coded `SPECIAL_HANDLERS.strike` for Havoc's no-miss
+check, which would have kept passing after the card stopped being a strike. It
+now calls the card's own handler.

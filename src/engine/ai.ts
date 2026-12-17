@@ -40,6 +40,7 @@ import {
   matchesVsTarget,
   inBlast,
   isAirborne,
+  howlReach,
 } from "./rules";
 import type {
   CardInstance,
@@ -1659,6 +1660,11 @@ function chooseBattleActionUnaimed(state: GameState, instanceId: string): Battle
       // Self-buff (Heir's Crowned / Velvolt's gauntlets): strong standing value —
       // take it when there's no kill to secure this turn.
       if (!basicCanKill) return { action: "special" };
+    } else if (sp.handler === "spiritHowl") {
+      // Totem's Spirit Howl is worth its turn only with someone in the ring:
+      // an opponent to WEAKEN, or a couple of allies to sharpen.
+      const ring = howlReach(state, card);
+      if (!basicCanKill && (ring.enemies.length >= 1 || ring.allies.length >= 3)) return { action: "special" };
     } else if (sp.handler === "magneticShield") {
       // Team REFLECT utility — fire when flush and not busy securing a kill.
       if (!basicCanKill && rich) return { action: "special" };

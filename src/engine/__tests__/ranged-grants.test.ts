@@ -8,7 +8,7 @@
 // were promised they cannot miss. These are the edges.
 import { describe, expect, it } from "vitest";
 import { SPECIAL_HANDLERS, basicAttack } from "../combat";
-import { validSpecialTargets, validTargets } from "../rules";
+import { specialTargets, validSpecialTargets, validTargets } from "../rules";
 import { getDef } from "../../data/cards";
 import { place, prepState } from "./helpers";
 import type { CardInstance, GameState } from "../types";
@@ -162,23 +162,20 @@ describe("Havoc shoots, at 85%", () => {
     expect(canHit(g, havoc, far)).toBe(true);
   });
 
-  it("ThunderShot reaches past the basic's range cap", () => {
+  it("ThunderShot reaches past the basic's range cap — down its own column", () => {
     // Board is 4x4, P1 home is row 3. From home a ranged BASIC reaches 2
-    // king-steps; a ranged SPECIAL is uncapped. Three steps away is the gap
-    // between them, and it is the whole point of flagging the Special.
-    //
-    // NOT tested as "reaches the enemy home row": `ranged` deliberately does
-    // not buy an exemption from the Home-Slot rule — that is `ignoreHomeRule`,
-    // which ThunderShot does not claim.
+    // king-steps. ThunderShot (owner, 2026-12-16) is a bolt down Havoc's column,
+    // 3 squares deep: the third square is the gap between the two reaches.
+    // It used to be any single target anywhere; off the column is now out.
     const g = prepState();
     const havoc = place(g, "bolt_havoc", "P1", 3, 0);
-    const far = place(g, "dusk_gool", "P2", 1, 3, { curHp: 40, maxHp: 40 });
-    expect(getDef("bolt_havoc").special?.ranged).toBe(true);
-    expect(canHit(g, havoc, far), "past the basic's reach").toBe(false);
-    expect(
-      validSpecialTargets(g, havoc.instanceId).some((x) => x.instanceId === far.instanceId),
-      "but inside the Special's",
-    ).toBe(true);
+    const deep = place(g, "dusk_gool", "P2", 0, 0, { curHp: 40, maxHp: 40 });
+    const offLane = place(g, "dusk_gool", "P2", 1, 3, { curHp: 40, maxHp: 40 });
+    expect(Number(getDef("bolt_havoc").special?.params?.columnAhead)).toBe(3);
+    expect(canHit(g, havoc, deep), "past the basic's reach").toBe(false);
+    const inZone = specialTargets(g, havoc.instanceId).map((x) => x.instanceId);
+    expect(inZone, "but inside the Special's column").toContain(deep.instanceId);
+    expect(inZone, "and only the column").not.toContain(offLane.instanceId);
   });
 
   it("the Special does NOT roll to miss", () => {
@@ -187,11 +184,15 @@ describe("Havoc shoots, at 85%", () => {
     // 200 casts, zero of them lost.
     const g = prepState();
     const havoc = place(g, "bolt_havoc", "P1", 3, 0);
-    const foe = place(g, "dusk_gool", "P2", 1, 1, { curHp: 4000, maxHp: 4000, curShields: 0 });
+    // In its column (ThunderShot is a bolt down the lane now), and through the
+    // card's OWN handler — a hard-coded `strike` here kept passing after the
+    // Special stopped being one.
+    const foe = place(g, "dusk_gool", "P2", 1, 0, { curHp: 4000, maxHp: 4000, curShields: 0 });
     const before = foe.curHp;
+    const sp = getDef("bolt_havoc").special!;
     for (let i = 0; i < 200; i++) {
       g.rngState = i * 977 + 13;
-      SPECIAL_HANDLERS.strike(g, havoc, [foe], getDef("bolt_havoc").special!.params!);
+      SPECIAL_HANDLERS[sp.handler](g, havoc, [foe], sp.params!);
     }
     expect(before - g.cards[foe.instanceId].curHp).toBe(200 * 7);
   });

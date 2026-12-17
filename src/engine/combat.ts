@@ -16,7 +16,7 @@
 
 import { CARDS, getDef } from "../data/cards";
 import { chance, coin, pctChance, randInt } from "./rng";
-import { RANGED_REACH, acrossOf, aimOf, alongOf, areaBlastCells, areaBlastTieRow, canTarget, onEdge, inBlast, isAirborne, matchesVsTarget, onSummonTargets, rangedReachFor, revealStealth, shoveTarget, zoneAheadCells, slotIsImpassable, specialTargets, validSpecialTargets, validTargets } from "./rules";
+import { RANGED_REACH, acrossOf, aimOf, alongOf, areaBlastCells, areaBlastTieRow, canTarget, onEdge, inBlast, isAirborne, matchesVsTarget, onSummonTargets, rangedReachFor, revealStealth, shoveTarget, zoneAheadCells, columnAheadCells, howlReach, slotIsImpassable, specialTargets, validSpecialTargets, validTargets } from "./rules";
 import { VOID_DEFLECT_EVERY, VOID_STEAL_CAP, VOID_STEAL_FLOOR, VOID_STEAL_PER_ATTACK, EXOSTONE_STEAL_CAP, EXOSTONE_STEAL_PER_ROUND } from "./auras";
 import { BLINDING_STAR_MISS_PCT, BOLT_ELECTRIFY_ON_HIT, BOLT_VS_STATUS_DMG, PYRO_BURN_DURATION, DUSK_SHADE_DEATH_DIVISOR, DUSK_SHADE_MAX_STACKS, DUSK_SHADE_PCT, FOG_MISS_PCT, PYRO_BURN_STACK_CAP, WEAKEN_MAX_STACKS, hasElementAura, slipstreamPct } from "./auras";
 import { applyMatchupDamage } from "./matchups";
@@ -2820,6 +2820,8 @@ function spawnCapped(
    *  number is written on the card rather than derived, because deriving it
    *  from `scale` floors 15 x 0.5 to 7 and the card says 8. */
   onSummonDmg?: number,
+  /** Shields each new body gets ON TOP of its card's (Volta's upgraded Rodd). */
+  extraShields = 0,
 ): void {
   let want = count;
   if (maxAlive !== Infinity) {
@@ -2853,6 +2855,7 @@ function spawnCapped(
     // number, and a storm that hit for 8 should not read 15 when tapped.
     if (onSummonDmg != null) for (const b of born) b.arrivalDmg = onSummonDmg;
     if (scale != null && scale !== 1) for (const b of born) scaleInstance(b, scale);
+    if (extraShields > 0) for (const b of born) b.curShields += extraShields;
   }
 }
 
@@ -4147,7 +4150,11 @@ export const SPECIAL_HANDLERS: Record<string, SpecialHandler> = {
         params.scale == null ? undefined : num(params, "scale", 1),
         // The arrival damage this spawn uses, when the token's own is not the
         // right number for a body raised at a fraction of the card.
-        params.onSummonDmg == null ? undefined : num(params, "onSummonDmg", 0));
+        params.onSummonDmg == null ? undefined : num(params, "onSummonDmg", 0),
+        // AN UPGRADED BODY (Volta's Rodds, owner 2026-12-16: "an upgraded rodd
+        // with more shields +3"): extra shields on each body this raises, on top
+        // of the token's own.
+        num(params, "tokenShields"));
     }
     // Grove's Blessing: the same burst that raises the tree tops up every ally
     // on the caster's side (Sylvane's Emergence). Element-agnostic — heals all.
@@ -4603,6 +4610,13 @@ export const SPECIAL_HANDLERS: Record<string, SpecialHandler> = {
       targets = enemyCards(draft, attacker.owner).filter((e) => e.curHp > 0 && !!e.pos
         && zone.some((z) => z.row === e.pos!.row && z.col === e.pos!.col));
     }
+    // THE COLUMN AHEAD (Havoc's ThunderShot): every opponent in the squares
+    // straight ahead, through each other — `specialTargets` reads the same lane.
+    if (num(params, "columnAhead") > 0 && attacker.pos) {
+      const zone = columnAheadCells(draft, attacker, num(params, "columnAhead"));
+      targets = enemyCards(draft, attacker.owner).filter((e) => e.curHp > 0 && !!e.pos
+        && zone.some((z) => z.row === e.pos!.row && z.col === e.pos!.col));
+    }
     // Timberer (Lumberjack): scope the volley to the row directly ahead — the
     // tree falls forward, it doesn't scatter across the board.
     // Wildfire (Scorch): scope the volley to the enemy's own home row.
@@ -4677,6 +4691,9 @@ export const SPECIAL_HANDLERS: Record<string, SpecialHandler> = {
     let struck = 0;
     for (const target of ordered.slice(0, n)) {
       if (!draft.cards[target.instanceId]) continue;
+      // Read BEFORE the hit, as `strike` does: the volley's own status must not
+      // count as "already afflicted" for the rider below.
+      const wasAfflicted = target.statuses.some((s) => NEGATIVE_STATUSES.includes(s.kind));
       const hit = resolveHit(draft, attacker, target, {
         kind: "special",
         dmg: dmg + (vsFly > 0 && isFlying(target) ? vsFly : 0),
@@ -4710,6 +4727,13 @@ export const SPECIAL_HANDLERS: Record<string, SpecialHandler> = {
       if (pctHp > 0 && draft.cards[target.instanceId] && target.curHp > 0)
         directDamage(draft, attacker, target, Math.floor((target.maxHp * pctHp) / 100), false);
       if (!firstOnly || struck === 0) maybeStatus(draft, attacker, target, params);
+      // ThunderShot's rider, carried over when Havoc's Special moved from
+      // `strike` to this volley: a second status only on a target that was
+      // ALREADY carrying something when the shot arrived.
+      const ifAlready = params.statusIfAlready;
+      if (typeof ifAlready === "string" && ifAlready && wasAfflicted
+        && draft.cards[target.instanceId] && target.curHp > 0)
+        applyStatus(draft, target, ifAlready as StatusKind, num(params, "statusIfAlreadyRounds", 1), 0, getDef(attacker.defId).element);
       // PERMANENT GROWTH ON A KILL, capped — the same rider `strike` carries,
       // and it lived only there. Snapmaw's Devour moved from strike to barrage
       // to bite every ROOTed body at once, and without this it would have kept
@@ -5796,6 +5820,17 @@ export const SPECIAL_HANDLERS: Record<string, SpecialHandler> = {
     }
     draft.log.push(`${label(draft, attacker)} crystallizes the team's armour (BLOCK ${block} to ${allies.length} ally(ies) for ${rounds}r).`);
   },
+  /** Spirit Howl (Totem): every opponent in its reach is WEAKENed and every
+   *  ally in it (Totem too) swings +N DMG, both for `rounds`. See `howlReach`. */
+  spiritHowl(draft, attacker, _targets, params) {
+    const rounds = num(params, "rounds", 2);
+    const buff = num(params, "allyDmg");
+    const { allies, enemies } = howlReach(draft, attacker);
+    if (buff > 0) for (const a of allies) applyTimedBuff(a, buff, 0, rounds);
+    const el = getDef(attacker.defId).element;
+    for (const e of enemies) applyStatus(draft, e, "WEAKEN", rounds, 1, el);
+    draft.log.push(`${label(draft, attacker)} howls — ${enemies.length} opponent(s) WEAKENed, +${buff} DMG to ${allies.length} ally(ies) for ${rounds}r.`);
+  },
   warCry(draft, attacker, _targets, params) {
     const sh = braceSelfShields(attacker, params);
     const buffDmg = num(params, "buffDmg");
@@ -5977,6 +6012,30 @@ export const SPECIAL_HANDLERS: Record<string, SpecialHandler> = {
 
   /** Grant shields to one ally — or, with `nearby`, to every ally touching the
    *  caster (Smith's Reforged), optionally with a timed DMG buff on top. */
+  /** POLAR STORM (PolarBear, owner 2026-12-16: "give nearby allies 3 shields
+   *  and deal 5 DMG to any nearby opponents"). Both halves read the 8 squares
+   *  around the card. The allies are found here; the opponents arrive as
+   *  `targets`, sourced by `onSummonTargets` (`nearby`) so the placement
+   *  preview paints exactly who is hit. Targetless, so the shields land even
+   *  when nobody is in reach of the damage — the usual case on a home row. */
+  nearbyBurst(draft, attacker, targets, params) {
+    if (!attacker.pos) return;
+    const sh = num(params, "allyShields");
+    if (sh > 0) {
+      const near = boardCards(draft, attacker.owner).filter((a) =>
+        a.instanceId !== attacker.instanceId && a.curHp > 0 && a.pos && chebyshev(a.pos, attacker.pos!) === 1);
+      for (const a of near) a.curShields += sh;
+      if (near.length) draft.log.push(`${label(draft, attacker)} shields ${near.length} ally(ies) nearby (+${sh} shields).`);
+    }
+    const dmg = num(params, "dmg");
+    if (dmg > 0) for (const target of targets) {
+      if (attacker.curHp <= 0) break; // a REFLECT can end it mid-burst
+      if (!draft.cards[target.instanceId] || target.curHp <= 0 || !target.pos) continue;
+      if (chebyshev(target.pos, attacker.pos) !== 1) continue;
+      resolveHit(draft, attacker, target, { kind: "special", dmg, hits: 1, pen: false, crit: false });
+    }
+  },
+
   grantShield(draft, attacker, targets, params) {
     const amount = num(params, "amount", 1);
     const heal = num(params, "heal");

@@ -5103,8 +5103,9 @@ export function App() {
         break;
       case "squad":
         // Straight into the builder. The anchor is the Home tile, but the tile
-        // is a door and standing in front of it is not the step.
-        navDo({ t: "builder", open: true });
+        // is a door and standing in front of it is not the step — and it is the
+        // TILE'S builder, the uncapped one (see `onBuilder`).
+        setBuilderOpen(true);
         break;
       case "fight":
         // Focus the node, then open the map on it — landing on the region and
@@ -7285,7 +7286,13 @@ export function App() {
           onEvent={seatEventFight}
           onTraining={() => setHomeTraining(true)}
           onShop={(t) => { setShopTab(t); setTab("shop"); }}
-          onBuilder={() => navDo({ t: "builder", open: true })}
+          // HOME OPENS THE ARENA'S BUILDER (owner, 2026-12-16: "the squad
+          // builder in the home tab and the squad builder in the arena are
+          // different — the home tab limits you to the story cap"). The
+          // campaign builder (`nav.builder`) caps a squad at the region's
+          // travelling limit, which is right on Story's screens and wrong at
+          // the front door. Same collection, same library either way.
+          onBuilder={() => setBuilderOpen(true)}
           onCollection={() => setHomeCollection(true)}
           onGallery={() => setGalleryOpen(true)}
           // The first-run guide's last step. Same jump the Collection's
@@ -7338,7 +7345,8 @@ export function App() {
             navDo({ t: "goToNode", nodeId, regionId: regionOfNode(nodeId)?.id });
             navDo({ t: "open" });
           }}
-          onOpenBuilder={() => navDo({ t: "builder", open: true })}
+          // Home's door, so Home's builder (uncapped; see `onBuilder`).
+          onOpenBuilder={() => setBuilderOpen(true)}
         />
       )}
 

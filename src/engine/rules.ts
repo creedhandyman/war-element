@@ -1218,6 +1218,21 @@ export function allyShieldTargets(state: GameState, attackerId: string): CardIns
     && Math.max(Math.abs(a.pos.row - attacker.pos!.row), Math.abs(a.pos.col - attacker.pos!.col)) <= reach);
 }
 
+/** SPIRIT HOWL (Totem, owner 2026-12-16: "weakness opponents and +1 DMG for
+ *  allies in range for 2 rounds"). "In range" is the card's own BASIC reach,
+ *  the same ring `allyShieldTargets` uses: king-steps up to `rangedReachFor`
+ *  (1 for melee), so it grows when Totem leaves its home row. Allies include
+ *  Totem itself. One function, read by the handler and the AI alike. */
+export function howlReach(state: GameState, caster: CardInstance): { allies: CardInstance[]; enemies: CardInstance[] } {
+  if (!caster.pos) return { allies: [], enemies: [] };
+  const reach = getDef(caster.defId).attackType === "Melee" ? 1 : rangedReachFor(state, caster);
+  const near = (c: CardInstance) => c.curHp > 0 && !!c.pos && chebyshev(c.pos, caster.pos!) <= reach;
+  return {
+    allies: boardCards(state, caster.owner).filter(near),
+    enemies: enemyCards(state, caster.owner).filter(near),
+  };
+}
+
 /** Ally cards a friendly-targeted special may pick (any ally on board, incl. self). */
 export function validAllyTargets(state: GameState, attackerId: string): CardInstance[] {
   const attacker = state.cards[attackerId];
@@ -1594,7 +1609,8 @@ export function specialAreaShape(
  *  Specials are zones. */
 export function specialIsZone(special: CardDef["special"] | undefined): boolean {
   return special?.handler === "smite" || special?.handler === "surfsUp"
-    || Number(special?.params?.zoneAhead ?? 0) > 0;
+    || Number(special?.params?.zoneAhead ?? 0) > 0
+    || Number(special?.params?.columnAhead ?? 0) > 0;
 }
 
 /** A FIXED N x N ZONE DIRECTLY IN FRONT OF THE CASTER (Mortar's Airburst Shell,
@@ -1616,11 +1632,36 @@ export function zoneAheadCells(boardSize: number, owner: PlayerId, pos: Pos, siz
   return out;
 }
 
-/** The zone `casterId`'s Special covers, if it is a `zoneAhead` Special. */
+/** THE COLUMN AHEAD (Havoc's ThunderShot, owner 2026-12-16: "hit 3 spaces in
+ *  the column ahead through opponents"): the `depth` squares straight ahead of
+ *  the card in its own lane, every one of them — a body in the first does not
+ *  shield the ones behind it. Unlike `zoneAheadCells` it does NOT slide back
+ *  onto the board near the far edge: a shot fired forward cannot land behind
+ *  the shooter, so with fewer squares left it simply covers fewer. Read along
+ *  the card's AIM, so a Domination cast pointed sideways runs that way. */
+export function columnAheadCells(state: GameState, card: CardInstance, depth: number): Pos[] {
+  if (!card.pos || depth <= 0) return [];
+  const aim = aimOf(state, card);
+  const out: Pos[] = [];
+  for (let row = 0; row < state.boardSize; row++)
+    for (let col = 0; col < state.boardSize; col++) {
+      const p = { row, col } as Pos;
+      const along = alongOf(card.pos, p, aim);
+      if (acrossOf(card.pos, p, aim) === 0 && along >= 1 && along <= depth) out.push(p);
+    }
+  return out;
+}
+
+/** The zone `casterId`'s Special covers, if it is a `zoneAhead` or
+ *  `columnAhead` Special. */
 export function previewSpecialZoneAhead(state: GameState, casterId: string): Pos[] {
   const caster = state.cards[casterId];
-  const size = Number(caster && getDef(caster.defId).special?.params?.zoneAhead || 0);
-  if (!caster?.pos || size <= 0) return [];
+  const p = caster ? getDef(caster.defId).special?.params ?? {} : {};
+  if (!caster?.pos) return [];
+  const column = Number(p.columnAhead || 0);
+  if (column > 0) return columnAheadCells(state, caster, column);
+  const size = Number(p.zoneAhead || 0);
+  if (size <= 0) return [];
   return zoneAheadCells(state.boardSize, caster.owner, caster.pos, size);
 }
 
@@ -1796,6 +1837,14 @@ export function onSummonTargets(
   // enemy's at all, so the normal list comes back empty and it never fired.
   if (Number(params.enemyHomeRow ?? 0) > 0)
     return alive().filter((e) => e.pos!.row === homeRow(enemyOf(card.owner), state.boardSize));
+  // NEARBY (PolarBear's Polar Storm): every opponent touching the square it
+  // landed on — the 8 around it. Its `nearbyBurst` also shields the allies
+  // there, and fires with nobody to hit (it is targetless), so this list is
+  // only who takes the damage, and what the placement preview paints.
+  if (Number(params.nearby ?? 0) > 0) {
+    if (!card.pos) return [];
+    return alive().filter((e) => chebyshev(e.pos!, card.pos!) === 1);
+  }
   // Back-ups (Saltjacks): a LINE down its own column, same argument.
   if (Number(params.sameColumn ?? 0) > 0 && card.pos)
     return alive().filter((e) => e.pos!.col === card.pos!.col);
@@ -2180,6 +2229,12 @@ export function specialTargets(state: GameState, instanceId: string): CardInstan
   if (Number(p.zoneAhead ?? 0) > 0) {
     if (!card.pos) return [];
     const zone = zoneAheadCells(state.boardSize, card.owner, card.pos, Number(p.zoneAhead));
+    return enemyCards(state, card.owner).filter((e) => e.curHp > 0 && !!e.pos
+      && zone.some((z) => z.row === e.pos!.row && z.col === e.pos!.col));
+  }
+  // THE COLUMN AHEAD (Havoc): the same kind of zone, one lane wide.
+  if (Number(p.columnAhead ?? 0) > 0) {
+    const zone = columnAheadCells(state, card, Number(p.columnAhead));
     return enemyCards(state, card.owner).filter((e) => e.curHp > 0 && !!e.pos
       && zone.some((z) => z.row === e.pos!.row && z.col === e.pos!.col));
   }

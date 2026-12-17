@@ -6,10 +6,10 @@ import { applyStatus, basicAttack, effectiveBasicHits, SPECIAL_HANDLERS } from "
 import {
   aoeRowsHit, areaBlastCells, blastArea, canBasicAttack, canFireSpecial, farRowCells,
   hasFarRow, isActionBlocked, previewOnSummonArea, previewSpecialArea, previewSpecialFarRow, specialIsZone,
-  specialAreaShape, specialTargets, splashCells,
+  specialAreaShape, specialTargets, splashCells, previewSpecialZoneAhead,
 } from "../rules";
 import { getSpell } from "../spells";
-import { effectiveDmg, effectiveSp } from "../state";
+import { boardCards, effectiveDmg, effectiveSp } from "../state";
 import { DUSK_DRAIN } from "../auras";
 import { CARDS, getDef } from "../../data/cards";
 import { atCleanup, bigPrepState, giveHand, place, prepState, seedForCoins, statusOf } from "./helpers";
@@ -445,13 +445,32 @@ describe("firing specials", () => {
     expect(next.cards[ally.instanceId].curShields).toBe(2);
   });
 
-  it("onSummon ally buff: PolarBear's Polar Storm shields the row ahead +1", () => {
+  // Polar Storm, owner 2026-12-16: "give nearby allies 3 shields and deal 5
+  // DMG to any nearby opponents" — both halves read the 8 squares around it.
+  it("PolarBear's Polar Storm shields touching allies +3 even with no opponent near", () => {
     const s = prepState();
     s.players.P1.gold = 5;
-    const ally = place(s, "leaf_greegon", "P1", 2, 0, { curShields: 0 }); // row ahead
+    const ahead = place(s, "leaf_greegon", "P1", 2, 0, { curShields: 0 });
+    const beside = place(s, "leaf_greegon", "P1", 3, 1, { curShields: 0 });
+    const far = place(s, "leaf_greegon", "P1", 3, 3, { curShields: 0 });
     const handId = giveHand(s, "P1", "aqua_polarbear");
     const next = applyIntent(s, { type: "SUMMON", player: "P1", handId, col: 0 });
-    expect(next.cards[ally.instanceId].curShields).toBe(1);
+    expect(next.cards[ahead.instanceId].curShields, "ally ahead").toBe(3);
+    expect(next.cards[beside.instanceId].curShields, "ally beside").toBe(3);
+    expect(next.cards[far.instanceId].curShields, "ally out of touch").toBe(0);
+    const bear = boardCards(next, "P1").find((c) => c.defId === "aqua_polarbear")!;
+    expect(bear.curShields, "not itself").toBe(0);
+  });
+
+  it("PolarBear's Polar Storm deals 5 to every touching opponent, none further", () => {
+    const s = prepState();
+    s.players.P1.gold = 5;
+    const near = place(s, "dusk_gool", "P2", 2, 1, { curHp: 20, curShields: 0 });
+    const away = place(s, "dusk_gool", "P2", 1, 0, { curHp: 20, curShields: 0 });
+    const handId = giveHand(s, "P1", "aqua_polarbear");
+    const next = applyIntent(s, { type: "SUMMON", player: "P1", handId, col: 0 });
+    expect(next.cards[near.instanceId].curHp, "diagonal neighbour").toBe(15);
+    expect(next.cards[away.instanceId].curHp, "two rows off").toBe(20);
   });
 });
 
@@ -1899,5 +1918,84 @@ describe("a smite's glow covers everything the sky hits", () => {
     const b = place(s, "leaf_greegon", "P1", 3, 3);
     const lit = specialTargets(s, boss.instanceId).map((t) => t.instanceId).sort();
     expect(lit).toEqual([a.instanceId, b.instanceId].sort());
+  });
+});
+
+describe("owner's 2026-12-16 upgrades: Havoc and Volta", () => {
+  it("Havoc's ThunderShot hits every opponent in the 3 squares ahead in its column, through them", () => {
+    const s = bigPrepState(5);
+    s.players.P1.magicPool = 5;
+    const havoc = place(s, "bolt_havoc", "P1", 4, 2);
+    const a = place(s, "dusk_gool", "P2", 3, 2, { curHp: 30, curShields: 0 });
+    const b = place(s, "dusk_gool", "P2", 2, 2, { curHp: 30, curShields: 0 });
+    const c = place(s, "dusk_gool", "P2", 1, 2, { curHp: 30, curShields: 0 });
+    const beyond = place(s, "dusk_gool", "P2", 0, 2, { curHp: 30, curShields: 0 }); // 4 ahead
+    const side = place(s, "dusk_gool", "P2", 3, 3, { curHp: 30, curShields: 0 }); // next lane
+    expect(specialIsZone(getDef("bolt_havoc").special)).toBe(true);
+    expect(previewSpecialZoneAhead(s, havoc.instanceId).map((p) => `${p.row},${p.col}`).sort())
+      .toEqual(["1,2", "2,2", "3,2"]);
+    const ids = specialTargets(s, havoc.instanceId).map((t) => t.instanceId).sort();
+    expect(ids).toEqual([a.instanceId, b.instanceId, c.instanceId].sort());
+    const next = applyIntent(battleWith(s, havoc.instanceId), {
+      type: "BATTLE_ACTION", player: "P1", action: "special", targetIds: ids,
+    });
+    for (const t of [a, b, c]) {
+      expect(next.cards[t.instanceId].curHp, "in the lane").toBe(23);
+      expect(statusOf(next.cards[t.instanceId], "PARALYZE")).toBeTruthy();
+    }
+    expect(next.cards[beyond.instanceId].curHp, "4th square").toBe(30);
+    expect(next.cards[side.instanceId].curHp, "next lane").toBe(30);
+  });
+
+  it("ThunderShot MUTES only a target that already carried a status", () => {
+    const s = bigPrepState(5);
+    s.players.P1.magicPool = 5;
+    const havoc = place(s, "bolt_havoc", "P1", 4, 2);
+    const clean = place(s, "dusk_gool", "P2", 3, 2, { curHp: 30, curShields: 0 });
+    const marked = place(s, "dusk_gool", "P2", 2, 2, { curHp: 30, curShields: 0 });
+    applyStatus(s, s.cards[marked.instanceId], "BURN", 2, 1, "PYRO");
+    const next = applyIntent(battleWith(s, havoc.instanceId), {
+      type: "BATTLE_ACTION", player: "P1", action: "special",
+      targetIds: [clean.instanceId, marked.instanceId],
+    });
+    expect(statusOf(next.cards[clean.instanceId], "MUTED")).toBeFalsy();
+    expect(statusOf(next.cards[marked.instanceId], "MUTED")).toBeTruthy();
+  });
+
+  it("Volta's Rodds arrive upgraded (+3 shields) and Grid Deployment costs 1", () => {
+    expect(getDef("bolt_volta").special?.cost).toBe(1);
+    const stock = getDef("bolt_rodd").shields;
+    const s = prepState();
+    s.players.P1.gold = 20;
+    const h = giveHand(s, "P1", "bolt_volta");
+    const n = applyIntent(s, { type: "SUMMON", player: "P1", handId: h, col: 1 });
+    const rodd = boardCards(n, "P1").find((c) => c.defId === "bolt_rodd")!;
+    expect(rodd.curShields, "Relay Network's Rodd").toBe(stock + 3);
+    const volta = boardCards(n, "P1").find((c) => c.defId === "bolt_volta")!;
+    SPECIAL_HANDLERS.spawn(n, n.cards[volta.instanceId], [], getDef("bolt_volta").special!.params!);
+    const two = boardCards(n, "P1").filter((c) => c.defId === "bolt_rodd");
+    expect(two.length).toBe(2);
+    for (const r of two) expect(r.curShields, "Grid Deployment's Rodd").toBe(stock + 3);
+  });
+});
+
+describe("Totem's Spirit Howl (owner, 2026-12-16)", () => {
+  it("WEAKENs opponents in its reach and gives allies in it +1 DMG for 2 rounds", () => {
+    const s = bigPrepState(5);
+    s.players.P1.magicPool = 5;
+    const totem = place(s, "gale_totem", "P1", 4, 2);
+    const near = place(s, "dusk_gool", "P2", 3, 3, { curHp: 30 });
+    const far = place(s, "dusk_gool", "P2", 0, 0, { curHp: 30 });
+    const ally = place(s, "gale_fano", "P1", 4, 1);
+    const allyFar = place(s, "gale_fano", "P1", 0, 4);
+    const before = effectiveDmg(s, s.cards[ally.instanceId]);
+    const farBefore = effectiveDmg(s, s.cards[allyFar.instanceId]);
+    const next = applyIntent(battleWith(s, totem.instanceId), {
+      type: "BATTLE_ACTION", player: "P1", action: "special", targetIds: [],
+    });
+    expect(statusOf(next.cards[near.instanceId], "WEAKEN"), "opponent in reach").toBeTruthy();
+    expect(statusOf(next.cards[far.instanceId], "WEAKEN"), "opponent out of reach").toBeFalsy();
+    expect(effectiveDmg(next, next.cards[ally.instanceId]), "ally in reach").toBe(before + 1);
+    expect(effectiveDmg(next, next.cards[allyFar.instanceId]), "ally out of reach").toBe(farBefore);
   });
 });
