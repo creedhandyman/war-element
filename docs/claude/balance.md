@@ -257,6 +257,42 @@ they are the cheap thing to reach for:
   never casts it), and forcing it into the opening COSTS dawn 6.7 points. It is
   11.1 under its cost band. A dead card, not an overpowered one.
 
+### PYRO lifted through nine cheap cards (owner, 2026-12-18) — the first card-only fix
+
+"Buff Pyro's weakest cards." The first element fixed under the cards-not-auras
+direction, and it contradicts the older notes here that a card cannot move an
+element: nine CHEAP cards can, because 1-4 cost bodies are drawn and played in
+almost every game.
+
+Picked from a fresh per-card ledger (each card forced into PYRO's opening
+hand, 280 matches, scored against PYRO cards of the same cost band). The
+bottom nine matched October's ledger, so the reading is stable:
+
+| card | cost | wr | under its band | buff |
+| --- | --- | --- | --- | --- |
+| Canister | 1 | 21.1 | -10.3 | KaBoooom 5 -> 8 DMG |
+| Firecrack | 2 | 21.8 | -9.6 | HP 6 -> 8 |
+| FireBird | 4 | 17.5 | -7.0 | Flame Charge no longer costs 3 HP; HP 12 -> 13 |
+| Flamehound | 2 | 24.6 | -6.7 | HP 6 -> 8 (volley kept at 2: at 3 it out-damaged Spitfire, a cost-3; rares.test.ts) |
+| BaBoom | 2 | 25.4 | -6.0 | arrival shove 2 -> 4 DMG, now on the 2 nearest opponents, pushed back 2 (owner) |
+| Chopper | 3 | 20.0 | -4.5 | DMG 4 -> 5; Peel Out 4 -> 6 |
+| Tiki | 4 | 20.4 | -4.1 | HP 18 -> 20; Axe Spin 3 -> 2 magic |
+| Dyna | 3 | 20.4 | -4.1 | DMG 5 -> 6, HP 11 -> 12; Demolition 4 -> 6 |
+| Ember Scorpion | 3 | 20.7 | -3.8 | HP 8 -> 10 |
+
+Every stat change stays inside the budget band (+2 at most). PYRO core vs the
+field, 420 matches a board: 4x4 37.9 -> 49.0, 5x5 41.0 -> 46.0 (read before
+BaBoom's second target). Full 8-core table, 20 seeds, with the final cards:
+4x4 pyro 34.6 -> 48.6 (bore -3.2, dawn -2.5, bolt -2.2, the rest within 1.8);
+5x5 pyro 42.9 -> 45.7 (dawn +2.2, gale -2.1, the rest within 1.4).
+
+Aside, same day: Liquid on a multi-hit AQUA card stacks the tide per hit
+(Vaporem 2x5 can reach 7x6 = 42 a volley), so the owner asked whether to cap
+it. Measured with the best human pick (Liquid on multi-hit, Frozen otherwise)
+AQUA reads 61.0 / 42.4 — below Frozen-for-all (61.9 / 48.3) — and Vaporem
+forced into the hand wins 45.4%, level with BlackBeard (single-hit, same
+cost). Not an outlier; no cap.
+
 ### AQUA on the 5x5 was the AI's Flow pick (owner, 2026-12-16)
 
 "Aqua is the weakest on 5x5, buff it." The 8-core table (20 seeds a board)

@@ -374,6 +374,7 @@ export const CARDS: CardDef[] = [
   {
     id: "pyro_firebird",
     name: "FireBird",
+    // PYRO BATCH (owner, 2026-12-18: "buff Pyro's weakest cards"): Flame Charge no longer costs it 3 HP; HP 12 -> 13 (budget 32 of 30). Ledger: 17.5%, 7.0 under.
     rarity: "epic",
     element: "PYRO",
     cardClass: "Assassin",
@@ -381,7 +382,7 @@ export const CARDS: CardDef[] = [
     cost: 4,
     dmg: 8,
     hits: 1,
-    hp: 12,
+    hp: 13,
     sp: 11,
     shields: 0,
     keywords: {},
@@ -396,12 +397,12 @@ export const CARDS: CardDef[] = [
       // present, so the second status is what makes the charge live up to its
       // name rather than being another plain burn.
       params: {
-        dmg: 10, selfDamage: 3,
+        dmg: 10,
         statusKind: "BURN", statusPower: 2, statusDuration: 2,
         debuffStatus: "BLEED", debuffStatusRounds: 2,
       },
       targetSide: "enemy",
-      text: "Deal 10 DMG and set the target BLOODFIRE — BURN 2 and BLEED, both for 2 rounds. FireBird loses 3 HP.",
+      text: "Deal 10 DMG and set the target BLOODFIRE — BURN 2 and BLEED, both for 2 rounds.",
     },
   },
   {
@@ -439,6 +440,7 @@ export const CARDS: CardDef[] = [
   {
     id: "pyro_tiki",
     name: "Tiki",
+    // PYRO BATCH (owner, 2026-12-18: "buff Pyro's weakest cards"): HP 18 -> 20 (budget 32 of 30) and Axe Spin 3 -> 2 magic. Ledger: 20.4%, 4.1 under.
     rarity: "epic",
     element: "PYRO",
     cardClass: "Tank",
@@ -446,7 +448,7 @@ export const CARDS: CardDef[] = [
     cost: 4,
     dmg: 2,
     hits: 2,
-    hp: 18,
+    hp: 20,
     sp: 4,
     shields: 2,
     keywords: {},
@@ -478,7 +480,7 @@ export const CARDS: CardDef[] = [
     // as "the passive, but longer" instead of "the passive, but hotter".
     special: {
       name: "Axe Spin",
-      cost: 3,
+      cost: 2,
       handler: "statusNova",
       params: { statusKind: "BURN", statusPower: 3, statusDuration: 2, targets: 99 },
       targetSide: "enemy",
@@ -489,6 +491,7 @@ export const CARDS: CardDef[] = [
   {
     id: "pyro_ember_scorpion",
     name: "Ember Scorpion",
+    // PYRO BATCH (owner, 2026-12-18: "buff Pyro's weakest cards"): HP 8 -> 10 (budget 27 of 25). Ledger: 20.7%, 3.8 under.
     rarity: "rare",
     element: "PYRO",
     cardClass: "Assassin",
@@ -496,7 +499,7 @@ export const CARDS: CardDef[] = [
     cost: 3,
     dmg: 9,
     hits: 1,
-    hp: 8,
+    hp: 10,
     sp: 8,
     shields: 0,
     keywords: {},
@@ -543,6 +546,7 @@ export const CARDS: CardDef[] = [
   {
     id: "pyro_flamehound",
     name: "Flamehound",
+    // PYRO BATCH (owner, 2026-12-18: "buff Pyro's weakest cards"): HP 6 -> 8 (budget 22 of 20). Its arrival volley stays at 2: at 3 it out-damaged Spitfire, a cost-3 (rares.test.ts). Ledger: 24.6%, 6.7 under.
     rarity: "rare",
     element: "PYRO",
     cardClass: "Ranger",
@@ -550,7 +554,7 @@ export const CARDS: CardDef[] = [
     cost: 2,
     dmg: 6,
     hits: 1,
-    hp: 6,
+    hp: 8,
     sp: 8,
     shields: 0,
     keywords: {},
@@ -3405,6 +3409,7 @@ export const CARDS: CardDef[] = [
   {
     id: "pyro_baboom",
     name: "BaBoom",
+    // PYRO BATCH (owner, 2026-12-18: "buff Pyro's weakest cards"): arrival shove 2 -> 4 DMG, then 2 targets and push 2 (stats already at the top of the band). Ledger: 25.4%, 6.0 under.
     tribe: "Forged Tech",
     rarity: "rare",
     element: "PYRO",
@@ -3420,9 +3425,11 @@ export const CARDS: CardDef[] = [
     sp: 6,
     shields: 1,
     keywords: {},
-    // Swinging Sweep (On Summon): 2 DMG to every opponent in king's-move reach
-    // (the adjacent tiles) and push each back 1.
-    onSummon: { handler: "barrage", params: { dmg: 2, targets: 1, reachNearest: 1, push: 1 } },
+    // Swinging Sweep (On Summon): 4 DMG to the TWO nearest opponents, wherever
+    // they stand (`reachNearest`), each knocked back 2 (owner, 2026-12-18:
+    // "baboom should hit 2 opponents on summon and knock back more"; was one
+    // target, pushed back 1).
+    onSummon: { handler: "barrage", params: { dmg: 4, targets: 2, reachNearest: 1, push: 2 } },
   },
   {
     id: "bore_cavedweller",
@@ -6426,6 +6433,7 @@ export const CARDS: CardDef[] = [
   {
     id: "pyro_firecrack",
     name: "Firecrack",
+    // PYRO BATCH (owner, 2026-12-18: "buff Pyro's weakest cards"): HP 6 -> 8 (budget 20 -> 22, top of the band). Ledger: 21.8%, 9.6 under.
     rarity: "rare",
     element: "PYRO",
     cardClass: "Assassin",
@@ -6435,7 +6443,7 @@ export const CARDS: CardDef[] = [
     // It read tier E.
     dmg: 5,
     hits: 1,
-    hp: 6,
+    hp: 8,
     sp: 9,
     shields: 0,
     keywords: {},
@@ -9130,14 +9138,15 @@ export const CARDS: CardDef[] = [
   {
     id: "pyro_dyna",
     name: "Dyna",
+    // PYRO BATCH (owner, 2026-12-18: "buff Pyro's weakest cards"): DMG 5 -> 6, HP 11 -> 12 (budget 27 of 25), Demolition Charge 4 -> 6 DMG. Ledger: 20.4%, 4.1 under.
     rarity: "rare",
     element: "PYRO",
     cardClass: "Ranger",
     attackType: "Ranged",
     cost: 3,
-    dmg: 5,
+    dmg: 6,
     hits: 1,
-    hp: 11,
+    hp: 12,
     sp: 9,
     shields: 0,
     keywords: {},
@@ -9153,9 +9162,9 @@ export const CARDS: CardDef[] = [
     // that shrinks as the target weakens.
     talent: {
       name: "Demolition Charge",
-      text: "Once per game, free: deal 4 DMG plus 20% of the target's max HP.",
+      text: "Once per game, free: deal 6 DMG plus 20% of the target's max HP.",
       handler: "barrage",
-      params: { dmg: 4, targets: 1, pctMaxHpDmg: 20 },
+      params: { dmg: 6, targets: 1, pctMaxHpDmg: 20 },
     },
   },
   {
@@ -10336,6 +10345,7 @@ export const CARDS: CardDef[] = [
   {
     id: "pyro_canister",
     name: "Canister",
+    // PYRO BATCH (owner, 2026-12-18: "buff Pyro's weakest cards"): KaBoooom 5 -> 8 DMG. Ledger: 21.1%, 10.3 under its cost group.
     rarity: "rare",
     element: "PYRO",
     cardClass: "Support",
@@ -10358,7 +10368,7 @@ export const CARDS: CardDef[] = [
     // corner and forgot about it. A radius makes the placement the play — which
     // is what Rollout below was always for.
     passiveNames: { onDeath: "KaBoooom", roundTick: "Roll Forward" },
-    onDeath: { dmg: 0, boardBlast: { dmg: 5, exceptElement: "PYRO", radius: 1 } },
+    onDeath: { dmg: 0, boardBlast: { dmg: 8, exceptElement: "PYRO", radius: 1 } },
     // ROLL FORWARD (owner, 2026-10-04): one slot toward the enemy home every
     // round, on its own — the Acorn's Seed Roll (`advance`), stopping at the
     // first body or captured slot. It has 0 SP and never walked; it rolls.
@@ -10371,7 +10381,7 @@ export const CARDS: CardDef[] = [
       name: "Detonate",
       handler: "detonate",
       targetSide: "self",
-      text: "Once per game: detonate on command. KaBoooom goes off where it stands — 5 DMG to every non-PYRO card next to it — and the Canister is destroyed.",
+      text: "Once per game: detonate on command. KaBoooom goes off where it stands — 8 DMG to every non-PYRO card next to it — and the Canister is destroyed.",
     },
   },
   {
@@ -13965,6 +13975,7 @@ export const CARDS: CardDef[] = [
   {
     id: "pyro_chopper",
     name: "Chopper",
+    // PYRO BATCH (owner, 2026-12-18: "buff Pyro's weakest cards"): DMG 4 -> 5 (budget 26 of 25) and Peel Out 4 -> 6 DMG. Ledger: 20.0%, 4.5 under.
     rarity: "rare",
     element: "PYRO",
     cardClass: "Support",
@@ -14006,7 +14017,7 @@ export const CARDS: CardDef[] = [
     // is still a bike. (The same is true of Thunder, whose printed 11 was
     // already over the line; I described its mount as buying the diagonal, and
     // it does not — it insures it.)
-    dmg: 4,
+    dmg: 5,
     hits: 1,
     hp: 12,
     sp: 9,
@@ -14027,7 +14038,7 @@ export const CARDS: CardDef[] = [
     advanceOnBasic: 1,
     talent: {
       name: "Peel Out",
-      text: "Once per game, free: open the throttle — 4 DMG and BURN 3 for 3 rounds to every opponent in the two spaces directly ahead, then roll two spaces forward.",
+      text: "Once per game, free: open the throttle — 6 DMG and BURN 3 for 3 rounds to every opponent in the two spaces directly ahead, then roll two spaces forward.",
       // THE COLUMN AHEAD, TWO DEEP — `spread: 0` is one column wide (its own),
       // `forwardDepth: 2` is how far up it runs. It was `rowAhead: 1`, the whole
       // rank ACROSS the board, which is a strange thing for a motorcycle to do:
@@ -14047,7 +14058,7 @@ export const CARDS: CardDef[] = [
       // (Tumbleweed shared this primitive until 2026-10-27; Peel Out is the
       // last card on it, so `rollThrough` lives or dies with this talent.)
       params: {
-        dmg: 4, targets: 99, spread: 0, forwardDepth: 2,
+        dmg: 6, targets: 99, spread: 0, forwardDepth: 2,
         statusKind: "BURN", statusPower: 3, statusDuration: 3, rollThrough: 2,
       },
     },

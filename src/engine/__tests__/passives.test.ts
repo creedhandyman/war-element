@@ -1458,7 +1458,7 @@ describe("medium-tier passives (audit batch)", () => {
     const pyroAlly = place(s, "pyro_tiki", "P1", 3, 1, { curHp: 20, maxHp: 20, curShields: 0 }); // PYRO — spared
     const enemy = place(s, "dusk_gool", "P2", 2, 0, { curHp: 20, maxHp: 20, curShields: 0 }); // adjacent — hit
     defeatCard(s, s.cards[canister.instanceId], "test");
-    expect(s.cards[enemy.instanceId].curHp).toBe(15); // 20 - 5 (KaBoooom 3 -> 5, owner 2026-10-03)
+    expect(s.cards[enemy.instanceId].curHp).toBe(12); // 20 - 8 (KaBoooom 3 -> 5, owner 2026-10-03; 5 -> 8, 2026-12-18)
     expect(s.cards[pyroAlly.instanceId].curHp).toBe(20); // PYRO spared
   });
 
@@ -1471,7 +1471,7 @@ describe("medium-tier passives (audit batch)", () => {
     const beside = place(s, "dusk_gool", "P2", 2, 1, { curHp: 20, maxHp: 20, curShields: 0 }); // diagonal
     const across = place(s, "dusk_gool", "P2", 0, 3, { curHp: 20, maxHp: 20, curShields: 0 }); // far corner
     defeatCard(s, s.cards[canister.instanceId], "test");
-    expect(s.cards[beside.instanceId].curHp).toBe(15); // diagonals are adjacent
+    expect(s.cards[beside.instanceId].curHp).toBe(12); // diagonals are adjacent
     expect(s.cards[across.instanceId].curHp).toBe(20); // untouched
   });
 
@@ -1485,7 +1485,7 @@ describe("medium-tier passives (audit batch)", () => {
     expect(canFireTalent(s, can.instanceId).ok).toBe(true);
     const g = applyIntent(s, { type: "BATTLE_ACTION", player: "P1", action: "talent" });
     expect(g.cards[can.instanceId]?.pos ?? null, "the canister is gone").toBe(null);
-    expect(g.cards[foe.instanceId].curHp, "the neighbour takes the blast").toBe(15);
+    expect(g.cards[foe.instanceId].curHp, "the neighbour takes the blast").toBe(12); // 20 - 8
     expect(g.cards[far.instanceId].curHp, "nothing outside the radius").toBe(20);
   });
 
@@ -3026,18 +3026,25 @@ describe("on-opponent-summon reactions", () => {
     expect(g2.statuses.some((x) => x.kind === "ELECTRIFIED")).toBe(false); // out of range
   });
 
-  it("BaBoom's Swinging Sweep booms every enemy in king's reach on summon, sparing distant ones", () => {
+  it("BaBoom's Swinging Sweep hits the TWO nearest opponents and knocks each back 2", () => {
+    // Owner, 2026-12-18: "baboom should hit 2 opponents on summon and knock back
+    // more". `reachNearest` reads the whole board, nearest first (Manhattan).
     const s = prepState();
     s.players.P1.gold = 5;
-    // BaBoom summons at (3,0); king's reach is the adjacent tiles (2,0),(2,1),(3,1).
-    const near = place(s, "dusk_gool", "P2", 2, 1, { curHp: 20, maxHp: 40, curShields: 0 }); // adjacent
-    const farCol = place(s, "dusk_gool", "P2", 2, 3, { curHp: 20, maxHp: 40, curShields: 0 }); // same row, too far
-    const farRow = place(s, "dusk_gool", "P2", 1, 0, { curHp: 20, maxHp: 40, curShields: 0 }); // 2 rows away
+    // BaBoom summons at (3,0).
+    // Push radiates away from BaBoom a square at a time, so the third body sits
+    // off both paths: it must not be what stops a push short.
+    const near = place(s, "dusk_gool", "P2", 2, 0, { curHp: 20, maxHp: 40, curShields: 0 }); // distance 1
+    const second = place(s, "dusk_gool", "P2", 2, 2, { curHp: 20, maxHp: 40, curShields: 0 }); // distance 3
+    const third = place(s, "dusk_gool", "P2", 0, 1, { curHp: 20, maxHp: 40, curShields: 0 }); // distance 4
     const handId = giveHand(s, "P1", "pyro_baboom");
     const next = applyIntent(s, { type: "SUMMON", player: "P1", handId, col: 0 });
-    expect(next.cards[near.instanceId].curHp).toBe(18); // −2 boom (adjacent)
-    expect(next.cards[farCol.instanceId].curHp).toBe(20); // out of king's reach
-    expect(next.cards[farRow.instanceId].curHp).toBe(20);
+    expect(next.cards[near.instanceId].curHp, "nearest").toBe(16); // -4
+    expect(next.cards[second.instanceId].curHp, "second nearest").toBe(16);
+    expect(next.cards[third.instanceId].curHp, "only two").toBe(20);
+    // Knocked back TWO rows, from row 2 to P2's home row 0.
+    expect(next.cards[near.instanceId].pos?.row, "pushed back 2").toBe(0);
+    expect(next.cards[second.instanceId].pos?.row, "pushed back 2").toBe(0);
   });
 
   it("Rock Goblin's Cave Guard is a ZONE now: it hits what walks into reach", () => {
