@@ -2838,6 +2838,7 @@ export const formationSize = (cap: number): number => cap;
  *   2. filler — the node's tokens, plus any Blight bodies
  *   3. duplicate Rares, cheapest first
  *   4. duplicate Epics — ONLY from Act III (see EPIC_DUPLICATE_FROM_CAP)
+ *   5. the filler recast node by node, same rarity and cost (`varyFiller`)
  *
  * Never trims: a roster card dropped to hit the target would be unrecruitable
  * that run, so a big Landmark is simply allowed to be big.
@@ -3140,7 +3141,24 @@ export const BORDER_BOSS_DECK = BIG_BOARD_CAP;
 export const fightBoardFor = (save: StorySave, region: StoryRegion, node: StoryNode): number =>
   borderBossFor(save, node) ? BORDER_BOSS_BOARD : boardForNode(region, node);
 
-export function buildFormation(save: StorySave, region: StoryRegion, node: StoryNode): string[] {
+/** A stable 32-bit hash of a (card, node) pair: FNV-1a, then murmur3's
+ *  finalizer. FNV-1a alone does not avalanche — "R3" and "R5" differ in one
+ *  trailing byte and its top bit barely moved between them — so the finalizer
+ *  is what makes neighbouring nodes independent. */
+export function pairHash(defId: string, nodeId: string): number {
+  let h = 0x811c9dc5;
+  for (const ch of `${defId}@${nodeId}`) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+export function buildFormation(
+  save: StorySave, region: StoryRegion, node: StoryNode,
+  /** `sameFaces` skips `varyFiller` — the fixed-order fill as it was before it.
+   *  For the test that pins the recast as strength-neutral; play never sets it. */
+  opts: { sameFaces?: boolean } = {},
+): string[] {
   const uniques = recruitablePool(node);
   const hard = isHard(save);
   // The opening battle's one-for-one welcome is the FIRST run's tutorial. A Hard
@@ -3170,6 +3188,8 @@ export function buildFormation(save: StorySave, region: StoryRegion, node: Story
 
   const copies = new Map<string, number>();
   for (const id of out) copies.set(id, (copies.get(id) ?? 0) + 1);
+  /** Everything placed BEFORE the fill: the node's own pool, adds, Blight. */
+  const seeded = new Set(out);
 
   // The ladder and board, as always: the enemy is sized by how far the
   // campaign has come, NOT by how thin the player is travelling. Clamping
@@ -3344,7 +3364,100 @@ export function buildFormation(save: StorySave, region: StoryRegion, node: Story
   fill(musterPool("rare"), -1);
   fill(tribePool("rare"), -1);
   fill(regionPool("rare"), -1);
+  if (!opening && !opts.sameFaces) varyFiller(out, seeded, node, region, nodeTribe, (id) => copyCapFor(id, cap, epicsMayDouble));
   return out;
+}
+
+/** Rarities whose recast keeps the node's tribe: a tribe card is swapped only
+ *  for another tribe card. Rares and Epics are where a node's tribe lives (the
+ *  bulk of its bodies); Legendaries are not keyed, because a tribe holds one or
+ *  two of them and "keep the tribe" there is exactly what pinned Kobra. Keyed
+ *  this way the share of on-tribe cards in tribed nodes' fights moves 53.7% ->
+ *  53.1% (first run) and 45.6% -> 44.0% (Hard); unkeyed it fell to 39.5%. */
+export const TRIBE_KEYED_RARITIES: ReadonlySet<string> = new Set(["rare", "epic"]);
+
+/**
+ * THE SAME FACES AT EVERY NODE. Owner, 2026-12-18: "Too many kobras in the
+ * hard mode bore story, she's in each node. Check the other regions for the
+ * same issues."
+ *
+ * Every filler pool above is taken in one fixed order — cost, then the order the
+ * region lists its cards — so every node in a region reached for the same first
+ * card of each band. Kobra is one of BORE's two Cavernous Legendaries (a Hard
+ * Skirmish's Legendary quota is two, so every Cavernous node took both) and the
+ * first cost-7 card the Hard muster reaches: she stood in 11 of BORE's 14 Hard
+ * fights. The cheap end did it in every region — AQUA's Piranha in 12 of 16
+ * first-run fights, DUSK's Doom and DAWN's Able in 12 of 13.
+ *
+ * So, after the fill, the filler is RECAST. Group it by rarity and cost: if the
+ * fill took m different cards of (Legendary, 7), the node fields m different
+ * cards of (Legendary, 7) — the first m of every (Legendary, 7) card the region
+ * places, in an order hashed from the node's id (`pairHash`), copy counts carried
+ * over one for one. The formation keeps its size, its rarity mix and its exact
+ * cost curve — the strength the quotas, the cheap floor and the muster's
+ * heaviest-first order were tuned to — and only its faces change, differently at
+ * every node. A group the fill already exhausts (a Throne takes every
+ * Legendary) has nothing to vary and comes out the same.
+ *
+ * The node's own cards, its adds (gate patrols, Throne escorts, tokens) and its
+ * Blight bodies never move: `seeded` is everything placed before the fill. The
+ * recast cards are the region's own placed cards, like all filler, so nothing is
+ * made unobtainable. A Rare or Epic of the node's tribe is recast only as
+ * another of that tribe (`TRIBE_KEYED_RARITIES`), so a Ghost manor still pads
+ * with ghosts. A Legendary is not held to the tribe, nor anything to the muster:
+ * the Cavernous tribe has one cost-7 Legendary, so "prefer the tribe" meant
+ * "always Kobra", and so did "the muster's heaviest first".
+ *
+ * Measured with the save a player arrives with (every node on the way there
+ * cleared), filler outside the card's own node, Hard without its gates. On
+ * Hard, Kobra 11/14 fights -> 7/14, and the seven are the four Landmarks and
+ * Thrones (they take every BORE Legendary, so there is nothing to vary) plus
+ * three of the ten others; BOLT's Jack Arc 11/14 -> 4/14, LEAF's Sakuroot
+ * 6/14 -> 1/14. The most any card is picked over an unused twin, per region,
+ * first run / Hard: LEAF 4/6 -> 3/4, PYRO 5/6 -> 4/6, AQUA 5/6 -> 5/5,
+ * GALE 3/8 -> 4/6, BOLT 4/9 -> 3/7, BORE 5/8 -> 4/7, DUSK 10/10 -> 7/6,
+ * DAWN 6/7 -> 5/5. Every node's size, rarity mix and cost total are unchanged.
+ *
+ * Most cheap Rares still stand in most fights, and that is not this bug: a
+ * 27-45 card formation needs nearly every cost-1 Rare its region has to meet the
+ * cheap floor, and with the cost curve held exact there is no twin to swap in.
+ * `story-variety.test.ts` pins the part that was a bug — a card picked again and
+ * again while an interchangeable one sat unused.
+ */
+function varyFiller(
+  out: string[], seeded: ReadonlySet<string>, node: StoryNode, region: StoryRegion,
+  nodeTribe: string | undefined, capOf: (id: string) => number,
+): void {
+  const onTribe = (id: string) =>
+    TRIBE_KEYED_RARITIES.has(getDef(id).rarity ?? "") && nodeTribe != null && tribesOf(getDef(id)).includes(nodeTribe);
+  const key = (id: string) => `${getDef(id).rarity ?? ""}|${getDef(id).cost}|${onTribe(id)}`;
+  const groups = new Map<string, string[]>();
+  for (const id of new Set(region.nodes.flatMap((n) => n.roster))) {
+    if (seeded.has(id)) continue;
+    groups.set(key(id), [...(groups.get(key(id)) ?? []), id]);
+  }
+  const copies = new Map<string, number>();
+  for (const id of out) if (!seeded.has(id)) copies.set(id, (copies.get(id) ?? 0) + 1);
+  const recast = new Map<string, string>();
+  const byKey = new Map<string, string[]>();
+  for (const id of copies.keys()) byKey.set(key(id), [...(byKey.get(key(id)) ?? []), id]);
+  for (const [k, fielded] of byKey) {
+    const pool = (groups.get(k) ?? []).slice()
+      .sort((a, b) => pairHash(a, node.id) - pairHash(b, node.id) || a.localeCompare(b));
+    // Most copies first, so the card that has to carry three gets first pick of
+    // the twins whose cap allows three.
+    const need = [...fielded].sort((a, b) => copies.get(b)! - copies.get(a)! || a.localeCompare(b));
+    const taken = new Set<string>();
+    const plan = new Map<string, string>();
+    for (const old of need) {
+      const twin = pool.find((t) => !taken.has(t) && capOf(t) >= copies.get(old)!);
+      if (!twin) break;
+      taken.add(twin);
+      plan.set(old, twin);
+    }
+    if (plan.size === need.length) for (const [a, b] of plan) recast.set(a, b);
+  }
+  for (let i = 0; i < out.length; i++) out[i] = recast.get(out[i]) ?? out[i];
 }
 
 // ── save state ──────────────────────────────────────────────────────────────

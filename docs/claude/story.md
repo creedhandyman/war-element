@@ -478,6 +478,18 @@ purging them would only reach ~120MB in exchange for rewriting every SHA.
   unrecruitable that run. The load-bearing guardrail is that recruitment rolls
   once per UNIQUE card however many copies are on the board: duplicates are a
   difficulty knob, not a loot knob, and a test pins it.
+  **The filler is recast node by node** (`varyFiller`, owner 2026-12-18: "Too
+  many kobras in the hard mode bore story, she's in each node"). Every pool was
+  taken in one fixed order, so each region's nodes all reached for the same
+  first card of each tier: Kobra stood in 11 of BORE's 14 Hard fights, Jack Arc
+  in 11 of BOLT's. After the fill, each (rarity, cost) group of filler is swapped
+  for the same number of cards from that group, ordered by a hash of the node id.
+  Size, rarity mix and cost curve are exactly unchanged, so strength is too
+  (`story-variety.test.ts` pins it against `buildFormation(..., { sameFaces:
+  true })`). Rares and Epics stay on the node's tribe side; Legendaries do not,
+  because the tribe preference is what pinned Kobra. Cheap Rares still recur in
+  most fights. That is exhaustion, not this bug: a big squad needs nearly every
+  cost-1 Rare its region has.
 - **Opening deployment (§10.6)** — **STORY-ONLY, and the CAMPAIGN'S FIRST
   FIGHT only.** The PLAYER leads with **one free teammate** before round one and
   the enemy gets nothing (`PLAYER_DEPLOY = 1`, `ENEMY_DEPLOY = 0`); every later
