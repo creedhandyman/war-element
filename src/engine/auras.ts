@@ -388,7 +388,7 @@ export const LEAF_GROWTH_CAP = 6;
  *  other, never both — so the card text has to be able to lift precisely this
  *  clause back out for those eight (`describeSharedPassives`). Spelled once
  *  here, the text it removes can never drift from the text it removes it from. */
-export const DUSK_DEATH_HIT_TEXT = "deals half its DMG back to the killer, and ";
+export const DUSK_DEATH_HIT_TEXT = "hits its killer for half its DMG, and ";
 
 /** "1st", "5th" — VOID's deflect cadence, stated as the hits a player counts. */
 function ordinal(n: number): string {
@@ -404,16 +404,20 @@ function ordinal(n: number): string {
  *  read before its own line throws when the module loads — so the table moved
  *  down here the day the DAWN and BORE lines started quoting DAWN_STRIKE_PCT and
  *  the Exostone caps instead of typing them. */
+// SHORT ON PURPOSE (owner, 2026-12-18: the auras should not be "a whole
+// paragraph explaining how it works"). One or two lines a player can hold in
+// their head; the per-card fine print (Liquid on a multi-hit card) is shown
+// where the choice is made, in the Flow menu, not repeated on every card.
 export const ELEMENT_AURA: Record<Element, AuraDef> = {
-  LEAF: { name: "Photosynthesis", desc: "End of round, LEAF cards heal +2 HP — plus 1 more for every ROOTed opponent — and regrow +1 shield per hit they took that round, up to 3 shields total. They also grow +1 SP a round, up to SP 6 (a card printed at SP 0 stays put)." },
+  LEAF: { name: "Photosynthesis", desc: `End of round: heals 2 HP (+1 per ROOTed opponent), regrows 1 shield per hit taken (max 3), and gains +${LEAF_GROWTH_PER_ROUND} SP (up to ${LEAF_GROWTH_CAP}; SP 0 cards stay put).` },
   PYRO: { name: "Scorch", desc: "Basic attacks apply BURN, stacking up to BURN 5 on the same target." },
-  BORE: { name: "Exostone", desc: `Enters play with shields by rarity — Rare ${EXOSTONE_SHIELDS.rare}, Epic ${EXOSTONE_SHIELDS.epic}, Legendary ${EXOSTONE_SHIELDS.legendary}, Mythic ${EXOSTONE_SHIELDS.mythic}. Never loses more than 1 shield to a single hit however heavy, and gains +1 shield whenever its attack breaks one off an opponent — at most ${EXOSTONE_STEAL_PER_ROUND} a round, and never past its printed shields + ${EXOSTONE_STEAL_CAP}. Stone earths a charge: it cannot be PARALYZED.` },
-  DUSK: { name: "Midnight Shade", get desc() { return `${DUSK_DRAIN > 0 ? `End of round, drains ${DUSK_DRAIN} HP from an adjacent opponent — the lowest on HP — and heals itself for it. ` : ""}On death, ${DUSK_DEATH_HIT_TEXT}the shadows thicken — every DUSK card you control gains +${DUSK_SHADE_PCT}% dodge for a round, stacking with each fallen DUSK card (max ${DUSK_SHADE_PCT * DUSK_SHADE_MAX_STACKS}%).`; } },
-  AQUA: { name: "Flow Change", desc: `On summon, choose a boost it keeps for good: Liquid +2 DMG (+1 DMG on a card printing 2 or 3 hits, +1 hit instead on ${MULTI_HIT_BONUS_MIN} or more) · Frozen +3 shields · Vapor +4 SP. Then the tide comes in: every ${AQUA_TIDE_EVERY} rounds that same choice deepens again — +1 DMG · +1 shield · +2 SP — up to ${AQUA_TIDE_MAX} times.` },
-  DAWN: { name: "Awakening", desc: `On summon, strikes the nearest enemy for ${DAWN_STRIKE_PCT}% of its printed DMG, rounded down. End of round, burns one negative status off itself and gains +1 SP (up to +${DAWN_SP_GROWTH} over its printed speed).` },
-  GALE: { name: "Zephyr", get desc() { return `Gains +2 SP at the end of every round (up to SP ${GALE_SP_CAP}), and the speed it gains pays off. Once it has gained ${GALE_TAILWIND_PER} SP it deals +${GALE_TAILWIND_CAP} DMG, and every ${GALE_SLIPSTREAM_PER} SP gained adds ${GALE_SLIPSTREAM_PCT}% dodge (up to ${GALE_SLIPSTREAM_CAP}%).`; } },
+  BORE: { name: "Exostone", desc: `Arrives with ${Math.min(...Object.values(EXOSTONE_SHIELDS))}–${Math.max(...Object.values(EXOSTONE_SHIELDS))} shields by rarity. Loses at most 1 shield a hit; gains +1 when it breaks an enemy's (${EXOSTONE_STEAL_PER_ROUND} a round, up to printed +${EXOSTONE_STEAL_CAP}). Can't be PARALYZED.` },
+  DUSK: { name: "Midnight Shade", get desc() { return `${DUSK_DRAIN > 0 ? `End of round, drains ${DUSK_DRAIN} HP from the lowest-HP adjacent opponent. ` : ""}On death, ${DUSK_DEATH_HIT_TEXT}your DUSK cards gain +${DUSK_SHADE_PCT}% dodge for a round (stacks per death, max ${DUSK_SHADE_PCT * DUSK_SHADE_MAX_STACKS}%).`; } },
+  AQUA: { name: "Flow Change", desc: `On summon, pick a lasting boost: Liquid +2 DMG · Frozen +3 shields · Vapor +4 SP. Every ${AQUA_TIDE_EVERY} rounds it grows again (+1 DMG · +1 shield · +2 SP), up to ${AQUA_TIDE_MAX} times.` },
+  DAWN: { name: "Awakening", desc: `On summon, hits the nearest enemy for ${DAWN_STRIKE_PCT}% of its DMG. End of round, clears one negative status from itself and gains +1 SP (max +${DAWN_SP_GROWTH}).` },
+  GALE: { name: "Zephyr", get desc() { return `Gains +2 SP each round (up to ${GALE_SP_CAP}). Once it has gained ${GALE_TAILWIND_PER} SP: +${GALE_TAILWIND_CAP} DMG. Every ${GALE_SLIPSTREAM_PER} SP gained: +${GALE_SLIPSTREAM_PCT}% dodge (max ${GALE_SLIPSTREAM_CAP}%).`; } },
   BOLT: { name: "Electrify", get desc() { return `${BOLT_ELECTRIFY_ON_HIT ? "Basic attacks leave the target ELECTRIFIED, and BOLT" : "BOLT"} cards deal +${BOLT_VS_STATUS_DMG} DMG to any opponent carrying a status.`; } },
-  VOID: { name: "One Eyes", desc: `Takes what it hits: each basic attack that lands steals ${VOID_STEAL_PER_ATTACK} DMG from its target and keeps it — once per attack, however many hits land (up to +${VOID_STEAL_CAP}; nothing is robbed below ${VOID_STEAL_FLOOR} DMG). And it watches — the first hit it takes is deflected, then every ${ordinal(VOID_DEFLECT_EVERY)} after that (${[0, 1, 2].map((k) => ordinal(1 + k * VOID_DEFLECT_EVERY)).join(", ")}…), taking half and returning half to the attacker.` },
+  VOID: { name: "One Eyes", desc: `Each basic that lands steals ${VOID_STEAL_PER_ATTACK} DMG from the target (keeps up to +${VOID_STEAL_CAP}, never below ${VOID_STEAL_FLOOR}). The 1st hit it takes, then every ${ordinal(VOID_DEFLECT_EVERY)}, is deflected: half taken, half returned.` },
 };
 
 /** TAKING ROOT — TRIED, MEASURED, REJECTED. Recorded because the finding

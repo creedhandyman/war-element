@@ -2,6 +2,17 @@
 
 Moved out of CLAUDE.md to keep it short. Same text, same rules — read it before working in this area.
 
+## Owner's direction (2026-12-18): fix elements through CARDS, keep auras simple
+
+"I would rather buff the weak cards to try to change the balance and keep the
+auras simple as possible so that the hidden elements of the game are a little
+easier to track." When an element measures low, buff its weakest cards
+(printed stats and abilities a player can read) rather than turning an aura
+dial. Several notes below say auras are the lever that moves an element; that
+is still true as a measurement, and it is no longer the method. Expect to need
+a batch of cards, since one card in a 45-card core rarely moves the element.
+The aura TEXT is kept to a line or two as well (`ELEMENT_AURA`, auras.ts).
+
 ## Measuring balance
 
 There's no committed balance harness — build a disposable one, read it, delete
