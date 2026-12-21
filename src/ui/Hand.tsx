@@ -432,6 +432,14 @@ export function Hand(props: {
             summonable ? "summonable" : "",
             unaffordable ? "unaffordable" : "",
             noRoom ? "noroom" : "",
+            // UNDER THE FULL-ROW VEIL, STILL SAY WHAT YOU CAN PAY FOR (owner,
+            // 2026-12-20: "leave a indicator of the card being affordable").
+            // `noroom` used to stand in for both locks at once, so every gem in
+            // a full-row hand looked the same and the player could not plan
+            // which card to free a slot for. `payable` keeps the gold ring;
+            // `nogold` borrows the unaffordable card's red one.
+            noRoom && price <= me.gold ? "payable" : "",
+            noRoom && price > me.gold ? "nogold" : "",
             props.selectedHandId === h.handId ? "selected" : "",
             lookId === h.handId ? "hl" : "",
             props.foils?.has(def.id) ? "foil" : "",
@@ -513,7 +521,9 @@ export function Hand(props: {
 
       {/* Say it once, up front. A full Home row makes the whole hand unplayable,
           and the player shouldn't have to tap a card to find that out. */}
-      {myPrep && n > 0 && !props.homeRowOpen && (
+      {/* Not while a card's readout is up: on phones the two share one band, and
+          the readout already says "Home row full" for the card being looked at. */}
+      {myPrep && n > 0 && !props.homeRowOpen && !lookId && (
         <span className="hand-note">Home row full — move a card forward to free a slot.</span>
       )}
     </div>

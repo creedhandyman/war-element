@@ -1944,14 +1944,23 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
 .hand { position: relative; flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 14px; min-width: 0; overflow: visible; }
 .hand-fan { flex: 1; display: flex; align-items: flex-end; justify-content: center; min-width: 0; overflow: visible; padding-top: 30px; }
 .hand-empty { color: var(--ink-faint); font-size: 12px; align-self: center; }
-/* "Home row full" notice, centred over the top of the fan. Absolute so it never
-   steals width from the cards, click-through so it can never eat a tap. */
+/* "Home row full" notice. Absolute so it never steals width from the cards,
+   click-through so it can never eat a tap. It used to sit at the very top of
+   the fan, which is where the cost gems are — the one thing the player still
+   needs while the row is full (owner, 2026-12-20). Here (desktop, short
+   windows) it drops BELOW the gem line, across the cards' art; the portrait
+   block lifts it into the band above the hand instead. */
 .hand-note {
-  position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 55;
+  position: absolute; top: var(--hand-note-top, 44px); left: 50%; transform: translateX(-50%); z-index: 55;
   padding: 3px 10px; border-radius: 999px; white-space: nowrap; pointer-events: none;
   font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
   color: var(--gold-hi); background: rgba(12, 9, 4, 0.9); border: 1px solid var(--gold-line);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+}
+/* A short window draws the hand as little more than its plates: between the
+   gems and the stats there is only the name, so the notice sits there, smaller. */
+@media (max-height: 540px) and (min-width: 500px) {
+  .hand-note { --hand-note-top: 27px; font-size: 10.5px; padding: 2px 9px; }
 }
 
 /* Each hand card: full-bleed art, cost gem, element sigil, name/type/stats plate.
@@ -2033,6 +2042,12 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
 }
 .hcard.noroom { border-color: color-mix(in srgb, var(--gold) 45%, #0d0c14); cursor: not-allowed; }
 .hcard.noroom::before { background: rgba(28, 20, 4, 0.52); }
+/* Under the full-row veil the gem still says whether you could pay: a card you
+   can afford keeps its gold ring and a lighter veil, one you cannot gets the
+   unaffordable card's red ring (rules below). Gold is the one lock the player
+   can plan around while they free a slot. */
+.hcard.noroom.payable::before { background: rgba(28, 20, 4, 0.3); }
+.hcard.noroom.payable .hc-cost { box-shadow: 0 0 12px rgba(232, 200, 119, 0.9), 0 0 3px rgba(232, 200, 119, 0.9); }
 .hcard.selected { outline: 2px solid var(--gold-lit); outline-offset: 1px; }
 /* cost gem (top-left) + element sigil (top-right) */
 /* One mark instead of two: the gold gem and the top-right sigil were both
@@ -2061,11 +2076,11 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
 .hcard .hc-cost.discounted { border-color: var(--stat-hp); box-shadow: 0 0 12px rgba(85, 224, 138, .55); }
 .hcard .hc-cost.discounted b { color: var(--stat-hp); }
 
-.hcard.unaffordable .hc-cost { border-color: #c98a8a; box-shadow: none; }
+.hcard.unaffordable .hc-cost, .hcard.noroom.nogold .hc-cost { border-color: #c98a8a; box-shadow: none; }
 /* Still GOLD when you cannot pay it — it is still a Gold price — just dimmed;
    the red ring is what says "not yet". */
-.hcard.unaffordable .hc-cost b { color: var(--coin-dim); }
-.hcard.unaffordable .hc-cost::after { background: radial-gradient(circle, rgba(40, 10, 10, .62) 24%, rgba(20, 6, 6, .16) 64%, transparent 80%); }
+.hcard.unaffordable .hc-cost b, .hcard.noroom.nogold .hc-cost b { color: var(--coin-dim); }
+.hcard.unaffordable .hc-cost::after, .hcard.noroom.nogold .hc-cost::after { background: radial-gradient(circle, rgba(40, 10, 10, .62) 24%, rgba(20, 6, 6, .16) 64%, transparent 80%); }
 /* THE HAND CARD'S PLATE — name, class, stats and the bar — sits on the card's
    bottom edge, and everything on it is LEFT-aligned. In the fan every card
    lies over the right third of the one before it, so the left of a card is
@@ -5125,6 +5140,15 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
     background: rgba(10, 9, 15, 0.9); color: var(--ink);
     border: 1px solid color-mix(in srgb, var(--gold-lit) 45%, #0d0c14);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  }
+  /* "Home row full" rides the same band, ABOVE the hand. At the top of the fan
+     it sat over the cost gems, which on a phone stand proud of the hand's top
+     edge — the one thing the player needs while the row is full is what each
+     card costs (owner, 2026-12-20). */
+  .hand-note {
+    top: auto; bottom: calc(100% + 10px); z-index: 56;
+    max-width: calc(100vw - 24px); box-sizing: border-box;
+    padding: 6px 14px 7px; font-size: 13px; line-height: 17px;
   }
   .turn-cue i { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--gold-lit); box-shadow: 0 0 8px var(--gold-lit); }
   .turn-cue.wait { color: var(--ink-dim); border-color: var(--panel-line); box-shadow: none; }
