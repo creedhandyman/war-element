@@ -172,3 +172,51 @@ declines were `rich` failing on the suit's `specialSurplus`. A card whose
 Special costs 3-4 competes with every spell and Special in its core for one
 pool; the rarely-fires list is partly a list of expensive Specials in
 magic-hungry cores.
+
+## Who a basic hits — value, not lowest HP (2026-12-18) — `engine/target-value.ts`
+
+Owner: "It always attacks the lowest health card instead of taking out the
+highest value card … it will deal 13 damage to something that has 1 HP instead
+of saving that for a card that has more HP to get rid of … and then also the
+same for the auto attack button."
+
+Every picker read one number, current HP. The AI killed the lowest-HP card it
+could finish, else the Assassin/Mage with the biggest damage number; the
+auto-attack modes and the armed Attack button's auto-fire (`pickBasicTarget`)
+killed the lowest-HP killable card, else the lowest-HP card; and a multi-hit
+volley (`distributeBasicHits`) sent each hit to the lowest-HP body it could
+finish.
+
+Now all three go through `target-value.ts`:
+
+- **Worth** of a card = its damage per round (`effectiveDmg` x hits) +
+  `COST_WORTH` (1.5) per gold of cost + `INVADER_WORTH` (12) on our Home row
+  (not in Domination; there `pointWorth` comes in as `POINT_WORTH` 10 a step).
+- **A kill** is worth the card. **Damage short of a kill** is worth its share of
+  the card's HP at `CHIP` (0.6). Damage past a kill is worth nothing.
+- **A kill a teammate later in this round's queue can make** with its own basic
+  is worth `COVERED` (0.4) to this attacker, so the big hitter goes elsewhere.
+- **A multi-hit volley** is a knapsack: which bodies to finish with how many
+  hits each, the rest on one more body. Hits on one card never change another,
+  so subsets, not orders, are searched.
+
+`learning` still swings at board order (`readsLethal`/`readsThreat` off). The
+skip / Special / Talent decisions are untouched — this is only who the basic
+hits.
+
+Measured new vs old head to head (all 64 core pairings incl. mirrors, 4 seeds,
+both seats, 512 matches a board): **55.7% on 4x4, 56.6% on 5x5**. Variants, same
+setup, all within noise of that (±2.2): CHIP 0.8 56.1/57.4, CHIP 0.4 53.7/55.9,
+COST_WORTH 3 54.3/56.4, COVERED off 52.9/55.7 (the teammate rule is the part
+that clearly earns its place).
+
+Both seats on the new picker, the 8-core table (20 seeds), before -> after:
+4x4 spread 12.5 -> 10.7 (bolt 43.9 -> 42.9 low, dusk 56.4 -> 48.9, bore 53.6),
+5x5 spread 28.6 -> 20.7 (dawn 68.6 -> 63.2, leaf 40.0 -> 42.5, gale 41.1 -> 45.7,
+aqua 47.5 -> 43.9). The Tower and Story were not re-measured: bosses and story
+formations are AI-piloted too, so a slightly harder tower is possible.
+
+`target-value.test.ts` pins the owner's case (12 DMG into an 11-HP Skelider, not
+a 1-HP Armadillo) for the AI, the auto-attack pick and the spread, each paired
+with the board where the old answer is still right. NOTE: `targeting.test.ts` is
+the unrelated rules.ts legality suite — don't put these in it.

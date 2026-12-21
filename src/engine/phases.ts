@@ -103,6 +103,7 @@ import {
   OVERRUN_HOLD_ROUNDS,
 } from "./types";
 import { chooseBattleAction, aiMulligan, aiPrepIntent } from "./ai";
+import { bestBasicTarget, planBasicAttack } from "./target-value";
 
 /** Deep-copies everything EXCEPT the log's strings: the draft gets its own
  *  array over the same entries. Strings cannot be mutated and nothing writes to
@@ -2519,27 +2520,16 @@ export function pickBasicTarget(
   attacker: CardInstance,
   targets: CardInstance[],
 ): CardInstance {
-  const volley = effectiveDmg(draft, attacker) * effectiveBasicHits(attacker, draft);
-  const killable = targets.filter((t) => {
-    const tDef = getDef(t.defId);
-    const shieldSoak = tDef.keywords.PEN ? 0 : t.curShields; // rough estimate
-    return volley - shieldSoak >= t.curHp;
-  });
-  const pool = killable.length > 0 ? killable : targets;
+  // The most VALUABLE body, not the lowest-HP one (target-value.ts says how value
+  // is priced, and why: a 13-DMG swing used to go into a 1-HP token because it
+  // was the cheapest kill on the board).
+  //
   // DOMINATION: a body standing on a Point is worth more than one that is not,
   // because killing it takes a number off that ring — and the ring count IS the
   // score. Two bodies of equal health are not equal targets when one of them is
-  // the reason you do not hold Point C.
-  //
-  // Layered UNDER "kill it if you can", not over it: the killable pool is
-  // chosen first and this only orders within it. A corpse holds no ground, so a
-  // kill anywhere still beats chip damage on an objective.
-  return pool.reduce((best, t) => {
-    const bw = pointWorth(draft, attacker, best);
-    const tw = pointWorth(draft, attacker, t);
-    if (tw !== bw) return tw > bw ? t : best;
-    return t.curHp < best.curHp ? t : best;
-  }, pool[0]);
+  // the reason you do not hold Point C. It comes in as worth (`POINT_WORTH` a
+  // step), so a kill elsewhere can still beat chip damage on an objective.
+  return bestBasicTarget(draft, attacker, targets, { bonus: (t) => POINT_WORTH * pointWorth(draft, attacker, t) });
 }
 
 /** What killing this card is worth in Points, to `attacker`'s side.
@@ -2550,6 +2540,9 @@ export function pickBasicTarget(
  *      contest before it starts.
  *  0 — it is not on a Point, or this is not Domination.
  */
+/** Worth points per step of `pointWorth`, added to a target's worth. */
+const POINT_WORTH = 10;
+
 function pointWorth(draft: GameState, attacker: CardInstance, target: CardInstance): number {
   const dom = draft.domination;
   const map = dom && dominationMap(dom.mapId);
@@ -2562,13 +2555,13 @@ function pointWorth(draft: GameState, attacker: CardInstance, target: CardInstan
 }
 
 /** Spread a MULTI-HIT basic across targets instead of dumping every hit on one.
- *  resolveHit stops the instant a target dies (combat.ts), so a 4×3 volley aimed
+ *  resolveHit stops the instant a target dies (combat.ts), so a 4x3 volley aimed
  *  at a 2-HP card lands ONE hit and simply LOSES the other three — they don't
- *  carry to the next enemy. This walks the hits, sending each to the best live
- *  target (one this hit can finish, else the lowest-HP), simulating shields/HP so
- *  the surplus flows onto fresh bodies. Returns one id per hit; basicAttack
- *  merges consecutive repeats into a single gated volley. Single-hit basics and
- *  lone targets fall back to the normal one-pick behavior, unchanged. */
+ *  carry to the next enemy. `planBasicAttack` (target-value.ts) decides which
+ *  bodies to finish, with how many hits each, and where the rest go — by what
+ *  each body is worth, not by which has the least HP. Returns one id per hit;
+ *  basicAttack merges consecutive repeats into a single gated volley.
+ *  Single-hit basics and lone targets fall back to the one-pick rule. */
 export function distributeBasicHits(
   draft: GameState,
   attacker: CardInstance,
@@ -2577,29 +2570,7 @@ export function distributeBasicHits(
   const hits = effectiveBasicHits(attacker, draft);
   if (hits <= 1 || targets.length <= 1)
     return [pickBasicTarget(draft, attacker, targets).instanceId];
-  const d = effectiveDmg(draft, attacker);
-  const pen = Boolean(getDef(attacker.defId).keywords.PEN);
-  const sim = targets.map((t) => ({ id: t.instanceId, hp: t.curHp, sh: pen ? 0 : t.curShields }));
-  const out: string[] = [];
-  for (let h = 0; h < hits; h++) {
-    const live = sim.filter((s) => s.hp > 0);
-    // Nothing left to kill in reach → keep the surplus on the lowest-HP body (a
-    // single target so it stays one volley; there's no better use for them).
-    if (live.length === 0) {
-      out.push(sim.reduce((a, b) => (b.hp < a.hp ? b : a), sim[0]).id);
-      continue;
-    }
-    // Prefer a target THIS hit can finish (the lowest such); else the lowest-HP
-    // live target so we chip the thing closest to dying.
-    const finishers = live.filter((s) => s.hp <= Math.max(0, d - s.sh));
-    const src = finishers.length ? finishers : live;
-    const pick = src.reduce((a, b) => (b.hp < a.hp ? b : a), src[0]);
-    out.push(pick.id);
-    const toHp = Math.max(0, d - pick.sh);
-    if (pick.sh > 0) pick.sh -= 1;
-    pick.hp -= toHp;
-  }
-  return out;
+  return planBasicAttack(draft, attacker, targets, { bonus: (t) => POINT_WORTH * pointWorth(draft, attacker, t) }).hits;
 }
 
 /** Ally-facing on-summon passives (Smith Reforged: shields to the row ahead;
