@@ -13213,9 +13213,11 @@ export const CARDS: CardDef[] = [
     // aura it has been feeding since.
     tribe: ["Ghost", "ScareKrow"],
     attackType: "Ranged",
-    cost: 6,
-    // 5 + 20 + 2*2 + 11 = 40 = 5*6+10.
-    dmg: 5,
+    // 6 -> 7 with +3 DMG (owner, 2026-12-18: "Increase the price of the
+    // scarecrow to 7. Give it a 3-point stat boost to the damage.").
+    cost: 7,
+    // 8 + 20 + 2*2 + 11 = 43, two under 5*7+10 = 45.
+    dmg: 8,
     hits: 1,
     hp: 20,
     sp: 11,
