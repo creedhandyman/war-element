@@ -87,14 +87,15 @@ function SlotView(props: {
   // THE GROUND (owner, 2026-10-02). Where this tile sits ON SCREEN — the board
   // flips its rows for a P2 viewer — so the light falls from the top-left of
   // the screen whichever seat is looking. `lit` is 1 in that corner and 0 in
-  // the far one; `sx`/`sy` slide the stone texture so no two tiles match.
+  // the far one; `fx`/`fy` slide the battlefield picture to this tile's slice,
+  // by SCREEN row too, so neither seat sees it upside down.
   const n = boardSize;
   const screenRow = props.viewer === "P2" ? n - 1 - props.row : props.row;
   const lit = n > 1 ? 1 - (screenRow + props.col) / (2 * (n - 1)) : 1;
   const ground = {
     ["--lit" as string]: lit.toFixed(3),
-    ["--sx" as string]: `${(props.row * 37 + props.col * 59) % 100}%`,
-    ["--sy" as string]: `${(props.row * 71 + props.col * 23) % 100}%`,
+    ["--fx" as string]: `${n > 1 ? ((props.col * 100) / (n - 1)).toFixed(2) : 50}%`,
+    ["--fy" as string]: `${n > 1 ? ((screenRow * 100) / (n - 1)).toFixed(2) : 50}%`,
   };
   // The HILL is drawn raised, so King of the Hill shows on the board itself.
   // Duel boards only: Domination's hill is a filled Point, and its Points

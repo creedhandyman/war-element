@@ -802,3 +802,27 @@ announcement or effect still playing has cleared. "Did something happen" is a
 diff of the two states, so a new arrival effect needs nothing added here. Until
 it opens, `.flow-hold` covers the screen, clear but untappable: the reducer does
 not refuse other intents while a pick is owed, so the overlay is the only guard.
+
+## The battlefields: one scene under the grid (owner, 2026-12-22)
+
+"Next upgrade the battlefields." Every tile used to repeat a patch of a ground
+texture and the space round the board was near-black. Now:
+
+- **`--field`** is one 3:4 picture per element (`public/field/<el>.webp`, about
+  70-110KB each), and every tile shows its own slice of it: `--field-slice` on
+  `.slot`, sized by `--cells`, slid by `--fx`/`--fy` from `Slot.tsx`. Those use
+  the SCREEN row, so a P2 viewer does not see it upside down. Any board size
+  works; nothing is keyed to 4x4. No element is the stone circle.
+- **`--scene`** is the region's painting behind the whole match, on
+  `.board-area::before`: `position: fixed; z-index: -1`. Do not make it a child
+  or a `::before` of `.wrap`: that is a grid/flex item, and it pushed the phone
+  column down 26px and broke the desktop columns.
+- Both are set by `data-ground`, on `.board-area` (it used to be on `.board`).
+- Fields are made by `tools/make-fields.py`: a crop of `public/maps/<el>.webp`
+  with highlights compressed, detail softened, and `public/ground/<el>.webp`
+  worked in as texture. `public/ground` is now only that tool's INPUT. Too
+  bright or a bad crop: change `CROPS` there, not the CSS.
+- Terrain painted over a scene needs a dark layer under its tint (`dom-road`,
+  `dom-shrine`, `dom-well`): a faint tint alone vanished into aqua's blue.
+- Home rows wear their red or blue as `--wash`. All of it is static, and the
+  animated edge wisps are gone, so a match repaints less than it did.

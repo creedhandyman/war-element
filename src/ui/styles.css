@@ -480,19 +480,18 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
 
 /* ===== board ===== */
 .board-area { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; position: relative; min-height: 0; }
-/* Elemental energy wisps curling in from the edges around the board. */
+/* THE BACKDROP: the region's own painting, dim, behind the whole match screen.
+   Fixed and at -1, so it sits under every column WITHOUT being an item in
+   `.wrap`'s grid (a child of `.wrap` pushed the phone column down 26px), and it
+   leaves with the board on the menus. Darkest at the top and bottom, where the
+   text rows and the hand are. The 768px copies are enough behind this much
+   shade. Static: one raster, nothing per frame. */
 .board-area::before {
-  content: ""; position: absolute; inset: -3%; z-index: 0; pointer-events: none;
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(circle at 3% 15%, rgba(76, 175, 109, 0.22), transparent 19%),
-    radial-gradient(circle at 97% 13%, rgba(207, 214, 234, 0.16), transparent 17%),
-    radial-gradient(circle at 1% 45%, rgba(224, 96, 96, 0.20), transparent 18%),
-    radial-gradient(circle at 99% 41%, rgba(156, 95, 212, 0.20), transparent 18%),
-    radial-gradient(circle at 5% 84%, rgba(255, 160, 64, 0.18), transparent 18%),
-    radial-gradient(circle at 95% 86%, rgba(77, 148, 232, 0.20), transparent 18%);
-  filter: blur(3px); animation: wispPulse 7s ease-in-out infinite;
+    linear-gradient(180deg, rgba(5, 6, 12, 0.86) 0%, rgba(5, 6, 12, 0.62) 22%, rgba(5, 6, 12, 0.62) 66%, rgba(5, 6, 12, 0.88) 100%),
+    var(--scene, none) center / cover no-repeat;
 }
-@keyframes wispPulse { 0%, 100% { opacity: 0.7; transform: scale(1); } 50% { opacity: 1; transform: scale(1.02); } }
 .battlefield-bg { display: none; }
 /* Home-row crest: a shield emblem + label flanked by drape bars, tinted per
    side (blue = opponent, gold = you). */
@@ -706,21 +705,23 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
    Top to bottom: the BEVEL (a lit top-left edge, a shadowed bottom-right, so a
    tile reads as a block of stone rather than a flat panel); the LIGHT, one key
    light from the screen's top-left (`--lit`, set per tile in Slot.tsx: 1 in
-   that corner, 0 in the far one); the STONE (`tile-stone.webp`, a seamless
-   texture slid by `--sx`/`--sy` so no two tiles match); then the tile's own
-   tinted base underneath, unchanged. */
+   that corner, 0 in the far one); then the FIELD, this tile's slice of the one
+   picture the board stands on (`--field-slice`, below). */
 .slot {
   /* THE STONE, as one variable (owner, 2026-10-06): every terrain square on
      Domination's 7x7 — road, shrine, Well, closed citadel — and a captured
      square paints its own tint ON TOP of this instead of replacing it, so the
      whole board is one ground. They used to set `background` outright, which
      wiped the stone and left those squares flat. */
+  /* This tile's window onto the field. The picture spans the whole board
+     (--cells tiles each way), and --fx/--fy (Slot.tsx) slide it to this one,
+     so sixteen tiles read as one place with a grid cut into it. */
+  --field-slice: #14161f var(--field) var(--fx, 0%) var(--fy, 0%) / calc(var(--cells, 4) * 100%) calc(var(--cells, 4) * 100%) no-repeat;
   --stone-layers:
-    linear-gradient(135deg, rgba(255, 244, 222, 0.07) 0%, transparent 26%, transparent 66%, rgba(0, 0, 0, 0.3) 100%),
-    linear-gradient(rgba(0, 0, 0, calc(0.46 - var(--lit, 0.5) * 0.4)), rgba(0, 0, 0, calc(0.46 - var(--lit, 0.5) * 0.4))),
-    linear-gradient(rgba(255, 226, 180, calc(var(--lit, 0.5) * 0.08)), rgba(255, 226, 180, calc(var(--lit, 0.5) * 0.08))),
-    var(--ground, url("/tile-stone.webp")) var(--sx, 0%) var(--sy, 0%) / 230% auto repeat,
-    radial-gradient(95% 95% at 50% 42%, rgba(70, 74, 92, 0.32), rgba(14, 16, 24, 0.6));
+    linear-gradient(135deg, rgba(255, 244, 222, 0.12) 0%, transparent 26%, transparent 66%, rgba(0, 0, 0, 0.3) 100%),
+    linear-gradient(var(--wash, transparent), var(--wash, transparent)),
+    linear-gradient(rgba(0, 0, 0, calc(0.24 - var(--lit, 0.5) * 0.24)), rgba(0, 0, 0, calc(0.24 - var(--lit, 0.5) * 0.24))),
+    var(--field-slice);
   background: var(--stone-layers);
   /* CRISP EDGES: a one-pixel lit lip top-left and a dark one bottom-right —
      the hard edge of a cut block, which a blurred rim alone never reads as. */
@@ -734,44 +735,44 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
    own colour (red theirs, blue yours) washed through the stone so the tint the
    texture had buried reads again. */
 .slot.row-your, .slot.row-opp {
+  --wash: color-mix(in srgb, var(--tile) 13%, transparent);
   box-shadow:
     0 0 12px color-mix(in srgb, var(--tile) 30%, transparent),
     inset 1px 1px 0 rgba(255, 246, 228, 0.14), inset -1px -1px 0 rgba(0, 0, 0, 0.6),
     inset 0 7px 10px -3px rgba(0, 0, 0, 0.6),
     inset 0 0 22px color-mix(in srgb, var(--tile) 16%, transparent);
 }
-/* The seam between tiles: dark worn MORTAR — the same stone, deep in shadow,
-   so the gaps have grit rather than reading as flat black. */
+/* The seam between tiles: the same field, deep in shadow, so the grid reads as
+   cut INTO the place rather than laid over it. */
 .board { background:
-    radial-gradient(120% 90% at 30% 20%, rgba(46, 52, 74, 0.3), rgba(6, 7, 11, 0.9)),
-    linear-gradient(rgba(4, 5, 9, 0.62), rgba(4, 5, 9, 0.62)),
-    var(--ground, url("/tile-stone.webp")) 0 0 / 300px auto repeat,
+    linear-gradient(rgba(4, 5, 9, 0.74), rgba(4, 5, 9, 0.74)),
+    var(--field) center / 100% 100% no-repeat,
     linear-gradient(180deg, #0d0e14, #07080c); }
-/* A GROUND PER ELEMENT (owner, 2026-10-03): a Story fight is fought on its
-   region's own ground, so where you are reads off the board itself — grass in
-   the forest, ember-cracked basalt in the south. Swaps only the TEXTURE: the
-   bevel, the key light, the home-row tints and the hill all stay, painted over
-   it. Opaque and kept dark (tools/make-grounds.py) so the cards still own the
-   tile. No `data-ground` (Arena, Tower, training…) keeps the stone. */
-.board[data-ground="leaf"] { --ground: url("/ground/leaf.webp"); }
-.board[data-ground="pyro"] { --ground: url("/ground/pyro.webp"); }
-.board[data-ground="aqua"] { --ground: url("/ground/aqua.webp"); }
-.board[data-ground="gale"] { --ground: url("/ground/gale.webp"); }
-.board[data-ground="bolt"] { --ground: url("/ground/bolt.webp"); }
-.board[data-ground="bore"] { --ground: url("/ground/bore.webp"); }
-.board[data-ground="dusk"] { --ground: url("/ground/dusk.webp"); }
-.board[data-ground="dawn"] { --ground: url("/ground/dawn.webp"); }
+/* A BATTLEFIELD PER ELEMENT (owner, 2026-10-03; one continuous scene since
+   2026-12-22): a fight is fought IN its region, so where you are reads off the
+   board itself. `--field` is the 3:4 scene under the grid, `--scene` the
+   painting behind the screen. The bevel, the key light, the home-row tints and
+   the hill all stay, painted over it. Kept dark (tools/make-fields.py) so the
+   cards still own the tile. No `data-ground` (no element to count) is the
+   stone circle, inside a larger one. */
+.board-area { --field: url("/field/stone.webp"); --scene: url("/field/stone.webp"); }
+.board-area[data-ground="leaf"] { --field: url("/field/leaf.webp"); --scene: url("/maps/thumb/leaf.webp"); }
+.board-area[data-ground="pyro"] { --field: url("/field/pyro.webp"); --scene: url("/maps/thumb/pyro.webp"); }
+.board-area[data-ground="aqua"] { --field: url("/field/aqua.webp"); --scene: url("/maps/thumb/aqua.webp"); }
+.board-area[data-ground="gale"] { --field: url("/field/gale.webp"); --scene: url("/maps/thumb/gale.webp"); }
+.board-area[data-ground="bolt"] { --field: url("/field/bolt.webp"); --scene: url("/maps/thumb/bolt.webp"); }
+.board-area[data-ground="bore"] { --field: url("/field/bore.webp"); --scene: url("/maps/thumb/bore.webp"); }
+.board-area[data-ground="dusk"] { --field: url("/field/dusk.webp"); --scene: url("/maps/thumb/dusk.webp"); }
+.board-area[data-ground="dawn"] { --field: url("/field/dawn.webp"); --scene: url("/maps/thumb/dawn.webp"); }
 /* THE HILL — the rows King of the Hill counts, drawn as a raised platform: a
    lighter stone, a bright lip along the top edge and a ledge shadow cast below,
    so "stand here for +1 DMG" is something the board shows, not only the rules. */
 .slot.hill {
   background:
-    linear-gradient(180deg, rgba(255, 246, 228, 0.22) 0, rgba(255, 246, 228, 0.07) 6%, transparent 18%),
-    linear-gradient(135deg, rgba(255, 244, 222, 0.07) 0%, transparent 26%, transparent 66%, rgba(0, 0, 0, 0.26) 100%),
-    linear-gradient(rgba(0, 0, 0, calc(0.36 - var(--lit, 0.5) * 0.34)), rgba(0, 0, 0, calc(0.36 - var(--lit, 0.5) * 0.34))),
-    linear-gradient(rgba(255, 226, 180, calc(0.04 + var(--lit, 0.5) * 0.08)), rgba(255, 226, 180, calc(0.04 + var(--lit, 0.5) * 0.08))),
-    var(--ground, url("/tile-stone.webp")) var(--sx, 0%) var(--sy, 0%) / 230% auto repeat,
-    radial-gradient(95% 95% at 50% 42%, rgba(96, 100, 122, 0.4), rgba(24, 26, 36, 0.6));
+    linear-gradient(180deg, rgba(255, 246, 228, 0.24) 0, rgba(255, 246, 228, 0.08) 6%, transparent 18%),
+    linear-gradient(135deg, rgba(255, 244, 222, 0.12) 0%, transparent 26%, transparent 66%, rgba(0, 0, 0, 0.26) 100%),
+    linear-gradient(rgba(255, 236, 205, 0.025), rgba(255, 236, 205, 0.025)),
+    var(--field-slice);
   box-shadow:
     0 7px 8px -2px rgba(0, 0, 0, 0.85),
     0 0 12px color-mix(in srgb, var(--tile) 22%, transparent),
@@ -4651,7 +4652,6 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
      which is the whole point: at 390px width is the binding constraint, and
      44px of it was being spent on a rail that reads better lying down. */
   .board-area { order: 1; flex: 0 0 auto; min-height: 0; padding: 2px 0 0 0; justify-content: flex-start; gap: 3px; }
-  .board-area::before { display: none; } /* drop the corner wisps on tiny screens */
   /* Slim the home-crest ribbons so the board keeps its size while the action
      panel stays fully on-screen (the crest is just an orientation label). */
   .crest { gap: 5px; }
@@ -5391,7 +5391,6 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
      face-down opponent fan is dropped; the opp hand-count + resource pips stay as
      one thin inline line. */
   .board-area { gap: 3px; }
-  .board-area::before { display: none; }
   .opp-fog { gap: 8px; }
   .opp-fan { display: none; }
   .opp-meta { font-size: 10px; line-height: 1.1; }
@@ -9494,8 +9493,11 @@ button.deck-shot { padding: 0; cursor: pointer; }
 /* The lanes. Faint on purpose: a road is a rule, not a decoration, and it has
    to stay quiet enough that a token on top of it still reads first. */
 .slot.dom-road {
+  /* Shaded first (road, shrine, Well alike): the battlefield under them is a
+     painting now, and a faint tint alone vanished into aqua's blue. */
   background: linear-gradient(180deg,
-    rgba(80, 160, 255, 0.09), rgba(80, 160, 255, 0.04)), var(--stone-layers);
+    rgba(80, 160, 255, 0.12), rgba(80, 160, 255, 0.05)),
+    linear-gradient(rgba(6, 8, 18, 0.46), rgba(6, 8, 18, 0.46)), var(--stone-layers);
   border-color: rgba(90, 170, 255, 0.22);
 }
 
@@ -9503,7 +9505,8 @@ button.deck-shot { padding: 0; cursor: pointer; }
    team colour. */
 .slot.dom-shrine {
   background: radial-gradient(circle at 50% 50%,
-    rgba(168, 85, 247, 0.26), rgba(168, 85, 247, 0.06) 70%), var(--stone-layers);
+    rgba(168, 85, 247, 0.5), rgba(168, 85, 247, 0.16) 75%),
+    linear-gradient(rgba(6, 8, 18, 0.5), rgba(6, 8, 18, 0.5)), var(--stone-layers);
   border-color: rgba(190, 120, 255, 0.55);
 }
 .slot.dom-shrine::before {
@@ -9787,7 +9790,8 @@ button.deck-shot { padding: 0; cursor: pointer; }
    something rather than another piece of terrain. */
 .slot.dom-well {
   background: radial-gradient(circle at 50% 50%,
-    rgba(64, 210, 125, 0.30), rgba(64, 210, 125, 0.06) 72%), var(--stone-layers);
+    rgba(64, 210, 125, 0.46), rgba(64, 210, 125, 0.12) 75%),
+    linear-gradient(rgba(6, 8, 18, 0.46), rgba(6, 8, 18, 0.46)), var(--stone-layers);
   border-color: rgba(90, 230, 150, 0.65);
   /* The pulse's dim end, still; the cue layer brings it up to the old 0.42. */
   box-shadow: inset 0 0 12px rgba(64, 210, 125, 0.20);
