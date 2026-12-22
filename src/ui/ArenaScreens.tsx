@@ -6,10 +6,20 @@ import type { ReactNode } from "react";
 import {
   ChevronLeft, ChevronRight, Flame, Grid3x3, Layers, Lock, SlidersHorizontal, Trophy, Users, Zap,
 } from "lucide-react";
+import { getDef } from "../data/cards";
+import { cardThumbSrc } from "./shared";
 import { BOARD_LABEL, hubBadge, hubEntries, type Board, type HubBadge, type HubEntryId, type HubStatus } from "./arena-nav";
 
 const ICON: Record<HubEntryId, typeof Zap> = {
   quick: Zap, streak: Flame, gauntlet: Trophy, draft: Layers, domination: Grid3x3, friend: Users,
+};
+
+/** The face each mode wears, bleeding in from the row's right edge. Six rows of
+ *  one outline icon each read as a settings list; a card per mode is what says
+ *  "pick a fight" (owner, 2026-12-21: "more sharp and eye catching"). */
+const FACE: Record<HubEntryId, string> = {
+  quick: "gale_stormfang", streak: "pyro_nitro", gauntlet: "dawn_imperator",
+  draft: "bore_prism", domination: "dusk_shadowhorsemen", friend: "aqua_polarking",
 };
 
 function BadgeChip({ b }: { b: HubBadge }) {
@@ -55,6 +65,7 @@ export function ArenaHub(props: {
                 disabled={!!lock}
                 onClick={() => props.onPick(e.id)}
               >
+                <span className="ah-art" style={{ backgroundImage: `url(${cardThumbSrc(getDef(FACE[e.id]))})` }} aria-hidden="true" />
                 <span className="ah-ico" aria-hidden="true"><Icon size={20} strokeWidth={2} /></span>
                 <span className="ah-text">
                   <b className="ah-title">{e.title}</b>

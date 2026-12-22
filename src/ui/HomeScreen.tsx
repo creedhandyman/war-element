@@ -25,6 +25,7 @@
  *  the honest state of a fresh save and one of the cases the design asks for.
  */
 import { useEffect, useMemo, useState } from "react";
+import { ChevronRight, Image as ImageIcon, Layers, Library, Swords, Trophy } from "lucide-react";
 import {
   BLIGHT_MAX, PACK_COST, PLACED_CARDS, REGIONS, blightLevel, canCraft, craftCostOf,
   deckCapFor, freePacks, isCleared, isHard, isOpen, type StoryRegion, type StorySave,
@@ -237,11 +238,15 @@ export function HomeScreen(props: {
           >
             {worn ? "" : (hero?.name ?? "?").slice(0, 1).toUpperCase()}
           </button>
+          {/* Name OVER level: side by side they left the name 28px on a phone,
+              and "Keeper" read "Kee...". */}
+          <span className="home-id">
           <span className="home-name">{hero?.name ?? "Keeper"}</span>
           {/* LEVEL = cards collected + bosses beaten. Beside the name because it
               describes the player rather than the run. */}
           <span className="home-lvl" title={`${new Set(save.collection ?? []).size} cards collected + ${heads.length} boss${heads.length === 1 ? "" : "es"} beaten`}>
             LV <b>{level}</b>
+          </span>
           </span>
           {/* Wrapped so the walkthrough can spotlight the two currencies as the
               one idea they are. `display: contents` on the wrapper keeps the
@@ -306,6 +311,9 @@ export function HomeScreen(props: {
                 <i style={{ width: `${here.total ? (here.done / here.total) * 100 : 0}%` }} />
               </span>
               <b>{here.done}/{here.total} NODES</b>
+              {/* THE ONE GOLD PLATE ON HOME. The whole card is the button; this
+                  is what says so, and it is the screen's focal point. */}
+              <span className="home-cont-go">{here.next ? "Play" : "Map"}<ChevronRight size={16} strokeWidth={3} aria-hidden="true" /></span>
             </span>
           </span>
         </button>
@@ -424,6 +432,7 @@ export function HomeScreen(props: {
 
         <div className="home-prep">
           <button className="home-tile deck" data-guide="home-builder" onClick={props.onBuilder}>
+            <Layers className="home-tile-ico" size={20} strokeWidth={2} aria-hidden="true" />
             <span className="home-tile-name">Squad builder</span>
             <span className="home-tile-sub">{teamName ?? "No squad saved"}</span>
             <span className={`home-tile-num ${deckEmpty ? "warn" : "ok"}`}>
@@ -431,6 +440,7 @@ export function HomeScreen(props: {
             </span>
           </button>
           <button className="home-tile col" onClick={props.onCollection}>
+            <Library className="home-tile-ico" size={20} strokeWidth={2} aria-hidden="true" />
             <span className="home-tile-name">Collection</span>
             <span className="home-tile-sub">{collected} of {PLACED_CARDS.length}</span>
             {/* NEW when there is any, MISSING otherwise. Both are about the
@@ -447,7 +457,8 @@ export function HomeScreen(props: {
               screen will show you. */}
           {open.gallery && (
             <button className="home-tile gal" onClick={props.onGallery}>
-              <span className="home-tile-name">Gallery</span>
+              <ImageIcon className="home-tile-ico" size={20} strokeWidth={2} aria-hidden="true" />
+            <span className="home-tile-name">Gallery</span>
               <span className="home-tile-sub">Every card & token</span>
               <span className="home-tile-num">{GALLERY_COUNT} PLATES</span>
             </button>
@@ -458,7 +469,8 @@ export function HomeScreen(props: {
               go. */}
           {open.achievements && (
             <button className="home-tile ach" onClick={props.onAchievements}>
-              <span className="home-tile-name">Achievements</span>
+              <Trophy className="home-tile-ico" size={20} strokeWidth={2} aria-hidden="true" />
+            <span className="home-tile-name">Achievements</span>
               <span className="home-tile-sub">{ach.earned} of {ACHIEVEMENTS.length} earned</span>
               {ach.ready > 0
                 ? <span className="home-tile-num gold">{ach.ready} TO CLAIM</span>
@@ -471,6 +483,7 @@ export function HomeScreen(props: {
               instead: `half`. */}
           <button className={`home-tile trn${(open.gallery ? 1 : 0) + (open.achievements ? 1 : 0) === 1 ? " half" : ""}`}
             data-guide="home-training" onClick={props.onTraining}>
+            <Swords className="home-tile-ico" size={20} strokeWidth={2} aria-hidden="true" />
             <span className="home-tile-name">Training Ground</span>
             <span className="home-tile-sub">Learn the mechanics, one fight each</span>
             {lessonsWon < LESSONS.length

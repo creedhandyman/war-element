@@ -744,3 +744,49 @@ travelling limit (`storyBuilderCap`). They now open the Arena builder
 (`setBuilderOpen(true)`), with no story cap. Story's own screens (its
 Collection and StoryPrep's Edit) still use the capped builder, which is right
 there.
+
+## The Forged Edge — the look of the whole UI (owner, 2026-12-21)
+
+Owner: "update the whole game ui to be more sharp and eye catching". One
+visual direction, set in tokens at the top of `styles.css`, so a new screen
+gets it by using them. What was wrong before: navy film panels with navy
+outlines, gold sitting in fog, thin serif titles, fully round pills next to
+square cards, and body text too close to the background to read.
+
+- **Panels are solid and lit from above.** `--plate` fill, `--lip` (a 1px top
+  highlight), `--edge` or an element/gold hairline. No translucent washes over
+  a dark page: they only make it muddier.
+- **Gold is struck metal, not a glow.** `--gold-plate` + `--gold-foot` (a hard
+  dark foot) + a `:active` that sinks onto it. It is the thing to PRESS, so keep
+  it to about one per screen (`.lockin`, Home's Play, the current nav tab, the
+  Arena's first icon). Every secondary action is an outline.
+- **One signature shape: the cut corner.** Top-left and bottom-right sliced at
+  45 degrees with `corner-shape: bevel`. The list of surfaces that wear it is
+  ONE block at the very end of `styles.css` ("THE CUT CORNER"): add a surface
+  there, never at its own rule. `corner-shape` bends the border, shadow, outline
+  and clip together, so it needs no `clip-path` (which cuts the border off).
+  Browsers without it (Safari, Firefox today) get a small round corner from
+  `--cut`, set by the `@supports` block. It does NOT inherit: a layer with
+  `border-radius: inherit` also needs `corner-shape: inherit`.
+  Not cut, on purpose: board squares, tokens, card faces, avatars, dots.
+- **Radii are three tokens**: `--r-chip` 4, `--r-panel` 5, `--r-sheet` 6. No
+  999px pills.
+- **Selected = a solid dark-gold fill with a lit 2px underline** (`.seg .on`,
+  `.shop-tab.on`, `.db-size .act`), so tabs do not compete with the gold button.
+- **Section heads** (`.home-lbl`, `.ach-sec-head`, `.trn-group`) share one rule:
+  gold Cinzel with a slanted blade in front.
+- **Art at full strength.** The Continue card, the Arena rows (`FACE` in
+  `ArenaScreens.tsx`: one existing card thumb per mode, no new files) and the
+  squad seats show the painting and fade it only under the text.
+- **Digits are lining.** Alegreya Sans defaults to old-style figures, which made
+  "181" and "640" bob up and down. `body` sets `lining-nums`; a rule that wants
+  `tabular-nums` must write `lining-nums tabular-nums`, or it drops the first.
+- **The phone nav is a full-width solid bar** (under 620px wide), the floating
+  plate above that. Its height still fits the 74px that screens reserve.
+- **The hand while you cannot afford it** is veiled at .34, not .5: the gold and
+  red cost rings and the green "playable" glow carry the signal, and the card
+  stays readable. The match column's fixed row heights (ribbon 35, queue 26, log
+  24, hand 90) are unchanged and the board sits where it did; the action bar is
+  8px shorter, so the hand sits 8px lower.
+- **New motion is opacity/transform only** (the glint on Play, `plateGlint`) and
+  is off under `prefers-reduced-motion`; `styles.test.ts` holds the line.

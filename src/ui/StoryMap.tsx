@@ -143,9 +143,9 @@ export function StoryMap(props: {
           <h2>{region.name}</h2>
         </div>
         <div className="story-stats">
-          <span><b>{done}</b>/{total} fights won</span>
-          <span><b>{haveHere}</b>/{regionCards.length} cards found</span>
-          <span>squad of up to <b>{deckCapFor(save.cleared)}</b></span>
+          <span><b>{done}</b>/{total} fights</span>
+          <span><b>{haveHere}</b>/{regionCards.length} cards</span>
+          <span>squad of <b>{deckCapFor(save.cleared)}</b></span>
           {blight > 0 && (
             <span
               className="story-blight"
