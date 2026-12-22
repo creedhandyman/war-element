@@ -14091,7 +14091,13 @@ export const CARDS: CardDef[] = [
     // it is brutal against this set's multi-hit style. Precedented (Ice Wall,
     // Granite Armadillo), but this is the number to cut first if the batch runs hot.
     keywords: { BLOCK: 2, TRAMPLE: true },
-    passiveNames: { onShieldBreak: "Blowout", aura: "Forge Plating" },
+    passiveNames: { onShieldBreak: "Blowout", aura: "Forge Plating", advanceOnBasic: "Grinding Tracks" },
+    // GRINDING TRACKS (owner, 2026-12-22: "make the warkiln move forward on
+    // attacks using its trample"). At SP 4 its TRAMPLE was worth one Prep step a
+    // round; now every basic rolls it a slot up its own column, and `chargeForward`
+    // shoves a lighter body aside to take the square. Anything as heavy as its
+    // 32 HP, braced or flying still stops it.
+    advanceOnBasic: 1,
     onShieldBreak: { status: { kind: "BURN", duration: 3, power: 3 } },
     // FORGE PLATING — the kiln armours its own. Tribe-scoped, so it reaches the
     // eleven Forged Tech cards and nothing else; a flat board-wide +2 on a

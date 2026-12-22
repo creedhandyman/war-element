@@ -16,6 +16,7 @@ import { effectiveMaxHp } from "../state";
 import { canMove, shoveTarget, validTargets } from "../rules";
 import { basicAttack } from "../combat";
 import { CARDS, TOKENS, getDef } from "../../data/cards";
+import { describeOwnPassives } from "../../ui/card-text";
 import { place, prepState } from "./helpers";
 import type { GameState, Pos } from "../types";
 
@@ -211,6 +212,56 @@ describe("Trample Through", () => {
     const mover = place(s, "bore_bearocks", "P1", 2, 1);
     place(s, "dusk_gool", "P1", 1, 1);
     expect(canMove(s, "P1", mover.instanceId, { row: 1, col: 1 } as Pos).ok).toBe(false);
+  });
+});
+
+describe("Warkiln rolls forward on its attacks, trampling what is in the way", () => {
+  const swing = (setup?: (s: GameState) => void, victimId = "dusk_gool") => {
+    const s = prepState();
+    const kiln = place(s, "pyro_warkiln", "P1", 2, 1);
+    // Enough CURRENT HP to survive the swing; max HP is what the weight gate reads.
+    const foe = place(s, victimId, "P2", 1, 1, { curHp: 20, maxHp: 20, curShields: 0 });
+    setup?.(s);
+    basicAttack(s, kiln.instanceId, foe.instanceId);
+    return { s, kiln: s.cards[kiln.instanceId], foe: s.cards[foe.instanceId] };
+  };
+
+  it("drives back the lighter card it just hit and takes its slot", () => {
+    const { kiln, foe } = swing();
+    expect(foe.curHp, "the attack landed first").toBeLessThan(20);
+    expect(kiln.pos).toEqual({ row: 1, col: 1 });
+    expect(foe.pos).toEqual({ row: 0, col: 1 });
+  });
+
+  it("rolls into the open slot when the target stands off its column", () => {
+    const s = prepState();
+    const kiln = place(s, "pyro_warkiln", "P1", 2, 1);
+    const foe = place(s, "dusk_gool", "P2", 2, 2, { curHp: 20, maxHp: 20 });
+    basicAttack(s, kiln.instanceId, foe.instanceId);
+    expect(s.cards[kiln.instanceId].pos).toEqual({ row: 1, col: 1 });
+    expect(s.cards[foe.instanceId].pos, "only what is in its way is moved").toEqual({ row: 2, col: 2 });
+  });
+
+  it("is stopped by a card as heavy as it is", () => {
+    const { kiln, foe } = swing((s) => {
+      for (const c of Object.values(s.cards)) if (c.owner === "P2") { c.maxHp = 32; c.curHp = 32; }
+    });
+    expect(kiln.pos).toEqual({ row: 2, col: 1 });
+    expect(foe.pos).toEqual({ row: 1, col: 1 });
+  });
+
+  it("is stopped by a braced card, like every other push", () => {
+    const { kiln, foe } = swing(undefined, "gale_stormhide_bison");
+    expect(kiln.pos).toEqual({ row: 2, col: 1 });
+    expect(foe.pos).toEqual({ row: 1, col: 1 });
+  });
+
+  it("says so on the card", () => {
+    const text = describeOwnPassives(getDef("pyro_warkiln")).join(" ");
+    expect(text).toMatch(/Grinding Tracks/);
+    expect(text).toMatch(/trampling a lighter opponent/);
+    // ...and a roller without TRAMPLE does not claim it.
+    expect(describeOwnPassives(getDef("bore_rollo")).join(" ")).not.toMatch(/trampling/);
   });
 });
 

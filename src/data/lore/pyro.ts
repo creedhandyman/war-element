@@ -195,7 +195,7 @@ export const PYRO_LORE: Record<string, string> = {
   pyro_chopper:
     "A motorcycle on fire. It burns everything in range at the start, rolls forward after each attack, and Peel Out scorches the two spaces ahead.",
   pyro_warkiln:
-    "A kiln on tracks. Breakthrough rolls forward and grinds the lane, 10 to the first enemy and 5 to each one behind. It takes 2 off every blow.",
+    "A kiln on tracks. It rolls forward after each attack, straight through anything lighter, and Breakthrough grinds the whole lane ahead.",
   pyro_mortar:
     "Forged artillery. Airburst Shell stuns a 4x4 burst and drops fliers for 10. It only fires its basic shot every other round.",
   pyro_pyrodactyl:

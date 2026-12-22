@@ -1040,7 +1040,7 @@ export function describePassives(def: CardDef): string[] {
       + `${def.roundTick.advanceFromRound ? ` — not before round ${def.roundTick.advanceFromRound}` : ""}`
       + `${def.roundTick.advanceWhenWallsDown ? `${def.roundTick.advanceFromRound ? "," : " —"} and not at all while any of your walls still stand` : ""}.`);
   if (def.advanceOnBasic)
-    named("advanceOnBasic", `after each basic attack it rolls ${def.advanceOnBasic} slot${def.advanceOnBasic === 1 ? "" : "s"} further toward the enemy home.`);
+    named("advanceOnBasic", `after each basic attack it rolls ${def.advanceOnBasic} slot${def.advanceOnBasic === 1 ? "" : "s"} further toward the enemy home${def.keywords.TRAMPLE ? ", trampling a lighter opponent in the way" : ""}.`);
   // "In a random direction" is the whole point, so it is said plainly — a
   // passive that moves your card without saying it is unpredictable reads as a
   // bug the first time it happens.
