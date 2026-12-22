@@ -2540,8 +2540,9 @@ export interface SpellDef {
   /** Harvest: DRAIN N max HP from every target, spread across the caster's
    *  surviving element allies. */
   drainMaxHpAll?: number;
-  /** Grace: +N DMG to the healed ally for the round. */
-  allyDmgRound?: number;
+  /** Shadow Step: +`dmg` on every hit the ally lands, for `rounds` rounds
+   *  (counting the one it is cast in, as a status's duration does). */
+  allyDmg?: { dmg: number; rounds: number };
   /** System Override: every Special the caster fires costs N less this round. */
   specialDiscountRound?: number;
   /** System Override: every ally's Special comes off cooldown at once. The

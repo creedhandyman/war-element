@@ -16,7 +16,7 @@ import {
   homeSlotsHeld,
   isCaptured,
   moveReachFor, enemyCards } from "./state";
-import { hasEvasion, TARGETLESS_HANDLERS } from "./combat";
+import { effectiveBasicHits, hasEvasion, TARGETLESS_HANDLERS } from "./combat";
 import {
   aoeRowsHit,
   canCastSpell,
@@ -583,7 +583,13 @@ function findSpellCast(state: GameState, player: PlayerId): Intent | null {
     const spell = getSpell(slot.defId);
     const worth = (spell.allyHeal ?? 0) + (spell.allyHealIfRooted ?? 0);
     const cleansing = (spell.cleanse ?? 0) > 0 && afflictedCount(state, player) >= 2;
-    if (!cleansing && woundedTotal(state, player) < Math.max(4, worth)) continue;
+    // A DAMAGE boost (Shadow Step) is not a bandage: it waits for an ally with
+    // something to hit, and goes to the one landing the most hits, since the
+    // bonus is paid on each.
+    const uses = (c: CardInstance) => (validTargets(state, c.instanceId).length > 0 ? effectiveBasicHits(c, state) : 0);
+    if (spell.allyDmg) {
+      if (!spellAllyTargets(state, player, spell).some((c) => uses(c) > 0)) continue;
+    } else if (!cleansing && woundedTotal(state, player) < Math.max(4, worth)) continue;
     // These AIM now rather than auto-resolving, so the AI names its ally like
     // a player does. It FIZZLES when the caster has none of that element on the
     // board, and a fizzle still spends the one-shot — so require a target.
@@ -594,6 +600,7 @@ function findSpellCast(state: GameState, player: PlayerId): Intent | null {
     const pick = kin
       .slice()
       .sort((a, b) =>
+        spell.allyDmg && uses(a) !== uses(b) ? uses(b) - uses(a) :
         cleansing
           ? countNegative(b) - countNegative(a)
           : a.curHp / a.maxHp - b.curHp / b.maxHp,

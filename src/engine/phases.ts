@@ -1213,9 +1213,7 @@ function resolveSpell(
       if (spell.allyMaxHp) gainMaxHp(ally, spell.allyMaxHp);
       if (healAmt > 0) healCard(draft, ally, healAmt, player);
       if (spell.allyShield) ally.curShields += spell.allyShield;
-      // Grace's "+1 DMG for the round" — declared on the spell since it was
-      // written and read by nothing, so Grace was a plain 5 HP heal.
-      if (spell.allyDmgRound) applyTimedBuff(ally, spell.allyDmgRound, 0, 1);
+      if (spell.allyDmg) applyTimedBuff(ally, spell.allyDmg.dmg, 0, spell.allyDmg.rounds);
       if (spell.allySp) ally.spBonus += spell.allySp;
       if (spell.allyStatus)
         applyStatus(draft, ally, spell.allyStatus.kind, spell.allyStatus.duration, spell.allyStatus.power, spell.element);

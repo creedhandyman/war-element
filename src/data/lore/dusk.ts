@@ -179,7 +179,7 @@ export const DUSK_LORE: Record<string, string> = {
     "Nothing in the ground here is idle. Step wrong and it remembers you for two rounds.",
 
   dusk_shadow_step:
-    "One round of not quite being where you were aimed.",
+    "Two rounds of not quite being where you were aimed, and of striking from where you were not.",
 
   dusk_veil_of_shadows:
     "Three rounds of dark across a row. Yours slip about unseen in it, and anything that steps in is hurt and frightened.",

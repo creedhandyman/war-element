@@ -243,8 +243,11 @@ export const SPELLS: SpellDef[] = [
     element: "DUSK",
     cost: 3,
     kind: "heal",
-    text: "Cloak a DUSK ally in EVASION for 1 round.",
-    allyStatus: { kind: "EVASION", duration: 1, power: 0 },
+    // Owner, 2026-12-22: "give shadow step a +3 DMG boost too", "2 rounds both
+    // effects". It was EVASION for 1 round and nothing else.
+    text: "Cloak a DUSK ally for 2 rounds: it gains EVASION and +3 DMG.",
+    allyStatus: { kind: "EVASION", duration: 2, power: 0 },
+    allyDmg: { dmg: 3, rounds: 2 },
   },
 
   // ───────── Cost 5 — team defense ─────────

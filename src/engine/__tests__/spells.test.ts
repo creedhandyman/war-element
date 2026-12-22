@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { directDamage, wallEvasion, wallFlatReduction } from "../combat";
 import { applyIntent, advance } from "../phases";
+import { aiPrepIntent } from "../ai";
 import { canCastSpell, canTarget } from "../rules";
 import { SPELLS, spellPickKind, getSpell } from "../spells";
 import { CARDS, getDef } from "../../data/cards";
@@ -442,14 +443,43 @@ describe("expansion spells (cost 3/5/7)", () => {
     expect(next.cards[ally.instanceId].curShields).toBe(3);
   });
 
-  it("Shadow Step (cost 3): cloaks a DUSK ally in EVASION for 1 round", () => {
+  it("Shadow Step (cost 3): EVASION and +3 DMG on a DUSK ally, both for 2 rounds", () => {
     const s = prepState();
     armSpell(s, "dusk_shadow_step", 3);
     const ally = place(s, "dusk_vamp", "P1", 3, 0);
-    const next = applyIntent(s, {
+    const other = place(s, "dusk_gool", "P1", 3, 1);
+    place(s, "bore_armadillo", "P2", 0, 3); // someone to keep the match alive
+    const base = effectiveDmg(s, s.cards[ally.instanceId]);
+    let next = applyIntent(s, {
       type: "CAST_SPELL", player: "P1", spellId: "dusk_shadow_step", targetId: ally.instanceId,
     });
-    expect(statusOf(next.cards[ally.instanceId], "EVASION")?.duration).toBe(1);
+    const read = () => ({
+      evasion: !!statusOf(next.cards[ally.instanceId], "EVASION"),
+      boost: effectiveDmg(next, next.cards[ally.instanceId]) - base,
+    });
+    expect(read(), "the round it is cast").toEqual({ evasion: true, boost: 3 });
+    expect(statusOf(next.cards[other.instanceId], "EVASION"), "one ally only").toBeUndefined();
+    next = advance(atCleanup(next));
+    expect(read(), "the round after").toEqual({ evasion: true, boost: 3 });
+    next = advance(atCleanup(next));
+    expect(read(), "and both end together").toEqual({ evasion: false, boost: 0 });
+  });
+
+  it("the AI puts Shadow Step on the ally that lands the most hits, not the most hurt", () => {
+    const s = prepState();
+    armSpell(s, "dusk_shadow_step", 3);
+    s.humans = [];
+    const hurt = place(s, "dusk_gool", "P1", 3, 0, { curHp: 1 });
+    const volley = place(s, "dusk_violet", "P1", 2, 2);
+    place(s, "bore_armadillo", "P2", 1, 2);
+    const cast = aiPrepIntent(s, "P1");
+    expect(cast).toMatchObject({ type: "CAST_SPELL", spellId: "dusk_shadow_step", targetId: volley.instanceId });
+    expect(cast).not.toMatchObject({ targetId: hurt.instanceId });
+    // ...and it is kept, wounds or not, while nobody can reach an opponent.
+    const far = Object.values(s.cards).find((c) => c.owner === "P2")!;
+    far.pos = { row: 0, col: 0 };
+    s.cards[volley.instanceId].pos = { row: 3, col: 3 };
+    expect(aiPrepIntent(s, "P1")).not.toMatchObject({ type: "CAST_SPELL" });
   });
 
   it("Fortify (cost 5): +2 shield to EVERY BORE ally, sparing other elements", () => {
