@@ -2853,6 +2853,8 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
    The card that just landed, then its three forms as rows, each with the one
    stat it moves, before -> after. Every form wears its colour AT REST, not on
    hover: phones have no hover, and the colour is how the three tell apart. */
+/* While the summon plays out (flow-hold.ts): see the board, touch nothing. */
+.flow-hold { position: fixed; inset: 0; z-index: var(--z-overlay); }
 .modal.flow-modal {
   --aqua: #4d94e8;
   width: min(440px, 94vw); padding: 20px; text-align: left;

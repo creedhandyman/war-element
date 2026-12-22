@@ -281,6 +281,7 @@ import { SpellCastFlash } from "./SpellCastFlash";
 import {
   attackDeliveryMs, boardIncomingMs, effectsBacklogMs, playAttack, playBoardIncoming, useSpellImpacts,
 } from "./vfx/use-spell-impacts";
+import { useFlowReady } from "./use-flow-hold";
 import { arrivals } from "./vfx/spell-fx";
 import { spellCast, strikeZone, type StrikeZone } from "./attack-zone";
 import { createRemoteQueue, type StageShow } from "./remote-queue";
@@ -2103,6 +2104,8 @@ export function App() {
   // board (see use-spell-impacts.ts). `view` decides whether a trap being
   // hidden may be drawn at all — only when it is this screen's own.
   useSpellImpacts(game, started, castFlash !== null, view);
+  /** The Flow Change menu waits for what the summon did to be seen. */
+  const flowReady = useFlowReady(game, castFlash !== null || announce !== null || strike !== null);
   /** The board reads foils per SEAT. Online both seats are known because the
    *  host relays them; offline only the viewer can have any, so the other side
    *  is empty rather than absent — a missing set and an empty one render the
@@ -6031,6 +6034,10 @@ export function App() {
 
       {game.pendingFlow && game.cards[game.pendingFlow] && (() => {
         const flowCard = game.cards[game.pendingFlow!];
+        // The summon's own hits, shoves and freezes play out first, on a board
+        // that can be seen but not touched: the game is already waiting on the
+        // pick, so a tap here must not start something else.
+        if (!flowReady) return <div className="flow-hold" aria-hidden="true" />;
         return (
           <FlowChangeModal
             game={game}

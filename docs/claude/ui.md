@@ -790,3 +790,15 @@ square cards, and body text too close to the background to read.
   8px shorter, so the hand sits 8px lower.
 - **New motion is opacity/transform only** (the glint on Play, `plateGlint`) and
   is off under `prefers-reduced-motion`; `styles.test.ts` holds the line.
+
+## The Flow Change menu waits for the summon — `ui/flow-hold.ts`, `ui/use-flow-hold.ts`
+
+`pendingFlow` is set in the same step that summons an AQUA card, and that step
+also carries its arrival hits, shoves, freezes and tokens. The menu's scrim is
+nearly opaque, so opening it at once hid all of them (owner, 2026-12-22). It
+now opens after `flowHoldMs`: 450ms when the card only landed, 1000ms and up
+(2000 at most) when any OTHER card on the board changed, then once any flash,
+announcement or effect still playing has cleared. "Did something happen" is a
+diff of the two states, so a new arrival effect needs nothing added here. Until
+it opens, `.flow-hold` covers the screen, clear but untappable: the reducer does
+not refuse other intents while a pick is owed, so the overlay is the only guard.
