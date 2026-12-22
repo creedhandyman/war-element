@@ -5788,7 +5788,7 @@ export const CARDS: CardDef[] = [
     tribe: "Zombie",
     summonSpawn: { token: "dusk_zombie_husk", count: 1, spawnRadius: 2 },
     // One body a round, paid in its own HP, and only ever within 2 spaces of the
-    // grave it crawled out of. The clock jams at 4 standing husks: unleashed it
+    // grave it crawled out of. The clock jams at 3 standing husks: unleashed it
     // simply ate the board (14 husks / 42 DMG a round by round 10). Every 4
     // raised, Horde fires free and the tally resets.
     passiveNames: {
@@ -5800,7 +5800,7 @@ export const CARDS: CardDef[] = [
       spawn: { token: "dusk_zombie_husk", count: 1, spawnRadius: 2 },
       selfHpCost: 3,
       spawnTriggerAt: 4,
-      spawnMaxAlive: 4,
+      spawnMaxAlive: 3,
     },
     special: {
       name: "Horde",
@@ -5810,9 +5810,15 @@ export const CARDS: CardDef[] = [
       // auto-fire calls the handler directly and pays nothing.
       // selfHpLethal: RIP may spend its LAST 6 HP here. The husks are raised
       // before it falls, so going out to leave two more bodies is a real play.
-      params: { token: "dusk_zombie_husk", count: 2, radius: 2, selfHpCost: 6, selfHpLethal: 1 },
+      //
+      // maxAlive 3, THE SAME LEASH AS THE CLOCK (owner, 2026-12-20: "rip is
+      // broken needs to be nerfed"). The clock jammed at 4 standing husks and
+      // Horde had no ceiling, so it piled on top: ~22 husks and zombies a game
+      // and 6.4 standing at once. Both stop at 3 now, and a cast with 3 already
+      // standing is refused (rules.ts). Numbers in docs/claude/balance.md.
+      params: { token: "dusk_zombie_husk", count: 2, radius: 2, selfHpCost: 6, selfHpLethal: 1, maxAlive: 3 },
       targetSide: "self",
-      text: "Tear off 6 HP to spawn 2 Zombie Husks within 2 spaces — RIP may spend its last. Fires FREE on its own whenever the Dead Clock has raised 4.",
+      text: "Tear off 6 HP to spawn 2 Zombie Husks within 2 spaces, up to 3 standing — RIP may spend its last. Fires FREE on its own whenever the Dead Clock has raised 4.",
     },
   },
   {

@@ -390,23 +390,20 @@ describe("wave 2: Zephyra, WarPhant, RIP, Scorch", () => {
     expect(husks(n)).toBe(2); // +1
     n = advance(atCleanup(n));
     expect(husks(n)).toBe(3); // +1
-    n = advance(atCleanup(n));
-    expect(husks(n)).toBe(4); // +1 — the Horde does NOT fire on the third any more
-    // ...and now the leash bites. Four bodies stand, so the clock jams: no fifth
+    // ...and now the leash bites. Three bodies stand, so the clock jams: no fourth
     // husk, and RIP stops paying HP for the privilege.
     const hpAtCap = n.cards[rip].curHp;
     n = advance(atCleanup(n));
-    expect(husks(n)).toBe(4);
+    expect(husks(n)).toBe(3);
     expect(n.cards[rip].curHp).toBe(hpAtCap); // jammed clocks are free
     n = advance(atCleanup(n));
-    expect(husks(n)).toBe(4); // and it stays there indefinitely
+    expect(husks(n)).toBe(3); // and it stays there indefinitely
   });
 
   it("clearing husks is what restarts the clock", () => {
     // The whole point of the leash: the horde is a fixed-size problem you can
-    // fight through, and RIP only raises more as you cut bodies down. A Horde
-    // burst is allowed to overshoot the cap — the clock just stays jammed until
-    // the count comes back under it.
+    // fight through, and RIP only raises more as you cut bodies down. Horde
+    // shares the cap, so nothing overshoots it.
     const s = prepState();
     const rip = place(s, "dusk_rip", "P1", 3, 1, { curHp: 33, maxHp: 33 });
     place(s, "dusk_gool", "P2", 0, 0);
@@ -415,13 +412,13 @@ describe("wave 2: Zephyra, WarPhant, RIP, Scorch", () => {
     let n: GameState = s;
     for (let i = 0; i < 8; i++) n = advance(atCleanup(n));
     const capped = husks(n).length;
-    expect(capped).toBeGreaterThanOrEqual(4); // at or over the leash (Horde overshoots)
+    expect(capped).toBe(3);
     const hpJammed = n.cards[rip.instanceId].curHp;
     n = advance(atCleanup(n));
     expect(husks(n).length).toBe(capped); // jammed: no new body...
     expect(n.cards[rip.instanceId].curHp).toBe(hpJammed); // ...and no HP spent
     // Cut the horde back under the leash — Reanimation means two kills a husk.
-    while (husks(n).length >= 4) {
+    while (husks(n).length >= 3) {
       const victim = husks(n)[0].instanceId;
       defeatCard(n, n.cards[victim], "test");
       if (n.cards[victim]) defeatCard(n, n.cards[victim], "test");
@@ -582,10 +579,30 @@ describe("RIP — Horde is free from the clock, paid for by hand", () => {
     const rip = place(s, "dusk_rip", "P1", 3, 1, { curHp: 33, maxHp: 33 });
     place(s, "dusk_gool", "P2", 0, 0);
     let n: GameState = s;
-    for (let i = 0; i < 4; i++) n = advance(atCleanup(n)); // crosses the tally-4 trigger
+    // The clock jams at 3 standing, so the fourth raise needs the board cleared
+    // first — taken off directly, so Reanimation does not muddy the count.
+    for (let i = 0; i < 3; i++) n = advance(atCleanup(n));
+    for (const h of boardCards(n, "P1").filter((c) => c.defId === "dusk_zombie_husk")) delete n.cards[h.instanceId];
+    n = advance(atCleanup(n)); // the fourth raise crosses the tally-4 trigger
     const husks = boardCards(n, "P1").filter((c) => c.defId === "dusk_zombie_husk").length;
-    expect(husks).toBeGreaterThan(4); // Horde fired on top of the clock's raises
+    expect(husks).toBe(3); // the clock's 1 + Horde's 2
     expect(n.cards[rip.instanceId].curHp).toBe(33 - 4 * 3); // ONLY the 3-per-wind
+  });
+
+  it("Horde tops the husks up to 3, and is refused with 3 already standing", () => {
+    // Owner, 2026-12-20: "rip is broken needs to be nerfed". Horde had no
+    // ceiling, so it stacked on top of the clock's.
+    const s = prepState();
+    const rip = place(s, "dusk_rip", "P1", 3, 1, { curHp: 33, maxHp: 33, autoMode: "manual" });
+    place(s, "dusk_gool", "P2", 0, 0);
+    const husks = (g: GameState) =>
+      boardCards(g, "P1").filter((c) => c.defId === "dusk_zombie_husk").length;
+    place(s, "dusk_zombie_husk", "P1", 3, 0);
+    place(s, "dusk_zombie_husk", "P1", 3, 2);
+    expect(canFireSpecial(s, rip.instanceId).ok).toBe(true);
+    expect(husks(forceHorde(s, rip.instanceId))).toBe(3); // 2 + 1, not 2 + 2
+    place(s, "dusk_zombie_husk", "P1", 3, 3);
+    expect(canFireSpecial(s, rip.instanceId)).toEqual({ ok: false, reason: "Horde is at full strength" });
   });
 
   it("RIP may spend its LAST 6 HP — and the husks land before it falls", () => {

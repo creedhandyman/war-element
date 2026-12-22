@@ -831,3 +831,28 @@ whole row behind it ("the ally directly behind it") — now that one square —
 and Nightfall promised a sure dodge where the engine rolls the EVASION coin, so
 the text now says 50%. GALE's 15.1 is its identity (Slipstream 7.1, innate 4.2,
 Untouchable vs BORE 3.5) and was not touched.
+
+### RIP: one leash of 3 for the clock and Horde (owner, 2026-12-20)
+
+Owner: "rip is broken needs to be nerfed". The Dead Clock jammed at 4 standing
+husks but Horde had no ceiling and stacked on top. Both now stop at 3
+(`spawnMaxAlive` and `params.maxAlive`), and `canFireSpecial` refuses a `spawn`
+Special at its ceiling (Police Car too; not Kloud, whose recast heals).
+
+THE FORCED-HAND LEDGER COULD NOT SEE THIS CARD: RIP reached the board in 37% of
+those games, so it read 38.6% against a 35.0% band. Measured instead by placing
+the card free on the home row in round 4, 280 matches each, RIP casting Horde
+whenever it could:
+
+| Card | Win rate | Husks + Zombies a game | Peak standing |
+|---|---|---|---|
+| no card placed | 45.7 | 5.6 | 1.6 |
+| RIP before | 76.4 | 21.9 | 6.4 |
+| RIP, Horde capped at 4 | 76.8 | 20.2 | 5.5 |
+| **RIP, both capped at 3 (shipped)** | **72.9** | **17.6** | **4.3** |
+| RIP, both capped at 2 | 65.7 | 13.8 | 3.2 |
+| Ender / Violet / Wedded Wraith / Prestige / Brute | 80.4 / 76.8 / 74.3 / 67.5 / 62.5 | 4-5 | 1.5 |
+
+So RIP was never an outlier on wins against the AI (those peers average 72.3);
+the swarm was. Taking away the free Horde alone (76.1) or charging 5 HP a wind
+(76.8) did nothing. A 28-match smoke run had read 89.3: do not quote those.

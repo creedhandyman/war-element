@@ -2685,6 +2685,18 @@ export function canFireSpecial(
   const maxStacks = Number(def.special.params?.maxStacks ?? 0);
   if (maxStacks > 0 && card.specialCasts >= maxStacks)
     return { ok: false, reason: `${def.special.name} is fully grown` };
+  // A SPAWN AT ITS CEILING RAISES NOTHING — and would still take the magic and
+  // the HP. RIP's Horde would tear off 6 HP for "its brood is already at full
+  // strength". Refused up front instead, so the button greys out and nobody
+  // pays for nothing. Not when the cast does something else at the cap:
+  // Kloud's storm re-forms and heals (`recastHeal`).
+  const sp = def.special.params ?? {};
+  if (def.special.handler === "spawn" && sp.maxAlive != null && !Number(sp.recastHeal ?? 0)) {
+    const standing = boardCards(state, card.owner)
+      .filter((c) => c.curHp > 0 && c.defId === String(sp.token ?? "")).length;
+    if (standing >= Number(sp.maxAlive))
+      return { ok: false, reason: `${def.special.name} is at full strength` };
+  }
   const hpCost = Number(def.special.params?.selfHpCost ?? 0);
   const mayDie = Number(def.special.params?.selfHpLethal ?? 0) > 0;
   if (hpCost > 0 && !mayDie && card.curHp <= hpCost)
