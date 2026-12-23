@@ -111,6 +111,32 @@ describe("warm: every screen fetched while its name still resolves", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(load).toHaveBeenCalledTimes(1);
   });
+
+  it("waits for the pictures on screen, but not for one that never lands", async () => {
+    browser();
+    vi.useFakeTimers();
+    const pictures = [{ complete: true }, { complete: false }];
+    vi.stubGlobal("document", { images: pictures });
+    const page = await freshPage();
+    const load = vi.fn(async () => {});
+    page.warmLater(load);
+    page.warmSoon(1500);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(load, "the title picture is still coming").not.toHaveBeenCalled();
+    pictures[1]!.complete = true;
+    await vi.advanceTimersByTimeAsync(250);
+    expect(load).toHaveBeenCalledTimes(1);
+
+    const stuck = await freshPage();
+    const late = vi.fn(async () => {});
+    pictures[1]!.complete = false;
+    stuck.warmLater(late);
+    stuck.warmSoon(1500, 10_000);
+    await vi.advanceTimersByTimeAsync(11_499);
+    expect(late).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(late, "a deploy must not find the screens unfetched").toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("resume: a reload that has to happen goes where the player was going", () => {

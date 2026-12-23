@@ -219,7 +219,12 @@ export function TutorialDone(props: { def: TutorialDef; firstRun: boolean; onCon
 export function FirstRun(props: { onPlay: () => void; onSkip: () => void }) {
   return (
     <div className="first-run">
-      <img className="first-run-art" src="/title.webp" alt="War Element" draggable={false} />
+      {/* The name in type holds the picture's place until it lands, so on slow
+          data the boot splash hands over to a title and not to a black hole. */}
+      <div className="first-run-art">
+        <span aria-hidden="true">War Element</span>
+        <img src="/title.webp" alt="War Element" draggable={false} fetchPriority="high" />
+      </div>
       <div className="first-run-go">
         <button className="lockin first-run-play" onClick={props.onPlay}>Play</button>
         <button className="first-run-skip" onClick={props.onSkip}>I've played before. Skip the tutorial.</button>

@@ -7268,7 +7268,9 @@ export function App() {
           keeps its place, one tap down, which is where the redesign puts it:
           building and browsing are things you do BETWEEN fights and neither
           earns a permanent tab against four. */}
-      {!started && !storyOpen && tab === "home" && !homeCollection && !homeAchievements && !homeTraining && (
+      {/* Not behind a new player's title screen: that covers all of it, and Home
+          fetched a 589 KB region map nobody could see, ahead of the title. */}
+      {!started && !showFirstRun && !storyOpen && tab === "home" && !homeCollection && !homeAchievements && !homeTraining && (
         <HomeScreen
           save={story}
           regionId={nav.regionId}

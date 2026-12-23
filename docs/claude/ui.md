@@ -306,6 +306,38 @@ drives. Splitting either means restructuring App, not moving an import.
 Verify bundle changes against `vite preview` (the production build), never the
 dev server, which serves modules unbundled and tells you nothing about chunks.
 
+## Speed — the bench, the budgets, the first load (2026-12-23)
+
+`tools/bench.mjs` plays the same fixed mid-match boards in two production builds,
+on a 412x915 screen with the CPU slowed 4x, and prints fps, p95 frame, worst
+frame, main-thread and GPU share. The header says how to run it. Use it before
+and after anything that draws on the board; run nothing else meanwhile.
+
+Budgets, at that 4x slowdown: idle boards 59+ fps, a fight in play 53+ fps,
+p95 under 17 ms. One run, before the Forged Edge look (da648fee) -> after it and
+the battlefields (24ca1692 + this change):
+
+| scene | fps | worst frame, ms |
+| --- | --- | --- |
+| 4x4 in play | 53.1 -> 55.5 | 234 -> 184 |
+| 5x5 in play | 57.1 -> 58.7 | 67 -> 33 |
+| Domination in play | 58.7 -> 58.9 | 33 -> 34 |
+
+Home and the idle boards sit at 59.5-59.9 in both. The one long frame left is in
+4x4 play and is not fixed; a trace put the hitches in React layout effects and
+`getBoundingClientRect` (`squareRect`), not in the painting.
+
+**First load, new player** (1.6 Mbps, 150 ms latency, 4x CPU): title picture
+9.4 -> about 6.9 s, download 1,644 -> 985 KB, Play still ready at about 3.8 s.
+- `warmSoon` waits for the pictures on screen (capped at 10 s) before fetching
+  the other screens. Its fixed 1.5 s delay had put twenty chunks ahead of the title.
+- Home is not mounted behind the first-run title. It was fetching a 589 KB region
+  map nobody could see.
+- The name in type holds the picture's place (`.first-run-art`), so the splash
+  hands over to a title and Play never moves.
+- **Tried and dropped:** `<link rel="preload">` for the title. It landed at 5.3 s,
+  but took bandwidth from the bundle and Play was ready at 5.0 s instead of 3.7.
+
 ## Card Gallery — the screen that shows what the other grids hide
 
 `src/ui/CardGallery.tsx`. Every def in the game in one grid: **366 plates** —

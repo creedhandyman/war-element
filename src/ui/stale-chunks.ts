@@ -102,12 +102,23 @@ export async function warmChunks(): Promise<number> {
   return loaded;
 }
 
-/** Start the background fetch once, a moment after the first frame, so the
- *  menu's own art has the connection first. */
-export function warmSoon(delayMs = 1500): void {
+/** Is every picture on screen in? (An `<img>` that failed counts as in.) */
+const picturesIn = () => typeof document === "undefined" || [...document.images].every((i) => i.complete);
+
+/** Start the background fetch once, a moment after the first frame AND once the
+ *  screen's own pictures have arrived, so the menu's art has the connection
+ *  first. The delay alone did not do that: on slow data the title picture was
+ *  still coming at 1.5 s, and waited behind twenty screens nobody had opened.
+ *  `maxWaitMs` caps it, because a picture that never lands must not leave the
+ *  screens unfetched when the next deploy renames them. */
+export function warmSoon(delayMs = 1500, maxWaitMs = 10_000, ready: () => boolean = picturesIn): void {
   if (warming) return;
   warming = true;
-  setTimeout(() => void warmChunks(), delayMs);
+  const start = (waited: number) => {
+    if (ready() || waited >= maxWaitMs) void warmChunks();
+    else setTimeout(() => start(waited + 250), 250);
+  };
+  setTimeout(() => start(0), delayMs);
 }
 
 // ── RESUME: when a reload still has to happen, land where the player was going
