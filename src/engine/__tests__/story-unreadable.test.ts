@@ -4,10 +4,13 @@
 // one. These pin the whole path: a copy is kept, it is kept byte for byte, it
 // is never replaced by a later one, and the cloud copy is not lost either.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { addShards, loadStory, newSave, saveStory } from "../../data/story";
 import { CLOUD_BASE_KEY, MAX_KEPT, dismissSaveNotice, keptSaves, saveNotice } from "../../data/save-rescue";
 import { autosaveStep, fingerprint, localBundle, noteSynced } from "../../net/account";
+import { SaveNotice } from "../../ui/SaveNotice";
 
 const KEY = "we_story_v1";
 const g = globalThis as { localStorage?: unknown };
@@ -125,5 +128,33 @@ describe("a story save that cannot be read", () => {
     store.set(KEY, torn());
     saveStory(addShards(loadStory(), 5));
     expect(autosaveStep(localBundle(), cloud, store.get(CLOUD_BASE_KEY) ?? null)).toBe("conflict");
+  });
+});
+
+describe("what the player sees", () => {
+  const drawn = (onAccount?: () => void) => renderToStaticMarkup(createElement(SaveNotice, { onAccount }));
+
+  it("nothing at all on a good save, or on a first launch", () => {
+    expect(drawn()).toBe("");
+    store.set(KEY, real());
+    loadStory();
+    expect(drawn()).toBe("");
+  });
+
+  it("the old save is safe, how to take it out, and where another copy may be", () => {
+    store.set(KEY, torn());
+    loadStory();
+    expect(drawn()).toContain("a copy is kept on this device");
+    expect(drawn()).toContain("Download old save");
+    expect(drawn(), "no accounts in this build").not.toContain("Cloud save");
+    expect(drawn(() => {})).toContain("Cloud save");
+  });
+
+  it("does not claim a copy was kept when there was no room for one", () => {
+    full = true;
+    store.set(KEY, torn());
+    loadStory();
+    expect(drawn()).not.toContain("a copy is kept");
+    expect(drawn()).toContain("Download it now");
   });
 });
