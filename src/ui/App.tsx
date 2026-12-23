@@ -2418,7 +2418,8 @@ export function App() {
   function dealRematch() {
     const s = setupRef.current;
     if (!s) return;
-    const g = limitStall(createInitialState(newSeed(), s.p1, s.p2, s.humans, s.p1s, s.p2s, s.board));
+    const g = createInitialState(newSeed(), s.p1, s.p2, s.humans, s.p1s, s.p2s, s.board);
+    limitStall(g);
     // SAME OPPONENT, NEW DEAL: the AI skill carries over, and everything else
     // about the deal is fresh — the suits included.
     g.aiSkill = s.skill;
