@@ -48,6 +48,7 @@
  *  owner's. The policies are what make `user_id` mean anything.
  */
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
+import { CLOUD_BASE_KEY } from "../data/save-rescue";
 
 const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const ANON = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -458,7 +459,7 @@ export function summarize(b: SaveBundle | null): SaveSummary {
 // that phone, not about the campaign.
 
 const AUTOSAVE_KEY = "we_cloud_autosave";
-const BASE_KEY = "we_cloud_base";
+const BASE_KEY = CLOUD_BASE_KEY;
 const LAST_KEY = "we_cloud_autosave_at";
 
 /** A stable fingerprint of a bundle's PAYLOAD (FNV-1a over the save keys in a

@@ -22,6 +22,7 @@ import type { GauntletState } from "./gauntlet";
 import type { DraftGroup, DraftRun } from "./draft";
 import { playerLevel } from "./player";
 import { rewindLevelSeen } from "./levels";
+import { keepUnreadable, mayWriteStory, saveWasReadable } from "./save-rescue";
 import type { LadderState } from "./matchmaker";
 
 // ── shape ───────────────────────────────────────────────────────────────────
@@ -3836,12 +3837,15 @@ const countOf = (n: unknown): number | undefined =>
   typeof n === "number" && Number.isFinite(n) && n >= 0 ? Math.floor(n) : undefined;
 
 export function loadStory(): StorySave {
+  let raw: string | null;
+  // No storage at all (blocked, or a test): there is no save to protect.
+  try { raw = localStorage.getItem(STORAGE_KEY); } catch { return newSave(); }
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
     // A brand-new player is not "a current player": they start with every past
     // gift already marked given, so compensation for something they never
     // experienced is not also a welcome bonus.
     if (!raw) {
+      saveWasReadable();
       const fresh: StorySave = { ...newSave(), gifts: GIFTS.map((g) => g.id) };
       // Same reasoning as the gifts above, one line down: the starter card is a
       // gift, not a level anybody earned, so the mark starts where they start.
@@ -3851,9 +3855,17 @@ export function loadStory(): StorySave {
       return { ...fresh, levelSeen: playerLevel(fresh) };
     }
     const p = JSON.parse(raw) as Partial<StorySave>;
+    // `null`, a list or a bare string all parse, and none of them is a save.
+    if (!p || typeof p !== "object" || Array.isArray(p)) throw new Error("not a save");
     const known = (ids: unknown): string[] =>
       Array.isArray(ids) ? ids.filter((i): i is string => typeof i === "string" && !!CARD_INDEX[i]) : [];
     const collection = known(p.collection);
+    // THE WHOLE COLLECTION WOULD BE LOST: it is not a list, or it holds cards
+    // and this build knows none of them. The rest is still worth reading, but
+    // the starter deck is about to stand in for the cards, so keep the original.
+    // Before anything below can save (see save-rescue.ts).
+    if (!collection.length && (!Array.isArray(p.collection) || p.collection.length)) keepUnreadable(raw);
+    else saveWasReadable();
     const save: StorySave = {
       cleared: Array.isArray(p.cleared) ? p.cleared.filter((c) => typeof c === "string" && !!nodeById(c)) : [],
       hardRun: typeof p.hardRun === "number" && Number.isFinite(p.hardRun) && p.hardRun > 0
@@ -4117,6 +4129,9 @@ export function loadStory(): StorySave {
     if (gifted.granted.length || marked !== gifted.save) saveStory(marked);
     return marked;
   } catch {
+    // Unreadable is not the same as new. Whatever saves next will write over
+    // this key, so the original is put aside first (save-rescue.ts).
+    if (raw) keepUnreadable(raw);
     return newSave();
   }
 }
@@ -4144,6 +4159,8 @@ export function spendTame(save: StorySave, cardId: string): StorySave {
 }
 
 export function saveStory(save: StorySave): void {
+  // An unreadable save is on disk and there was no room for a copy of it.
+  if (!mayWriteStory()) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
   } catch {
@@ -4152,6 +4169,7 @@ export function saveStory(save: StorySave): void {
 }
 
 export function clearStory(): void {
+  saveWasReadable();
   try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
 }
 

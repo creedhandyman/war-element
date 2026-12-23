@@ -86,6 +86,7 @@ import { friendlyLine } from "./log-words";
 import { startBoardDrag, type BoardDrag } from "./board-drag";
 import { dragDropIntent } from "./drag-intent";
 import { ScreenBoundary } from "./Recover";
+import { SaveNotice } from "./SaveNotice";
 import { rememberPlace, resilient, resumePlace, setMatchLive, warmLater } from "./stale-chunks";
 import { seatedDeck } from "../data/deck-lookup";
 /** SCREENS THAT SHIP IN THEIR OWN CHUNK.
@@ -6147,6 +6148,9 @@ export function App() {
       {castFlash && <SpellCastFlash spellId={castFlash.spellId} ms={castFlash.ms} />}
       {delivering && <div className="input-shield" aria-hidden="true" />}
       {announce && <SummonAnnounce defId={announce.defId} mine={announce.mine} at={announce.at} />}
+
+      {/* THE SAVE COULD NOT BE READ, and the copy that was kept of it. */}
+      <SaveNotice onAccount={onlineConfigured ? () => setAccountOpen(true) : undefined} />
 
       {/* REJOIN. A match this device was in when the app closed, offered on
           whatever screen the player lands on — an app reopens where it starts,
