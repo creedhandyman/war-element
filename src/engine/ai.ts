@@ -15,6 +15,7 @@ import {
   effectiveMaxHp,
   homeSlotsHeld,
   isCaptured,
+  printedBody,
   moveReachFor, enemyCards } from "./state";
 import { effectiveBasicHits, hasEvasion, TARGETLESS_HANDLERS } from "./combat";
 import {
@@ -177,6 +178,46 @@ function deploySlots(state: GameState, player: PlayerId): Pos[] {
     (isAnchor(a) ? -1 : 0) - (isAnchor(b) ? -1 : 0) || near(a) - near(b));
 }
 
+/** WHICH COLUMN a card comes in at, best first.
+ *
+ *  This used to be the lowest open one, every time, so a player could read the
+ *  next summon off the board and aim at it before it landed. Now each square is
+ *  judged for this card: something it can hit from there, not walking into a
+ *  volley that kills it, and facing the fight rather than an empty lane.
+ *
+ *  Squares that come out level (all of them on the empty board of round one, and
+ *  always for a `learning` seat, which does not read threat) are taken in an
+ *  order that differs from match to match. It is worked out from the RNG cursor
+ *  without MOVING it: the same position still gives the same answer, and no
+ *  later coin lands differently for the AI having thought about it.
+ *
+ *  MEASURED: where a card lands is worth little. Against the lowest-column AI,
+ *  768 matches each: this 51.3%, scattered at random 49.1%, safest square 49.7%
+ *  (±3.5). It is here so the AI cannot be read, not to make it stronger. No
+ *  element moved past luck over 11,200 matches (docs/claude/ai.md). */
+function summonSquares(state: GameState, player: PlayerId, card: HandCard, slots: Pos[]): Pos[] {
+  if (domMap(state) || slots.length < 2) return slots; // Domination ranks its own doors
+  let mix = state.rngState >>> 0;
+  for (const ch of card.handId) mix = (Math.imul(mix, 31) + ch.charCodeAt(0)) >>> 0;
+  const turn = mix % slots.length;
+  const reads = skillOf(state, player).readsThreat;
+  const foes = reads ? enemyCards(state, player).filter((e) => e.curHp > 0) : [];
+  const def = getDef(card.defId);
+  const worth = (pos: Pos): number => {
+    if (foes.length === 0) return 0;
+    const body = printedBody("trial", player, card.defId, pos);
+    const there = { ...state, cards: { ...state.cards, trial: body } };
+    const targets = foes.filter((e) => canTarget(there, body, e, false, true)).length;
+    const threat = threatAt(state, body, pos);
+    const facing = Math.max(...foes.map((e) => state.boardSize - Math.abs(e.pos!.col - pos.col)));
+    return targets * 4 - (threat >= def.hp + def.shields * 2 ? 6 : 0) - threat / 4 + facing / 2;
+  };
+  return slots
+    .map((pos, i) => ({ pos, worth: worth(pos), order: (i + turn) % slots.length }))
+    .sort((a, b) => b.worth - a.worth || a.order - b.order)
+    .map((s) => s.pos);
+}
+
 /** One intent per call: summon > move > pass. */
 export function aiPrepIntent(state: GameState, player: PlayerId = "P2"): Intent {
   // THE SEAT'S SUIT DECIDES ITS TASTE. Every branch below is the same ladder
@@ -256,9 +297,8 @@ export function aiPrepIntent(state: GameState, player: PlayerId = "P2"): Intent 
     }
   }
   for (const h of hand) {
-    // WHERE a card comes in. On a standard board these are the home-row columns
-    // this loop always walked and they are interchangeable back-line ground, so
-    // first-legal is a fine answer.
+    // WHERE a card comes in. On a standard board these are the home-row columns,
+    // ranked for this card by `summonSquares`.
     //
     // In Domination they are the four shrines — the only deploy squares in the
     // mode, shared by the whole table — and they are NOT interchangeable: each
@@ -270,7 +310,7 @@ export function aiPrepIntent(state: GameState, player: PlayerId = "P2"): Intent 
     // functions return the same four squares in the same order, so it re-tested
     // a list that had just been tested. The "own shrine, then a neutral one"
     // design it was written for no longer exists — every shrine is neutral.)
-    for (const slot of deploySlots(state, player)) {
+    for (const slot of summonSquares(state, player, h, deploySlots(state, player))) {
       if (canSummon(state, player, h.handId, slot.col, state.domination ? slot.row : undefined).ok) {
         return {
           type: "SUMMON", player, handId: h.handId, col: slot.col,
@@ -316,6 +356,8 @@ export function aiPrepIntent(state: GameState, player: PlayerId = "P2"): Intent 
   // way and reaches for the closing move when the ordinary advance finds
   // nothing, rather than waiting for a total standoff to justify it.
   if (!state.domination && !state.prep?.movedThisTurn) {
+    // (A reluctant seat therefore never makes room on a full home row either. Known,
+    // and left: fixing it alone costs GALE 5 points. See docs/claude/ai.md.)
     const move = style.advance === "reluctant" ? null : findAdvance(state, player, false);
     if (move) return move;
     // The eager press is a PLAN — a pathed closing route, or a sidestep that
@@ -1336,9 +1378,8 @@ function findAdvance(
     //
     //   35.5% (651 turns) the home body cannot leave AT ALL — STUN/SLEEP/
     //     FRIGHTEN, reach 0 from ROOT/FREEZE, `holdsPosition`, `bossHeldHome`.
-    //     No reserve rule can help: there is no move to release. The repair is
-    //     on the other side, in `summonLandingRow`, whose own-card veto assumes
-    //     an own body can always step forward and free the slot. It should ask.
+    //     No reserve rule can help: there is no move to release. Landing PAST it
+    //     (`summonLandingRow`) is Void Tower only; the owner ruled it out in duels.
     //
     //   64.4% (1,181 turns) a forward move exists and the survivability test
     //     below rejects every one of them. Passing is then a considered choice,

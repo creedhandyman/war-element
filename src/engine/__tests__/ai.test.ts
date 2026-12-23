@@ -534,6 +534,38 @@ describe("the home reserve yields to a jammed home row", () => {
   });
 });
 
+describe("the AI's next summon cannot be read off the board", () => {
+  const column = (rngState: number, skill: AiSkill, foeCol?: number) => {
+    const s = prepState(42, "P2");
+    s.aiSkill = skill;
+    s.rngState = rngState;
+    s.players.P2.gold = 99;
+    s.players.P2.spellbook = [];
+    giveHand(s, "P2", "leaf_oak");
+    if (foeCol != null) place(s, "leaf_weeds", "P1", 1, foeCol);
+    const before = JSON.stringify(s);
+    const intent = aiPrepIntent(s, "P2");
+    expect(JSON.stringify(s), "asking must not move the match on").toBe(before);
+    expect(intent.type).toBe("SUMMON");
+    return (intent as { col: number }).col;
+  };
+
+  it("on an empty board it opens in every column, match to match, at every skill", () => {
+    for (const skill of ["learning", "steady", "sharp"] as const) {
+      const seen = new Set(Array.from({ length: 40 }, (_, i) => column(i * 7919 + 3, skill)));
+      expect([...seen].sort(), skill).toEqual([0, 1, 2, 3]);
+    }
+  });
+
+  it("the same position always gives the same answer, so a replay still holds", () => {
+    expect(column(1234, "sharp")).toBe(column(1234, "sharp"));
+  });
+
+  it("lands opposite the fight, whatever the draw", () => {
+    for (let i = 0; i < 20; i++) expect(column(i * 7919 + 3, "sharp", 3), `cursor ${i}`).toBe(3);
+  });
+});
+
 describe("the AI farms its home row", () => {
   // Gold is the round's base plus one per home slot held, and the base is ONE a
   // round for the first five rounds. The AI used to keep a single slot and walk

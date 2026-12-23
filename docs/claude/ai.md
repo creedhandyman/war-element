@@ -220,3 +220,40 @@ formations are AI-piloted too, so a slightly harder tower is possible.
 a 1-HP Armadillo) for the AI, the auto-attack pick and the spread, each paired
 with the board where the old answer is still right. NOTE: `targeting.test.ts` is
 the unrelated rules.ts legality suite — don't put these in it.
+
+## A full home row, and which column to summon into (2026-12-23)
+
+Two complaints from the October review: the AI still passes with gold in hand and
+nowhere to summon, and it always summons into the lowest open column, so a player
+can aim at the next card before it lands. Rule for both: change it only if no
+element's win rate moves beyond luck.
+
+**The column: CHANGED** (`summonSquares`). Each open square is judged for this
+card (something to hit from there, not dying on arrival, facing the fight), and
+level squares are taken in an order that differs match to match without moving the
+RNG cursor. It is not a buff: 51.3% head to head against the old AI (±3.5).
+Element table, 11,200 matches old and new on the same seeds:
+
+```
+aqua -0.2 · bolt -1.2 · bore +1.7 · dawn -0.5 · dusk 0.0 · gale +0.1 · leaf +0.5 · pyro -0.3     (each ±1.9)
+```
+
+**Making room: MEASURED AND NOT CHANGED.** The jam release (`homeJammed`) lives
+inside `findAdvance`, and Defense and Control seats (`advance: "reluctant"`) never
+call it, so they never make room. Counted over 672 duels, 4,255 of the 5,623 turns
+where a seat passed with a card to buy, a full row and a home card that could have
+left were theirs. Letting them step one home card forward is a few lines, plays
+better (53.6% head to head) and cuts those turns to 3,199. It also moves the table:
+
+```
+bore +4.5 · dawn +1.4 · aqua +0.5 · leaf +0.4 · bolt +0.3 · pyro -0.6 · dusk -1.4 · gale -5.1     (5,600 matches, each ±2.5)
+```
+
+GALE is already near the bottom, so it stays out until somebody is ready to
+re-tune GALE and BORE with it. Do the two together, not this alone.
+
+**Bodies that cannot leave** (stunned, 0 SP, boxed in) are the rest, about 1,400
+turns. The old follow-up, letting `summonLandingRow` land past them, is NOT open in
+a duel: the owner ruled that out ("reads as cheating"). It is Void Tower only.
+
+The Tower and Story were not re-measured for the column change.

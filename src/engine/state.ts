@@ -1206,15 +1206,13 @@ export function scaleInstance(inst: CardInstance, scale: number): CardInstance {
   return inst;
 }
 
-export function summonCard(
-  draft: GameState,
-  player: PlayerId,
-  defId: string,
-  pos: Pos,
-): CardInstance {
+/** A body exactly as printed: no foil, no summon trigger, not on the board. What
+ *  `summonCard` starts from, and what the AI holds up to a square to ask how a
+ *  card would stand there. */
+export function printedBody(instanceId: string, player: PlayerId, defId: string, pos: Pos): CardInstance {
   const def = getDef(defId);
-  const inst: CardInstance = {
-    instanceId: `c${draft.nextId++}`,
+  return {
+    instanceId,
     defId,
     owner: player,
     curHp: def.hp,
@@ -1250,6 +1248,16 @@ export function summonCard(
     autoMode: "manual",
     pos,
   };
+}
+
+export function summonCard(
+  draft: GameState,
+  player: PlayerId,
+  defId: string,
+  pos: Pos,
+): CardInstance {
+  const def = getDef(defId);
+  const inst = printedBody(`c${draft.nextId++}`, player, defId, pos);
   // Gate Keeper (Veil): raise the massive golden shield the moment it enters.
   // THE FOIL'S EXTRA POINT, applied as the body arrives.
   //
