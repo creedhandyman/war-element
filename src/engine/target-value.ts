@@ -29,8 +29,8 @@
  *  Pure engine code: no React, no randomness, reads only the state. */
 import { getDef } from "../data/cards";
 import { effectiveBasicHits, hasEvasion } from "./combat";
-import { validTargets } from "./rules";
-import { effectiveDmg } from "./state";
+import { isActionBlocked, validTargets } from "./rules";
+import { effectiveDmg, effectiveMaxHp } from "./state";
 import type { CardInstance, GameState } from "./types";
 import { homeRow } from "./types";
 
@@ -50,6 +50,18 @@ export function targetWorth(state: GameState, attacker: CardInstance, t: CardIns
   if (!state.domination && t.pos && t.pos.row === homeRow(attacker.owner, state.boardSize))
     w += INVADER_WORTH;
   return w;
+}
+
+/** What a healer's basic (`basicHealsAllies`) is worth aimed at its hurt FRIEND
+ *  `t`: the HP it puts back, as a share of what the friend has left, at the same
+ *  discount as damage short of a kill. Never a kill and never an invader. Priced
+ *  as an enemy, a friend on our own Home row was worth +12 and "finishing" it
+ *  was worth the whole card. */
+function healWorth(state: GameState, attacker: CardInstance, t: CardInstance): number {
+  const def = getDef(t.defId);
+  const worth = effectiveDmg(state, t) * effectiveBasicHits(t, state) + COST_WORTH * def.cost;
+  const healed = Math.min(effectiveDmg(state, attacker), Math.max(0, effectiveMaxHp(state, t) - t.curHp));
+  return CHIP * worth * Math.min(1, healed / Math.max(1, t.curHp));
 }
 
 function isEvasive(t: CardInstance, boardSize: number): boolean {
@@ -79,7 +91,8 @@ function hitsToKill(dmg: number, pen: boolean, t: CardInstance, max: number, boa
 }
 
 /** Targets a teammate acting LATER this round can reach and finish with its own
- *  basic. Empty outside the battle phase. */
+ *  basic. Empty outside the battle phase. One asleep or stunned is about to be
+ *  skipped, so it covers nothing. */
 function coveredKills(state: GameState, attacker: CardInstance, targets: CardInstance[]): Set<string> {
   const out = new Set<string>();
   const b = state.battle;
@@ -89,6 +102,7 @@ function coveredKills(state: GameState, attacker: CardInstance, targets: CardIns
   for (const id of b.queue.slice(at + 1)) {
     const ally = state.cards[id];
     if (!ally || ally.owner !== attacker.owner || ally.curHp <= 0 || !ally.pos) continue;
+    if (isActionBlocked(ally)) continue;
     const reach = new Set(validTargets(state, id).map((t) => t.instanceId));
     const d = effectiveDmg(state, ally);
     const hits = effectiveBasicHits(ally, state);
@@ -111,14 +125,16 @@ export interface BasicPlan {
 /** Plan a basic attack of `hits` swings of `dmg` across `targets`.
  *
  *  `bonus(t)` adds worth on top of `targetWorth` — Domination's Point holders
- *  come in that way. Ties keep the earlier target in `targets`. */
+ *  come in that way. Ties keep the earlier target in `targets`. ENEMIES only: a
+ *  healer's hurt friends share its target list, and a volley spread onto one is
+ *  an attack on it. */
 export function planBasicAttack(
   state: GameState,
   attacker: CardInstance,
   targets: CardInstance[],
   opts: { dmg?: number; hits?: number; bonus?: (t: CardInstance) => number } = {},
 ): BasicPlan {
-  const live = targets.filter((t) => t.curHp > 0);
+  const live = targets.filter((t) => t.curHp > 0 && t.owner !== attacker.owner);
   if (live.length === 0) return { hits: [], value: 0 };
   const dmg = opts.dmg ?? effectiveDmg(state, attacker);
   const hits = Math.max(1, opts.hits ?? effectiveBasicHits(attacker, state));
@@ -177,7 +193,8 @@ export function planBasicAttack(
   return { hits: out, value: best.value };
 }
 
-/** The single best body for a one-target basic. */
+/** The single best body for a one-target basic: an enemy to hit, or for a healer
+ *  a hurt friend to mend (`healWorth`). */
 export function bestBasicTarget(
   state: GameState,
   attacker: CardInstance,
@@ -197,7 +214,9 @@ export function bestBasicTarget(
   for (const t of live) {
     const worth = targetWorth(state, attacker, t) + (opts.bonus?.(t) ?? 0);
     const kill = hitsToKill(d, pen, t, n, state.boardSize) !== null;
-    const v = kill
+    const v = t.owner === attacker.owner
+      ? healWorth(state, attacker, t)
+      : kill
       ? worth * (covered.has(t.instanceId) ? COVERED : 1)
       : CHIP * worth * Math.min(1, (damageFromHits(d, n, pen, t) * (isEvasive(t, state.boardSize) ? 0.5 : 1)) / Math.max(1, t.curHp));
     if (v > pickV + 1e-9) { pick = t; pickV = v; }

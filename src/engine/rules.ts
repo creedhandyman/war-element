@@ -2428,6 +2428,14 @@ export function isActionBlocked(card: CardInstance): boolean {
   return hasStatus(card, "STUN") || hasStatus(card, "SLEEP");
 }
 
+/** Is this card held where it stands, so nothing that walks ITSELF may move it: a
+ *  gait at Cleanup, or a roll on its own attack? The list the Prep move refuses
+ *  (`canMove`), plus PARALYZE, which slows a hand-moved card but stops a
+ *  self-walking one outright. */
+export function isPinned(card: CardInstance): boolean {
+  return (["ROOT", "FREEZE", "STUN", "PARALYZE", "SLEEP", "FRIGHTEN"] as const).some((k) => hasStatus(card, k));
+}
+
 /** Has this card's PARALYZE coin already cost it the basic attack on the turn it
  *  is taking right now? See `BattleState.paraRoll`. */
 export function paralyzedThisTurn(state: GameState, instanceId: string): boolean {

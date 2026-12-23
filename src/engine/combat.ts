@@ -16,7 +16,7 @@
 
 import { CARDS, getDef } from "../data/cards";
 import { chance, coin, pctChance, randInt } from "./rng";
-import { RANGED_REACH, acrossOf, aimOf, alongOf, areaBlastCells, areaBlastTieRow, canTarget, onEdge, inBlast, isAirborne, matchesVsTarget, onSummonTargets, rangedReachFor, revealStealth, shoveTarget, zoneAheadCells, columnAheadCells, howlReach, slotIsImpassable, specialTargets, validSpecialTargets, validTargets } from "./rules";
+import { RANGED_REACH, acrossOf, aimOf, alongOf, areaBlastCells, areaBlastTieRow, canTarget, onEdge, inBlast, isAirborne, isPinned, matchesVsTarget, onSummonTargets, rangedReachFor, revealStealth, shoveTarget, zoneAheadCells, columnAheadCells, howlReach, slotIsImpassable, specialTargets, validSpecialTargets, validTargets } from "./rules";
 import { VOID_DEFLECT_EVERY, VOID_STEAL_CAP, VOID_STEAL_FLOOR, VOID_STEAL_PER_ATTACK, EXOSTONE_STEAL_CAP, EXOSTONE_STEAL_PER_ROUND } from "./auras";
 import { BLINDING_STAR_MISS_PCT, BOLT_ELECTRIFY_ON_HIT, BOLT_VS_STATUS_DMG, PYRO_BURN_DURATION, DUSK_SHADE_DEATH_DIVISOR, DUSK_SHADE_MAX_STACKS, DUSK_SHADE_PCT, FOG_MISS_PCT, PYRO_BURN_STACK_CAP, WEAKEN_MAX_STACKS, hasElementAura, slipstreamPct } from "./auras";
 import { applyMatchupDamage } from "./matchups";
@@ -2728,8 +2728,9 @@ export function basicAttack(
   // Rolling Start (Rumbler): the boulder keeps rolling — every basic carries it a
   // slot further toward the enemy home. Skipped for a follow-up shot so a chained
   // attack can't double-roll it, and chargeForward already stops at a body, a
-  // captured slot or the board edge.
-  if (aDef.advanceOnBasic && !fromFollowup && attacker.curHp > 0 && attacker.pos)
+  // captured slot or the board edge. PINNED IS PINNED: a rooted roller still
+  // attacks, from where it stands (`isPinned`, the same rule as the gaits).
+  if (aDef.advanceOnBasic && !fromFollowup && attacker.curHp > 0 && attacker.pos && !isPinned(attacker))
     chargeForward(draft, attacker, aDef.advanceOnBasic);
   return agg;
 }

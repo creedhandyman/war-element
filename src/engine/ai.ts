@@ -40,6 +40,7 @@ import {
   domMap,
   matchesVsTarget,
   inBlast,
+  isActionBlocked,
   isAirborne,
   howlReach,
 } from "./rules";
@@ -586,7 +587,10 @@ function findSpellCast(state: GameState, player: PlayerId): Intent | null {
     // A DAMAGE boost (Shadow Step) is not a bandage: it waits for an ally with
     // something to hit, and goes to the one landing the most hits, since the
     // bonus is paid on each.
-    const uses = (c: CardInstance) => (validTargets(state, c.instanceId).length > 0 ? effectiveBasicHits(c, state) : 0);
+    // Something to HIT: a healer's hurt friend is not, and a sleeper hits nobody.
+    const uses = (c: CardInstance) =>
+      (!isActionBlocked(c) && validTargets(state, c.instanceId).some((t) => t.owner !== player)
+        ? effectiveBasicHits(c, state) : 0);
     if (spell.allyDmg) {
       if (!spellAllyTargets(state, player, spell).some((c) => uses(c) > 0)) continue;
     } else if (!cleansing && woundedTotal(state, player) < Math.max(4, worth)) continue;
@@ -1555,7 +1559,9 @@ function chooseBattleActionUnaimed(state: GameState, instanceId: string): Battle
   // Specials/Talents (empower, spawn, load-darts) defer to it.
   const est = (t: CardInstance) =>
     estimateVolley(effectiveDmg(state, card), def.hits, Boolean(def.keywords.PEN), t);
-  const basicCanKill = targets.some((t) => willKill(t, est(t), state.boardSize));
+  // Enemies only: a healer's hurt friends are in `targets` too, and one on low HP
+  // is not a kill to take.
+  const basicCanKill = targets.some((t) => t.owner !== card.owner && willKill(t, est(t), state.boardSize));
   let reachOnlyTarget: string | undefined;
 
   if (specCheck.ok && def.special) {
@@ -1928,7 +1934,7 @@ function chooseBattleActionUnaimed(state: GameState, instanceId: string): Battle
   // 8-10; with this off, 7 / 7 / 9 / 7.
   const myHome = homeRow(card.owner, state.boardSize);
   const invaders = skill.guardsHome && !state.domination
-    ? targets.filter((t) => t.pos!.row === myHome) : [];
+    ? targets.filter((t) => t.owner !== card.owner && t.pos!.row === myHome) : [];
   const pool = invaders.length > 0 ? invaders : targets;
 
   // An opponent that reads neither lethality nor threat (`learning`) swings at

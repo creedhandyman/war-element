@@ -47,6 +47,7 @@ import {
   canTarget,
   defaultCommandPicks,
   isActionBlocked,
+  isPinned,
   openHomeSlots,
   RANGED_REACH,
   specialTargets,
@@ -2566,8 +2567,12 @@ export function distributeBasicHits(
   targets: CardInstance[],
 ): string[] {
   const hits = effectiveBasicHits(attacker, draft);
-  if (hits <= 1 || targets.length <= 1)
-    return [pickBasicTarget(draft, attacker, targets).instanceId];
+  // A healer's target list holds its hurt friends too. If mending one is the best
+  // use of the turn, that is the whole action; otherwise the volley is spread
+  // over the enemies alone.
+  const best = pickBasicTarget(draft, attacker, targets);
+  if (hits <= 1 || targets.length <= 1 || best.owner === attacker.owner)
+    return [best.instanceId];
   return planBasicAttack(draft, attacker, targets, { bonus: (t) => POINT_WORTH * pointWorth(draft, attacker, t) }).hits;
 }
 
@@ -2952,8 +2957,7 @@ function doRoundTicks(draft: GameState): void {
     // and they ran straight through ROOT, FREEZE, STUN and the rest - so a rooted
     // tree marched on. Same list the Prep move refuses (canMove), plus PARALYZE,
     // which slows a hand-moved card but stops a self-walking one outright.
-    const pinned = hasStatus(card, "ROOT") || hasStatus(card, "FREEZE") || hasStatus(card, "STUN")
-      || hasStatus(card, "PARALYZE") || hasStatus(card, "SLEEP") || hasStatus(card, "FRIGHTEN");
+    const pinned = isPinned(card);
     // firstRoundOnly: fires on the card's first Cleanup after landing, then
     // never again. Can't lean on summonedThisRound — step 4 clears it just
     // before this runs — so the spent state lives on the instance.
