@@ -4262,8 +4262,7 @@ function doCleanupPhase(draft: GameState): void {
   //    special cooldowns tick down; per-round DMG buffs + hit tracking reset).
   // System Override lasts THIS round only — cleared with the other round-scoped
   // state so it cannot leak into the next.
-  draft.players.P1.specialDiscountRound = 0;
-  draft.players.P2.specialDiscountRound = 0;
+  for (const p of seatsOf(draft)) draft.players[p].specialDiscountRound = 0;
   for (const card of boardCards(draft)) {
     card.summonedThisRound = false;
     // Idle stealth remembers this round before the flags clear: a card that

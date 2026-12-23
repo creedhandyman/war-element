@@ -17,7 +17,7 @@ import { cardAt, moveReach, spawnTokens, summonCard } from "../state";
 import { pushBack, SPECIAL_HANDLERS } from "../combat";
 import { pickBasicTarget } from "../phases";
 import { aiPrepIntent, pointGoals } from "../ai";
-import { atBattle } from "./helpers";
+import { atBattle, atCleanup } from "./helpers";
 import { deckLimits } from "../../data/custom-decks";
 import { getDef } from "../../data/cards";
 import type { GameState, PlayerId, Pos } from "../types";
@@ -1302,5 +1302,26 @@ describe("spawns respect the terrain", () => {
     expect(out.length, "nothing spawned at all").toBeGreaterThan(0);
     expect(out.some((t) => t.pos?.row === row), "the phantom Home-row ban is still on")
       .toBe(true);
+  });
+});
+
+describe("System Override in a four-seat match", () => {
+  it("cheapens Specials for one round, whichever seat cast it", () => {
+    // Cleanup cleared the discount for P1 and P2 by name. A P3 or P4 that cast
+    // it kept cheaper Specials for the rest of the match, and a second cast
+    // stacked on the first.
+    const s = createInitialState(7, [], [], ["P1"], [], [], M.boardSize, undefined, undefined, undefined,
+      [{ id: "P3" as PlayerId, deck: [] }, { id: "P4" as PlayerId, deck: [] }]);
+    s.domination = newDomination(M);
+    const seats = ["P1", "P2", "P3", "P4"] as PlayerId[];
+    expect(s.seats).toEqual(seats);
+    // One body each, on its own ground, so nobody is out and the round goes on.
+    put(s, "bolt_kore", "P1", 6, 0); put(s, "bolt_kore", "P2", 0, 0);
+    put(s, "bolt_kore", "P3", 0, 6); put(s, "bolt_kore", "P4", 6, 6);
+    for (const p of seats) s.players[p].specialDiscountRound = 3;
+    s.round = 5;
+    const next = advance(atCleanup(s));
+    expect(next.round).toBe(6);
+    expect(seats.map((p) => next.players[p].specialDiscountRound)).toEqual([0, 0, 0, 0]);
   });
 });
