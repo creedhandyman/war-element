@@ -10,6 +10,7 @@ import { advance, type GameState } from "..";
 import { MAX_ROUNDS } from "../types";
 import { boardSignature } from "../phases";
 import { STORY_DEADLOCK_ROUNDS, STORY_ROUND_CAP } from "../../data/story";
+import { ARENA_DEADLOCK_ROUNDS, ARENA_ROUND_CAP, limitStall } from "../../data/stall";
 import { atCleanup, place, prepState } from "./helpers";
 
 const read = (...p: string[]) => readFileSync(join(__dirname, "..", "..", ...p), "utf8").replace(/\r\n/g, "\n");
@@ -133,5 +134,35 @@ describe("the story turns them on", () => {
     expect(app).toContain("fresh.deadlockRounds = STORY_DEADLOCK_ROUNDS;");
     expect(app).toContain("fresh.roundCap = STORY_ROUND_CAP;");
     expect(app).not.toMatch(/trial\.(deadlockRounds|roundCap)/);
+  });
+});
+
+describe("the Arena turns them on", () => {
+  it("ends a dead Arena board long before round 50", () => {
+    let s = limitStall(frozen());
+    for (let i = 0; i < 20 && s.phase !== "gameover"; i++) s = nextRoundEnd(s);
+    expect(s.win?.by).toBe("deadlock");
+    expect(s.round).toBeLessThan(MAX_ROUNDS / 2);
+  });
+
+  it("ends a slow grind at its own cap, which is later than the story's", () => {
+    expect(ARENA_ROUND_CAP).toBeGreaterThan(STORY_ROUND_CAP);
+    expect(ARENA_ROUND_CAP).toBeLessThan(MAX_ROUNDS);
+    expect(ARENA_DEADLOCK_ROUNDS).toBeGreaterThan(1);
+    expect(advance(limitStall(frozen(ARENA_ROUND_CAP - 1))).phase).not.toBe("gameover");
+    expect(advance(limitStall(frozen(ARENA_ROUND_CAP))).win?.by).toBe("timeout");
+  });
+
+  // The three places an Arena match is dealt, each read on its own so one
+  // cannot stand in for another: the lobby, a rematch, and an online host.
+  it("on every deal: the lobby, a rematch and an online room", () => {
+    const app = read("ui", "App.tsx");
+    for (const fn of ["function startArenaMatch(", "function dealRematch(", "function hostStartMatch("]) {
+      const at = app.indexOf(fn);
+      expect(at, fn).toBeGreaterThan(-1);
+      const end = app.indexOf("\n  }\n", at);
+      expect(end, `${fn} has no end`).toBeGreaterThan(at);
+      expect(app.slice(at, end), fn).toContain("limitStall(");
+    }
   });
 });

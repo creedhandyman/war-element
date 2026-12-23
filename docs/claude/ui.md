@@ -136,8 +136,10 @@ CDP) and these came out of it. The funnel that prompted it (play_funnel, Oct
   changes but catches only ~1 in 4 long fights (most are SLOW grinds, not
   frozen boards — LEAF regen and spawners keep the signature moving); with the
   cap, 2 fights changed hands (enemy win -> player win, a late landmark), mean
-  20.4 -> 17.3 rounds, longest 50 -> 30. Arena/Quick Match vs AI were NOT
-  measured and NOT changed. The harness: a scratch AUDIT_RUN test (starter +
+  20.4 -> 17.3 rounds, longest 50 -> 30. The Arena got the same two
+  rules on 2026-12-23 (`limitStall`, data/stall.ts: 4 unchanged rounds, cap 40;
+  every Arena deal, online included), because 7% of simulated Arena matches ran
+  the full 50 rounds. The numbers behind 40 are in that file. The harness: a scratch AUDIT_RUN test (starter +
   5-card pack + 2 recruits per cleared node, P1 default AI, P2 `learning`).
 - **Two see-through panels**: `.gd-tip` (the first-run guide card) had a 16%-
   alpha gradient and nothing under it, so the page behind collided with the

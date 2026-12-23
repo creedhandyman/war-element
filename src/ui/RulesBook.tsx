@@ -4,11 +4,13 @@
  *  capture lockout): objective, deck, resources, the round loop, combat,
  *  shields, speed/movement, elements, statuses, keywords and wins. */
 import {
-  ELEMENT_AURA, ELEMENT_MATCHUP, GALE_SP_CAP, MAX_ROUNDS, OPENING_COST_CAP, OVERRUN_HOLD_ROUNDS,
+  ELEMENT_AURA, ELEMENT_MATCHUP, GALE_SP_CAP, OPENING_COST_CAP, OVERRUN_HOLD_ROUNDS,
   SP_SLOW_MAX, VOID_TOWER_ROUNDS,
 } from "../engine";
 import { OPENING_CHEAP_COST, OPENING_CHEAP_MIN, SP_MID_MAX } from "../engine/state";
 import { DOMINATION_7X7, POI_GOLD } from "../data/domination";
+import { ARENA_DEADLOCK_ROUNDS, ARENA_ROUND_CAP } from "../data/stall";
+import { STORY_ROUND_CAP } from "../data/story";
 import { EL_COLOR, ELEMENTS } from "./shared";
 import { tapVerb } from "./pointer";
 
@@ -72,7 +74,9 @@ export function RulesBook(props: { onClose: () => void }) {
               </li>
               <li>
                 <b>The clock</b> — a match still running after round{" "}
-                <b>{MAX_ROUNDS}</b>'s Cleanup is decided there: most Home slots captured,
+                <b>{ARENA_ROUND_CAP}</b>'s Cleanup ({STORY_ROUND_CAP} in Story) is decided
+                there, and one where nothing on the board has changed for{" "}
+                {ARENA_DEADLOCK_ROUNDS} rounds is decided early: most Home slots captured,
                 then most cards still standing, then most total HP. On the 7×7 it is
                 Points held, then cards, then HP — and a seat already eliminated is out
                 of the running. Level on all three and it is a <b>draw</b>.

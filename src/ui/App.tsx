@@ -242,6 +242,7 @@ import { FOIL_STATS, foilStatsFromLedger, type FoilStat } from "../data/foils";
 import { deckCodeFromUrl } from "../data/deck-code";
 import { absorbLegacy, loadSquads, loanerOffered, seatRefusal, squadUsableIn, type Squad } from "../data/squads";
 import { STORY_DEADLOCK_ROUNDS, STORY_ROUND_CAP, markSeen, newHero, rawStoredLoadouts } from "../data/story";
+import { limitStall } from "../data/stall";
 import { EVENT_DECKS, completeEvent, eventForDeck, type GameEvent } from "../data/events";
 import { buildVoidEncounter, voidBossById, voidBossElements } from "../data/void-tower";
 import { seatTamedAlly, seatVoidBoss } from "./void-seat";
@@ -2416,7 +2417,7 @@ export function App() {
   function dealRematch() {
     const s = setupRef.current;
     if (!s) return;
-    const g = createInitialState(newSeed(), s.p1, s.p2, s.humans, s.p1s, s.p2s, s.board);
+    const g = limitStall(createInitialState(newSeed(), s.p1, s.p2, s.humans, s.p1s, s.p2s, s.board));
     // SAME OPPONENT, NEW DEAL: the AI skill carries over, and everything else
     // about the deal is fresh — the suits included.
     g.aiSkill = s.skill;
@@ -2762,6 +2763,7 @@ export function App() {
     // opponent everything else faces — and a player who needs the handicap needs
     // it most against the fight built to be hard.
     fresh.aiSkill = matchSkill;
+    limitStall(fresh);
     // DOMINATION: the 7x7 is the map, so picking that battlefield IS picking
     // the mode. Stamped here rather than plumbed through createInitialState
     // because it is a scoring rule, not a board dimension — everything else
@@ -3224,6 +3226,7 @@ export function App() {
       undefined, undefined, undefined,
       lobby.slice(1).map((e) => ({ id: e.seat, deck: e.cards, spells: e.spells })),
     );
+    limitStall(g);
     if (hostBoardSize === DOMINATION_7X7.boardSize) g.domination = newDomination(DOMINATION_7X7);
     // The host is the only side that knows EVERY name, so it names the seats
     // and relays them; the others read them off the state message.
