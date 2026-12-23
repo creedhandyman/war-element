@@ -30,19 +30,16 @@ seated as P1 half the time. It measures about a point wider.
 
 Three traps that have all burned real time:
 
-1. **`deckById()` silently falls back to `DECKS[0]`** for any id it doesn't
-   recognize — including the solo-element core ids (`"leaf"`, `"pyro"`, …),
-   which live in `CORES`, not `DECKS`. A harness passing core ids therefore
-   runs leaf_pyro-vs-leaf_pyro every match and reports a meaningless flat 50%
-   across the board. **Pass `CORES[i].cards` (the string array) directly.**
-   The fallback itself is still in the code — a latent bug worth fixing if any
-   other caller ever passes an unrecognized id. On the balance harness it at
-   least announces itself as a flat 50%; on any OTHER measurement it does not.
-   A playability sweep written this way reported a perfectly plausible "34.4% of
-   early prep turns have nothing to play" that was really one matchup repeated
-   1,120 times. Same fix, and the reason to apply it everywhere and not just
-   here: a wrong number that looks wrong costs an hour, a wrong number that
-   looks right gets written down.
+1. **A deck id used to be able to lie; since 2026-12-23 it throws.**
+   `deckById()` dealt `DECKS[0]` for any id it did not recognize, core ids
+   (`"leaf"`, `"pyro"`, …) included, so a harness passing them ran
+   leaf_pyro-vs-leaf_pyro every match. On the balance harness that shows as a
+   flat 50%; on any OTHER measurement it does not: one playability sweep
+   reported a perfectly plausible "34.4% of early prep turns have nothing to
+   play" that was really one matchup repeated 1,120 times. Core ids now resolve
+   to their `CORES` entry, so `"leaf"` and `CORES[i].cards` deal the same deck,
+   and an unknown id stops the run. **Distrust any number measured through deck
+   ids before that date.**
 2. **`state.win` is `{ winner, by }`, not a player string.** `end.win === "P1"`
    is always false and every element reports 0%.
 3. **The spell argument is not optional.** `undefined` derives a book from the

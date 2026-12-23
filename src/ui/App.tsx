@@ -87,6 +87,7 @@ import { startBoardDrag, type BoardDrag } from "./board-drag";
 import { dragDropIntent } from "./drag-intent";
 import { ScreenBoundary } from "./Recover";
 import { rememberPlace, resilient, resumePlace, setMatchLive, warmLater } from "./stale-chunks";
+import { seatedDeck } from "../data/deck-lookup";
 /** SCREENS THAT SHIP IN THEIR OWN CHUNK.
  *
  *  Everything below is a whole screen you reach by tapping something — the
@@ -1462,16 +1463,15 @@ export function App() {
   // them. Without them here the event seat resolved through the `?? modePremades[0]`
   // fallback and you fought Inferno Blitz under the event's name.
   const deckPool: CustomDeck[] = [...modePremades, ...customDecks, ...EVENT_DECKS, ...(draftDeck ? [draftDeck] : [])];
-  // Resolve a side's card list / label; fall back to the first premade if a
-  // selection ever goes missing (e.g. a custom deck deleted mid-session).
-  const resolveDeckCards = (deckId: string): string[] =>
-    (deckPool.find((d) => d.id === deckId) ?? modePremades[0]).cards;
+  // Resolve a side's card list / label; fall back to the first premade, logged,
+  // if a selection ever goes missing (e.g. a custom deck deleted mid-session).
+  const deckInSeat = (deckId: string): CustomDeck => seatedDeck(deckId, deckPool, modePremades[0]);
+  const resolveDeckCards = (deckId: string): string[] => deckInSeat(deckId).cards;
   // A deck's hand-picked spellbook. `undefined` is passed through UNCHANGED so
   // the engine can tell "this deck never picked spells" (derive from elements)
   // from "it picked none" (play with none). Flattening both to [] here is what
   // gave a spell-less deck the whole elemental set in battle.
-  const resolveDeckSpells = (deckId: string): string[] | undefined =>
-    (deckPool.find((d) => d.id === deckId) ?? modePremades[0]).spells;
+  const resolveDeckSpells = (deckId: string): string[] | undefined => deckInSeat(deckId).spells;
 
   // MOVED DOWN from the top of the component, because the Arena's battle
   // playlist is built from the decks in the seats and those are declared here.
@@ -1500,8 +1500,7 @@ export function App() {
    *  "your deck" is not always P1's — the versus card must not show the host's
    *  deck as yours. */
   const mySeatDeckId = onlineMode && onlineRole === "guest" ? p2DeckId : p1DeckId;
-  const deckLabel = (deckId: string): string =>
-    (deckPool.find((d) => d.id === deckId) ?? modePremades[0]).name;
+  const deckLabel = (deckId: string): string => deckInSeat(deckId).name;
   // Refreshed every render so the room callbacks never deal a stale deck — see
   // `deckNowRef`. Cheap: three lookups against an array already in memory.
   deckNowRef.current = {

@@ -118,6 +118,23 @@ function seat(code: string, role: "host" | "guest", resume?: ResumePoint): Clien
 const showing = (c: Client) => tagOf(c.room.snapshot()?.state);
 const freshCode = () => `R${++rooms}`;
 
+describe("a guest asking for a seat", () => {
+  it("hands the host a deck LIST, and drops a join that carries anything else", async () => {
+    const code = freshCode();
+    const joins: unknown[] = [];
+    joinRoom(code, "host", { onState: () => {}, onJoin: (_id, cards) => { joins.push(cards); } });
+    const guest = joinRoom(code, "guest", { onState: () => {} });
+    await flush();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    guest.sendJoin("g1", ["leaf_weeds"]);
+    for (const bad of ["leaf_pyro", "gone_deck", undefined, null]) guest.sendJoin("g2", bad as unknown as string[]);
+    await flush();
+    expect(joins).toEqual([["leaf_weeds"]]);
+    expect(warn).toHaveBeenCalledTimes(4);
+    warn.mockRestore();
+  });
+});
+
 describe("coming back to an online match", () => {
   it("a guest that closed comes back to the table's CURRENT state", async () => {
     const code = freshCode();

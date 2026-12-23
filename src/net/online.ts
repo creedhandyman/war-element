@@ -286,7 +286,13 @@ export function joinRoom(
     handlers.onState(payload.state as GameState, payload.meta as StateMeta | undefined);
   });
   if (role === "host") {
-    channel.on("broadcast", { event: "join" }, ({ payload }) =>
+    channel.on("broadcast", { event: "join" }, ({ payload }) => {
+      // A deck arrives as a LIST of cards. Anything else would be read as a deck
+      // id and stop the deal, with the host's room already marked as started.
+      if (!Array.isArray(payload.cards)) {
+        console.warn("Online: ignored a join that carried no deck list.");
+        return;
+      }
       handlers.onJoin?.(
         payload.clientId as string,
         payload.cards as string[],
@@ -295,8 +301,8 @@ export function joinRoom(
         payload.foils as string[] | undefined,
         payload.ready as boolean | undefined,
         payload.foilStats as Record<string, string> | undefined,
-      ),
-    );
+      );
+    });
   }
   if (role === "guest") {
     channel.on("broadcast", { event: "lobby" }, ({ payload }) =>

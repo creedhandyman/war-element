@@ -15841,8 +15841,19 @@ export const DECKS: DeckDef[] = [
   { id: "gale_bolt", name: "Gale / Bolt", cards: deckFor("GALE", "BOLT") },
 ];
 
+/** A starter deck OR an element core by id; an unknown id THROWS. It used to
+ *  deal DECKS[0] without a word, and core ids were unknown to it, so a harness
+ *  naming "aqua" and "dusk" measured Leaf/Pyro against itself and printed a
+ *  believable number. An id a player may be holding goes through `seatedDeck`
+ *  (deck-lookup.ts) instead, which falls back and says so. */
 export function deckById(id: string): DeckDef {
-  return DECKS.find((d) => d.id === id) ?? DECKS[0];
+  return byId([...DECKS, ...CORES], id, "deck");
+}
+
+function byId<T extends { id: string }>(from: readonly T[], id: string, what: string): T {
+  const found = from.find((d) => d.id === id);
+  if (!found) throw new Error(`Unknown ${what} id "${id}". Known: ${from.map((d) => d.id).join(", ")}.`);
+  return found;
 }
 
 // ── Element Cores ────────────────────────────────────────────────────────────
@@ -15871,8 +15882,9 @@ export const CORES: CoreDef[] = [
   { id: "bore", name: "The Deepest", element: "BORE", cards: deckFor("BORE") },
 ];
 
+/** One element core by id; an unknown id throws, as `deckById` does. */
 export function coreById(id: string): CoreDef {
-  return CORES.find((c) => c.id === id) ?? CORES[0];
+  return byId(CORES, id, "core");
 }
 
 /** Combine two cores into a pairing deck (deduped — same core twice = mono). */

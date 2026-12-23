@@ -186,7 +186,10 @@ way `ELEMENT_AURA` is. Players feel these rules without being told them.
   than a weak element — the section below has the evidence and the dead end
   already tried.
 - `ELEMENT_MATCHUP` has no UI surface.
-- `deckById`'s silent fallback (see Measuring balance).
+- `deckById`'s silent fallback: CLOSED 2026-12-23. It knows the starter decks
+  and the element cores, and throws on anything else. An id a PLAYER may be
+  holding goes through `seatedDeck` (`data/deck-lookup.ts`), which falls back
+  and logs it. `deck-ids.test.ts` pins both.
 - Spell curve expansion — the big queued feature. Today's `spells.ts` has the
   cost-1 spell per element + the 8 cost-4 Walls + some Fields; the spec covers
   a full 1–10 curve per element (80 spells) plus **Trap** (hidden, fires when
