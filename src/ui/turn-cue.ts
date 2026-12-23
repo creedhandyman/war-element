@@ -50,3 +50,16 @@ export function turnCue(p: {
   if (p.handSize === 0) return { tone: "go", text: "Your move · move a card, or Pass" };
   return { tone: "go", text: "Not enough Gold yet · move a card, or Pass" };
 }
+
+/** What a DIVE (Plummet) asks for once its button is pressed. In words that match
+ *  the taps: the tap on the prey IS the dive, there is no Confirm after it. The
+ *  line used to say "Pick one of 3, then Confirm", so the card was gone while the
+ *  player was still choosing. Confirm on its own still works, and with several in
+ *  reach it takes whichever the engine lists first. */
+export function diveHint(inReach: number, selfDmg: number): string {
+  const what = `<b>Plummet</b>: destroy a glowing opponent outright and take its square. ` +
+    `Costs ${selfDmg} HP, which shields do not absorb. `;
+  return what + (inReach === 1
+    ? "One in reach: tap it, or press <b>Confirm</b>, and the dive goes."
+    : `${inReach} in reach: <b>the one you tap is hit at once</b>. Confirm without a tap and the game picks for you.`);
+}

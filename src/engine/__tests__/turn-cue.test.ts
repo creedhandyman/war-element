@@ -1,8 +1,11 @@
 // THE TURN CUE (ui/turn-cue.ts): the one line on a phone between taps that says
 // whose move it is and the obvious thing to do with it.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "..";
-import { turnCue } from "../../ui/turn-cue";
+import { diveHint, turnCue } from "../../ui/turn-cue";
+import { CARDS } from "../../data/cards";
 import { prepState } from "./helpers";
 
 const clone = (s: GameState): GameState => structuredClone(s);
@@ -62,5 +65,30 @@ describe("turnCue", () => {
     const over = clone(mine);
     over.win = { winner: "P1", by: "elimination" };
     expect(ask(over)).toBeNull();
+  });
+});
+
+describe("the DIVE hint says what the taps do", () => {
+  // The board sends a dive on the FIRST tap (one pick is the cap), so a hint that
+  // promised a Confirm afterwards cost players the card they were still choosing.
+  const app = readFileSync(join(__dirname, "../../ui/App.tsx"), "utf8").replace(/\r\n/g, "\n");
+
+  it("never promises a Confirm after the tap", () => {
+    for (const n of [1, 2, 5]) {
+      expect(diveHint(n, 1), `${n} in reach`).not.toMatch(/then\s+(press\s+)?<b>Confirm/i);
+      expect(diveHint(n, 1)).toMatch(/\btap\b/);
+    }
+    expect(diveHint(3, 1)).toContain("at once");
+    expect(diveHint(3, 2)).toContain("Costs 2 HP");
+  });
+
+  it("is the line the DIVE button shows, and a dive still takes one pick", () => {
+    const act = app.slice(app.indexOf("function actPlummet()"), app.indexOf("function actTalent()"));
+    expect(act.length).toBeGreaterThan(200);
+    expect(act).toContain("setHint(diveHint(");
+    const divers = CARDS.filter((c) => c.plummet);
+    expect(divers.length).toBeGreaterThan(0);
+    // More than one target on a Special would raise the cap a dive shares.
+    for (const c of divers) expect(c.special, c.id).toBeUndefined();
   });
 });

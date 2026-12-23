@@ -313,6 +313,7 @@ import { claimDaily } from "../data/daily";
 import { VersusIntro } from "./VersusIntro";
 import { FlowChangeModal } from "./FlowChangeModal";
 import { ActionWheel, underWheel, wheelTap, type WheelVerb } from "./ActionWheel";
+import { diveHint } from "./turn-cue";
 import { browserBackStack } from "./back-stack";
 import { useBackLayer } from "./use-back-layer";
 import { RotateGate, usePortraitGate } from "./PortraitLock";
@@ -4838,13 +4839,7 @@ export function App() {
     setPending("plummet");
     setPicks([]);
     const prey = plummetTargets(game, activeCard.instanceId);
-    setHint(
-      `<b>Plummet</b> — drop on a glowing opponent and destroy it outright, taking its square. ` +
-      `Costs ${activeDef.plummet.selfDmg} HP, which shields do not absorb. ` +
-      (prey.length === 1
-        ? "One target in reach; press <b>Confirm</b>."
-        : `Pick one of ${prey.length}, then <b>Confirm</b>.`),
-    );
+    setHint(diveHint(prey.length, activeDef.plummet.selfDmg));
   }
 
   function actTalent() {
