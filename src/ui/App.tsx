@@ -2278,8 +2278,9 @@ export function App() {
     shownGameRef.current = game;
   }, [game]);
 
-  // Reliability heartbeat: BOTH sides re-broadcast their last-sent state every
-  // few seconds, so a dropped or slow Realtime message self-heals.
+  // Reliability heartbeat: BOTH sides say every few seconds which state they
+  // hold, and repeat it to anyone behind, so a dropped or slow Realtime message
+  // self-heals. The whole board goes out only when somebody needs it.
   //
   // This used to fire only for whichever side "owned" the state — the player who
   // must act, or the host during a no-input step — to stop the two fighting over

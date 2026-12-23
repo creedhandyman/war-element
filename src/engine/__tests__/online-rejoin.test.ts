@@ -11,7 +11,7 @@
 //     and those only show with more than one client on a channel.
 //  2. THE SAVE (`net/resume.ts`): what this device offers back, and what it
 //     refuses to.
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Room, ResumePoint, StateMeta } from "../../net/online";
 import {
   RESUME_KEY, RESUME_TTL_MS, clearOnlineMatch, loadOnlineMatch, saveOnlineMatch, savedMatchLabel,
@@ -302,6 +302,177 @@ describe("coming back to an online match", () => {
     host.room.resend();
     await flush();
     expect(showing(back)).toBe("guest-move");
+  });
+});
+
+// THE LIGHT BEAT. The heartbeat used to repeat the whole board (about 66 KB)
+// every 2.5 seconds from every client, whether or not anybody was missing it.
+describe("the heartbeat carries the board only to somebody who needs it", () => {
+  const T0 = new Date("2026-12-23T12:00:00Z").getTime();
+  let now = T0;
+  const at = (ms: number) => { now += ms; vi.setSystemTime(now); };
+  /** A table of `n` with a state on it, every client a human seat. */
+  const T = (tag: string, n = 2) =>
+    ({ ...S(tag), humans: ["P1", "P2", "P3", "P4"].slice(0, n) }) as unknown as GameState;
+  const boardsFrom = (c: { chan: unknown }, since: number) =>
+    net.hub.log.slice(since).filter((l) => l.from === c.chan && l.msg.event === "state" && l.msg.payload.state).length;
+  /** One heartbeat from each, 2.5 s after the last, delivered. */
+  const tick = async (...cs: { room: { resend: () => void } }[]) => {
+    at(2_500);
+    for (const c of cs) c.room.resend();
+    await flush();
+  };
+  /** The client players have today: heartbeats the whole state, knows nothing of
+   *  `from`, and takes a state only when its clock is strictly newer. */
+  function olderClient(code: string) {
+    const chan = new net.FakeChannel(`we-room-${code}`, net.hub);
+    const c = {
+      chan, clock: 0, state: undefined as GameState | undefined, heard: Date.now(),
+      send(state: GameState) {
+        c.state = state;
+        c.clock += 1;
+        c.room.resend();
+      },
+      room: { resend: () => {
+        if (c.state) void chan.send({ type: "broadcast", event: "state", payload: { state: c.state, clock: c.clock } });
+      } },
+    };
+    chan.on("broadcast", { event: "state" }, ({ payload }) => {
+      c.heard = Date.now();
+      const theirs = typeof payload.clock === "number" ? payload.clock : c.clock + 1;
+      if (theirs <= c.clock) return;
+      c.clock = theirs;
+      c.state = payload.state as GameState;
+    });
+    chan.subscribe(() => {});
+    return c;
+  }
+
+  beforeEach(() => { now = T0; vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(now); });
+  afterEach(() => { net.hub.dropFrom.clear(); vi.useRealTimers(); });
+
+  it("a minute of thinking sends no board at all", async () => {
+    const code = freshCode();
+    const host = seat(code, "host"), guest = seat(code, "guest");
+    await flush();
+    host.room.sendState(T("deal"));
+    await flush();
+    const since = net.hub.log.length;
+    for (let i = 0; i < 24; i++) await tick(host, guest);
+    expect(boardsFrom(host, since) + boardsFrom(guest, since)).toBe(0);
+    expect(host.room.quietFor(), "and each still hears the other").toBeLessThan(1_000);
+    expect(guest.room.quietFor()).toBeLessThan(1_000);
+  });
+
+  it("a move that was lost is there one heartbeat later, whichever side made it", async () => {
+    for (const mover of ["host", "guest"] as const) {
+      const code = freshCode();
+      const host = seat(code, "host"), guest = seat(code, "guest");
+      await flush();
+      host.room.sendState(T("deal"));
+      await flush();
+      const [from, to] = mover === "host" ? [host, guest] : [guest, host];
+      net.hub.dropFrom.add(from.chan);
+      from.room.sendState(T("lost"));
+      await flush();
+      net.hub.dropFrom.delete(from.chan);
+      expect(showing(to)).toBe("deal");
+      await tick(host, guest);
+      expect(showing(to), `${mover} moved`).toBe("lost");
+    }
+  });
+
+  it("a guest that never got the deal still gets it", async () => {
+    const code = freshCode();
+    const host = seat(code, "host"), guest = seat(code, "guest");
+    await flush();
+    net.hub.dropFrom.add(host.chan);
+    host.room.sendState(T("deal"));
+    for (let i = 0; i < 20; i++) await tick(host, guest);
+    net.hub.dropFrom.delete(host.chan);
+    await tick(host, guest);
+    expect(showing(guest)).toBe("deal");
+  });
+
+  it("a lost WINNING move reaches the loser, though the winner has stopped beating", async () => {
+    const code = freshCode();
+    const host = seat(code, "host"), guest = seat(code, "guest");
+    await flush();
+    host.room.sendState(T("deal"));
+    await flush();
+    net.hub.dropFrom.add(guest.chan);
+    guest.room.sendState(T("won"));
+    await flush();
+    net.hub.dropFrom.delete(guest.chan);
+    await tick(host); // the App stops a client's heartbeat at game over
+    expect(showing(host)).toBe("won");
+  });
+
+  it("finds the ONE player who is behind at a full table", async () => {
+    const code = freshCode();
+    const all = [seat(code, "host"), seat(code, "guest"), seat(code, "guest"), seat(code, "guest")];
+    await flush();
+    all[0].room.sendState(T("deal", 4));
+    await flush();
+    net.hub.leave(all[2].chan); // its connection drops, and misses a move
+    all[1].room.sendState(T("next", 4));
+    await flush();
+    all[2].chan.alive = true;
+    net.hub.channels.add(all[2].chan);
+    await tick(...all);
+    await tick(...all);
+    expect(all.map(showing)).toEqual(["next", "next", "next", "next"]);
+    const since = net.hub.log.length;
+    for (let i = 0; i < 10; i++) await tick(...all);
+    expect(all.reduce((n, c) => n + boardsFrom(c, since), 0)).toBe(0);
+  });
+
+  it("eases off when the other player has gone, and never goes silent", async () => {
+    const code = freshCode();
+    const host = seat(code, "host"), guest = seat(code, "guest");
+    await flush();
+    host.room.sendState(T("deal"));
+    await flush();
+    guest.room.close();
+    const since = net.hub.log.length;
+    for (let i = 0; i < 120; i++) await tick(host); // five minutes
+    const boards = boardsFrom(host, since);
+    expect(boards).toBeGreaterThan(20);
+    expect(boards).toBeLessThan(45);
+    expect(net.hub.log.length - since, "a beat every time, board or not").toBe(120);
+  });
+
+  it("an older client hears it, is caught up by it, and is never told the table went quiet", async () => {
+    const code = freshCode();
+    const host = seat(code, "host");
+    const old = olderClient(code);
+    await flush();
+    host.room.sendState(T("deal"));
+    await flush();
+    expect(old.state && tagOf(old.state)).toBe("deal");
+
+    const since = net.hub.log.length;
+    for (let i = 0; i < 24; i++) {
+      await tick(host, old);
+      expect(Date.now() - old.heard).toBeLessThan(1_000);
+    }
+    // Once at most: it cannot answer a state, so the first heartbeat goes out
+    // before its own has said that it is up to date.
+    expect(boardsFrom(host, since)).toBeLessThanOrEqual(1);
+
+    net.hub.dropFrom.add(host.chan);
+    host.room.sendState(T("lost"));
+    await flush();
+    net.hub.dropFrom.delete(host.chan);
+    await tick(host, old);
+    expect(tagOf(old.state)).toBe("lost");
+
+    // ...and its own lost move heals the way it always has.
+    net.hub.dropFrom.add(old.chan);
+    old.send(T("old-move"));
+    net.hub.dropFrom.delete(old.chan);
+    await tick(host, old);
+    expect(showing(host)).toBe("old-move");
   });
 });
 

@@ -134,9 +134,10 @@ export interface Room {
   /** Broadcast a freshly-produced game state to the other client. Stamps it
    *  with the next clock tick — see `resend`. */
   sendState: (state: GameState, meta?: StateMeta) => void;
-  /** Re-broadcast the NEWEST state this client holds — sent or received —
-   *  unchanged and with its original clock. The reliability heartbeat; a no-op
-   *  before the first state.
+  /** The reliability heartbeat; a no-op before the first state. Sends the NEWEST
+   *  state this client holds — sent or received — unchanged and with its original
+   *  clock, to anyone who may be missing it. When everyone is known to hold it
+   *  already, sends only the clock (see THE LIGHT BEAT in `joinRoom`).
    *
    *  It used to repeat only this client's own last SEND, which goes stale the
    *  moment the other side moves: a player who came back on an older save would
@@ -190,6 +191,16 @@ export interface Room {
   /** Leave + tear down the channel. */
   close: () => void;
 }
+
+/** Heard from within this long counts as still at the table. Four heartbeats. */
+const PEER_FRESH_MS = 10_000;
+/** The least time between two unasked-for copies of the board, and how long a
+ *  new state is given to arrive before a peer that lacks it is sent another. */
+const REPEAT_MS = 1_500;
+/** Heartbeats that carry the whole board to a player nobody has heard from,
+ *  before easing off to one in EASED_EVERY. Thirty seconds, then every ten. */
+const FULL_BEATS = 12;
+const EASED_EVERY = 4;
 
 /** A meta fit to REPEAT. `fresh` is an EVENT, not a property of the state — it
  *  means "a new match was just dealt" — so a heartbeat or a catch-up that
@@ -257,15 +268,81 @@ export function joinRoom(
   let newest: ResumePoint | null = resume
     ? { state: resume.state, clock: resume.clock, meta: durable(resume.meta) }
     : null;
+  /** THE LIGHT BEAT — what a heartbeat costs when nobody is missing anything.
+   *
+   *  Both sides used to repeat the whole board every 2.5 seconds for as long as
+   *  the match lasted, about 66 KB a time, almost always to a player who already
+   *  had it. Now a client says which clock it holds, and the board is repeated
+   *  only to somebody who is behind or has not said.
+   *
+   *  It travels as a `state` message with clock 0 and no state in it, and that is
+   *  for the OLDER CLIENT: a build from before this reads clock 0 as "not newer",
+   *  drops it, and counts it as contact, which is all a heartbeat between two
+   *  matching boards ever did. An event of its own would have gone unheard there
+   *  and put "the table went quiet" on that player's screen. An older client's own
+   *  heartbeats are whole states with no `from`, and those carry its clock, so
+   *  this side knows when one of those is behind too.
+   *
+   *  `from` is this client's name on the wire for one visit to the room. */
+  const me = Math.random().toString(36).slice(2, 10);
+  const peers = new Map<string, { clock: number; at: number }>();
+  /** Where every older client is filed: they cannot be told apart. */
+  const UNNAMED = "";
+  /** When `newest` last changed, when the board was last repeated, and how many
+   *  heartbeats have gone by since `newest` changed. */
+  let newestAt = 0, repeatedAt = 0, beats = 0, saidBehindAt = 0;
+  const hear = (from: unknown, theirs: number) => {
+    heard = Date.now();
+    peers.set(typeof from === "string" ? from : UNNAMED, { clock: theirs, at: heard });
+  };
+  const hold = (point: ResumePoint) => {
+    newest = point;
+    clock = point.clock;
+    newestAt = Date.now();
+    beats = 0;
+  };
+  /** Does the next heartbeat have to carry the board? */
+  const someoneNeedsIt = (point: ResumePoint): boolean => {
+    const now = Date.now();
+    const here = [...peers.values()].filter((p) => now - p.at < PEER_FRESH_MS);
+    if (here.some((p) => p.clock < point.clock)) return true;
+    // Every client at the table is a human seat. Older clients share one entry,
+    // so two of them count as one here and the board keeps going out.
+    const others = (point.state.humans?.length ?? 2) - 1;
+    if (here.length >= others) return false;
+    // Somebody has not been heard from: gone, or never got a first state and so
+    // has nothing to say. One who comes back asks for the board (`sync`).
+    return beats <= FULL_BEATS || beats % EASED_EVERY === 0;
+  };
   /** When anything last arrived from the room — the liveness read. Starts at the
    *  join, so a room nobody answers goes quiet from then rather than from 1970. */
   let heard = Date.now();
 
   channel.on("broadcast", { event: "state" }, ({ payload }) => {
+    const light = !payload.state;
+    const theirs = light
+      ? (typeof payload.at === "number" ? payload.at : 0)
+      : typeof payload.clock === "number" ? payload.clock : clock + 1;
     // Heard even when it is a repeat: a heartbeat of a state this client already
     // holds is still the other side saying it is there.
-    heard = Date.now();
-    const theirs = typeof payload.clock === "number" ? payload.clock : clock + 1;
+    hear(payload.from, theirs);
+    if (theirs < clock) {
+      // THEY ARE BEHIND. Answered here as well as on the heartbeat, because the
+      // heartbeat stops at game over: a winning move lost on the way used to
+      // leave the loser on a live board for good.
+      const now = Date.now();
+      if (newest && now - newestAt >= REPEAT_MS && now - repeatedAt >= REPEAT_MS) repeat(newest);
+      return;
+    }
+    if (light) {
+      // THIS CLIENT IS BEHIND and was only told so. Saying which clock it holds
+      // is what gets it the board, first state included.
+      if (theirs > clock && Date.now() - saidBehindAt >= REPEAT_MS) {
+        saidBehindAt = Date.now();
+        beat();
+      }
+      return;
+    }
     // STRICTLY newer, for both roles. The first cut let an EQUAL clock through
     // on the guest (it only skipped ties on the host, meaning to give the host
     // the win in a genuine race) — but every heartbeat is a resend carrying its
@@ -277,12 +354,14 @@ export function joinRoom(
     // A real tie cannot arise here: one side deals and the game is turn-based,
     // so two states never share a parent.
     if (theirs <= clock) return;
-    clock = theirs;
-    newest = {
+    hold({
       state: payload.state as GameState,
       clock: theirs,
       meta: durable(payload.meta as StateMeta | undefined),
-    };
+    });
+    // Got it: the sender's next heartbeat need not carry it again. Only to a
+    // client that can read that; an older one learns nothing from it.
+    if (typeof payload.from === "string") beat();
     handlers.onState(payload.state as GameState, payload.meta as StateMeta | undefined);
   });
   if (role === "host") {
@@ -328,11 +407,17 @@ export function joinRoom(
   });
 
   const push = (state: GameState, at: number, meta?: StateMeta) =>
-    void channel.send({ type: "broadcast", event: "state", payload: { state, clock: at, meta } });
+    void channel.send({ type: "broadcast", event: "state", payload: { state, clock: at, meta, from: me } });
+  /** The board again, unchanged, for somebody who missed it. */
+  const repeat = (point: ResumePoint) => {
+    repeatedAt = Date.now();
+    push(point.state, point.clock, point.meta);
+  };
+  const beat = () =>
+    void channel.send({ type: "broadcast", event: "state", payload: { clock: 0, at: clock, from: me } });
   /** Tick the clock and send. Every state that is NEWS goes out through here. */
   const stamp = (state: GameState, meta?: StateMeta) => {
-    clock += 1;
-    newest = { state, clock, meta: durable(meta) };
+    hold({ state, clock: clock + 1, meta: durable(meta) });
     push(state, clock, meta);
   };
 
@@ -355,8 +440,8 @@ export function joinRoom(
   //
   // Answered with the meta minus `fresh`: a catch-up is not a new deal.
   channel.on("broadcast", { event: "sync" }, ({ payload }) => {
-    heard = Date.now();
     const theirs = typeof payload?.clock === "number" ? payload.clock : 0;
+    hear(payload?.from, theirs);
     if (newest && theirs <= clock) stamp(newest.state, newest.meta);
   });
   channel.subscribe((status) => {
@@ -366,7 +451,7 @@ export function joinRoom(
     // and nobody to wake.
     if (newest) {
       push(newest.state, newest.clock, newest.meta);
-      void channel.send({ type: "broadcast", event: "sync", payload: { clock: newest.clock } });
+      void channel.send({ type: "broadcast", event: "sync", payload: { clock: newest.clock, from: me } });
     }
   });
 
@@ -375,7 +460,10 @@ export function joinRoom(
     // repeated — see `durable`.
     sendState: (state, meta) => stamp(state, meta),
     resend: () => {
-      if (newest) push(newest.state, newest.clock, newest.meta);
+      if (!newest) return;
+      beats++;
+      if (someoneNeedsIt(newest)) repeat(newest);
+      else beat();
     },
     snapshot: () => (newest ? { ...newest } : null),
     quietFor: () => Date.now() - heard,

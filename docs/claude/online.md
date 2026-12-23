@@ -164,6 +164,20 @@ into the room. Now:
   would split the two boards for good. Pinned against an in-memory Realtime in
   `online-rejoin.test.ts`: guest back, host back, both back in either order, a
   lost last move, an ask landing before its copy, `fresh` never replayed.
+- **The heartbeat is light when nobody is missing anything (2026-12-23).** It
+  used to repeat the whole board (12 KB early, 60-80 KB late) from every client
+  every 2.5s. Now a client that knows everyone holds its clock sends 38 bytes:
+  a `state` message with `clock: 0`, no `state`, its real clock in `at` and its
+  name in `from`. Not an event of its own, because a build from before this
+  drops clock 0 as "not newer" yet still counts it as contact. The board goes
+  out when somebody's clock is behind, when an unaccounted-for seat has not been
+  heard (every beat for 30s, then every 10s), and at once in answer to a client
+  heard to be behind, so a lost WINNING move now arrives although the winner's
+  heartbeat stops at game over. An older client still sends its own whole boards,
+  and those carry its clock. The full suite was also run with the previous
+  `online.ts` in either chair: every catch-up case held, except that an older
+  guest which never got the first deal and stays cut off past 30s waits up to 10s
+  for it rather than 2.5.
 - **`resend` repeats the NEWEST state, not the last one this client sent.** The
   old rule went stale the moment the other side moved, so a client that came back
   behind heard the host repeat a state it already had, forever.
