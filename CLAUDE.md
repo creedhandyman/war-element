@@ -12,8 +12,9 @@ here from a creed-app session, drop those assumptions.
 ## What this is
 
 A TCG × chess card game. Draw → resource → turn-based prep → speed-queue
-battle → win by **elimination** or **slot capture**. One local human (P1,
-bottom) vs. a rule-based AI (P2, top).
+battle → win by **elimination** or **slot capture**. The base game is one local
+human (P1, bottom) vs. a rule-based AI (P2, top); there is also hot-seat, online
+1v1, four-seat Domination, the Arena, Story, the Void Tower and Gauntlet.
 
 Vite 6 + React 19 + TypeScript. Repo at `C:\Users\IlIKingPin\war-element`,
 remote `github.com/creedhandyman/war-element`. Supabase is a dependency but
@@ -21,8 +22,9 @@ the game itself is local-first; the engine has no network calls.
 
 **Deploy**: `.github/workflows/deploy.yml` auto-deploys `main` to Vercel
 production. **The workflow runs `npm test` as a gate** — a failing test blocks
-the deploy. Card art is in Git LFS (~837MB) and the workflow caches it, so
-don't casually re-add large binaries.
+the deploy. Card art is WebP in ordinary git (~136MB; it left Git LFS in Jul 2026,
+see `.gitattributes`), so every image version stays in history: don't casually
+re-add large binaries. The workflow's LFS steps are leftovers that do nothing.
 
 **Live at `https://war-element.com`** (also `war-element.vercel.app`; DNS at
 Namecheap — apex `A @ -> 216.150.1.1`, plus `CNAME www ->
@@ -45,16 +47,19 @@ src/
     combat.ts      resolveHit / basicAttack + the SPECIAL_HANDLERS registry. Biggest.
     rules.ts       Legality: canTarget, canMove, legalMoves, validTargets
     auras.ts       ELEMENT_AURA — the per-element passive every card of it carries
-    matchups.ts    ELEMENT_MATCHUP — the cross-element rules (see below)
+    matchups.ts    ELEMENT_BEATS — the element wheel, +25% DMG (see below)
     spells.ts      Spellbook + spell defs + spellCapForBoard
     ai.ts          aiMulligan / aiPrepIntent / chooseBattleAction
     rng.ts         Seeded RNG — coin/chance/pctChance/randInt/shuffle
     stats.ts       Post-match credit tracking
-    __tests__/     29 files, ~850 tests. `npm test` runs them headless.
+    __tests__/     ~230 files, ~4,300 tests. `npm test` runs them headless.
   data/
-    cards.ts       THE card database. ~9k lines, 312 cards + 16 tokens. Edit surgically.
-  ui/              React. App/Board/Slot/Hand/CardDetail/DeckBuilder/…
-public/cards/      <id>.webp per card (Git LFS)
+    cards.ts       THE card database. ~16k lines, 383 cards + 36 tokens. Edit surgically.
+    story.ts, squads.ts, player.ts, …  saves, modes and shop data (save-rescue.ts
+                   keeps a campaign that cannot be read; stall.ts ends dead Arena matches)
+  net/             Accounts, cloud saves, online matches, telemetry (Supabase)
+  ui/              React. App/Board/Slot/Hand/card-text/DeckBuilder/…
+public/cards/      <id>.webp per card
 ```
 
 `src/data/cards.ts` is the file you'll touch most. It is enormous — **never
@@ -66,7 +71,7 @@ card's `id: "..."`, slice to the next `\n  {\n`, regex within that block only).
 
 ```
 npm run dev     # Vite on 5173 by default
-npm test        # vitest run — the whole suite, ~6s
+npm test        # vitest run — the whole suite, ~50s
 npm run build   # tsc --noEmit && vite build
 ```
 
@@ -99,7 +104,7 @@ the source PNG. Watch for filename/id mismatches (`bolt_static_cloud.png` vs
 id `bolt_staticcloud`).
 
 **Card text.** `card-text.test.ts` enforces that every ability field is
-described somewhere in `CardDetail.tsx`'s describers — add a new `CardDef`
+described somewhere in `ui/card-text.tsx`'s describers — add a new `CardDef`
 field and that test will tell you it's undescribed. It also guards against
 empty passive labels (`"On a kill: ."`), which is how several describer gaps
 were originally found.
@@ -143,23 +148,20 @@ Two separate layers, don't confuse them:
   carries (LEAF Photosynthesis, PYRO Scorch, BOLT Electrify…). The table is
   display copy; the effects live at hook sites, mostly the Cleanup loop in
   `phases.ts`.
-- **`matchups.ts` — ELEMENT_MATCHUP**: how elements answer *each other*.
-  Hooks at four sites — `resolveHit` (the DAWN↔DUSK ±25% swing, GALE's 20%
-  dodge vs BORE, LEAF's water-fed heal), `applyStatus` (AQUA/BORE/GALE status
-  resistances), `healCard` (a BURNing card heals at 75%).
+- **`matchups.ts` — the ELEMENT WHEEL** (`ELEMENT_BEATS`, owner, 2026-10-08): each
+  element deals +25% DMG to the one it beats and takes +25% from the one that
+  beats it. PYRO > LEAF > BORE > BOLT > GALE > AQUA > PYRO, and DAWN and DUSK beat
+  each other. One hook, `applyMatchupDamage` in `combat.ts`. It REPLACED seven
+  one-off matchups (GALE dodging BORE, LEAF drinking AQUA, status resistances…);
+  a note that still describes those is out of date. Two survivors moved: BURN
+  halves healing for every element (`BURN_HEAL_MULT`), and BORE's paralysis
+  immunity is part of its aura.
 
-Two design invariants there, both deliberate and both commented in the file:
-**resistances, never immunities** (an immunity deletes an entire aura in one
-matchup rather than answering it), and the damage bonus is **floored, not
-rounded** (`Math.round(2 * 1.25) === 3` is a 50% swing that a 3-hit volley
-then compounds).
+The bonus is **floored, not rounded**, on purpose (`Math.round(2 * 1.25) === 3` is
+a 50% swing that a 3-hit volley then compounds), so 1–3 DMG hits gain nothing.
 
-`ELEMENT_MATCHUP` is deliberately `Partial<Record<Element, …>>` — BOLT has no
-entry, because its aura already answers status-carriers and it measured top of
-the ladder.
-
-**Not yet done:** the matchup table isn't surfaced in the card inspector the
-way `ELEMENT_AURA` is. Players feel these rules without being told them.
+`ELEMENT_MATCHUP` is the wheel's display text, made from `ELEMENT_BEATS`. The rules
+book prints it and the card panel shows each card's strong/weak line.
 
 ## Working style
 
@@ -181,20 +183,15 @@ way `ELEMENT_AURA` is. Players feel these rules without being told them.
 - Element balance: see "Where balance stands". Deliberately NOT restated here —
   this entry carried `spread 16.1 … the tightest measured` long after the same
   file recorded 7.7 and then 10.2, because a number copied to two places only
-  gets updated in one. The open question is the bottom of the table (leaf, dusk)
-  and specifically LEAF-vs-GALE at 25.5%, which is a mobility problem rather
-  than a weak element — the section below has the evidence and the dead end
-  already tried.
-- `ELEMENT_MATCHUP` has no UI surface.
+  gets updated in one. LEAF-vs-GALE, the old worst matchup, is closed (about even
+  since LEAF's SP growth, 2026-12-16). Open: LEAF and GALE at the bottom, the
+  5x5 board's much wider spread than 4x4's, and BOLT v BORE near 20%.
 - `deckById`'s silent fallback: CLOSED 2026-12-23. It knows the starter decks
   and the element cores, and throws on anything else. An id a PLAYER may be
   holding goes through `seatedDeck` (`data/deck-lookup.ts`), which falls back
   and logs it. `deck-ids.test.ts` pins both.
-- Spell curve expansion — the big queued feature. Today's `spells.ts` has the
-  cost-1 spell per element + the 8 cost-4 Walls + some Fields; the spec covers
-  a full 1–10 curve per element (80 spells) plus **Trap** (hidden, fires when
-  an opponent moves onto the slot) and **Field** sub-types. Spec lives in
-  `Spells_All_Elements.md` + `PYRO_Spells_Prototype.md` (Downloads).
+- Spell curve: BUILT. `spells.ts` holds 80 spells, ten an element, costs 1–10,
+  with Traps and Fields.
 - Card ability source-of-truth is
   `Desktop\Everything\war element\*_Cards.docx` + `War_Element_Rules.docx` —
   the full printed abilities, which the alpha `cards.ts` simplified. Extract
@@ -212,7 +209,7 @@ needs.
 - **`docs/claude/balance.md`** — before changing card stats, element balance, or running/reading a balance measurement. Holds the method, the current standings ("Where balance stands") and the dead ends already tried.
   Sections: Measuring balance.
 - **`docs/claude/ai.md`** — before touching `engine/ai.ts` or anything about how the AI picks Specials, targets or rows.
-  Sections: The AI could not fire 38 of its own Specials · The AI weighed a Special on its damage number alone · The AI did not farm its home row.
+  Sections: The AI could not fire 38 of its own Specials · The AI weighed a Special on its damage number alone · The AI did not farm its home row · A full home row, and which column to summon into.
 - **`docs/claude/cards.md`** — before editing card text/describers, spells or spellbooks, a card that moves itself (`driftEachRound`), or anything that used to involve heroes.
   Sections: A card that moves itself — `driftEachRound` (Wind-Driven) · The card text was lying in four places — and how they got there · Spells — copies are legal now, and everything treated a book as a SET · Spells — the "written but never read" bug class · Heroes are gone; suits stay.
 - **`docs/claude/modes.md`** — before working on Domination, the Arena ladder/screens, Streak or Gauntlet.

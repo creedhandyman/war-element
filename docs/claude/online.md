@@ -131,7 +131,7 @@ and sends a few milestones:
   the owner reads it. Read-outs (dashboard Table Editor / SQL): views
   `play_funnel` (devices per event+detail) and `play_daily` (players / new
   players per day), security_invoker with grants revoked.
-- Google Play's Data safety form (and the privacy policy, not written yet)
+- Google Play's Data safety form (and the privacy policy, a draft exists outside the repo, see `handoff-2026-10-28.md`; not published)
   must declare it: device or other IDs + app interactions, collected, not
   shared, not linked to the user, used for analytics.
 

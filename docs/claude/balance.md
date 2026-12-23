@@ -143,7 +143,24 @@ which matters at 5,600 matches.
 
 ### Where balance stands
 
-Harness above, verbatim. 5,600 matches, n=1,400 per element, ±2.6 at 95%, read
+**Read 2026-12-23 at `9377f21c`**, harness above, verbatim: 5,600 matches, n=1,400
+an element, ±2.6 (±3.7 on one board). Two sessions read it apart and got the same
+table to the decimal.
+
+```
+both   dawn 55.5 · dusk 54.2 · bore 52.1 · bolt 51.0 · aqua 49.1 · pyro 48.4 · gale 46.0 · leaf 43.6   spread 11.9
+4x4    bore 57.7 · dusk 51.7 · leaf 50.6 · aqua 50.3 · pyro 49.1 · gale 48.7 · dawn 48.6 · bolt 43.3   spread 14.4
+5x5    dawn 62.4 · bolt 58.7 · dusk 56.7 · aqua 47.9 · pyro 47.6 · bore 46.6 · gale 43.3 · leaf 36.7   spread 25.7
+```
+
+The AI choosing its summon column (2026-12-23, `ai.md`) came after this reading and
+moved nothing past luck. DAWN and DUSK sit on the owner's ~55 target. The 5x5 is twice as uneven as the 4x4.
+P1 wins 47.3%.
+
+Everything below this line in this section is HISTORY, newest first, kept for what
+each change did. Its tables are not today's.
+
+September 2026: 5,600 matches, n=1,400 per element, ±2.6 at 95%, read
 at `54b95b4` (the AI rider fix) and before Misty went to 5 HP:
 
 ```
@@ -253,6 +270,25 @@ they are the cheap thing to reach for:
   Spot loop fires 0.03 times per summon (2 CRITs in 336 matches — the AI almost
   never casts it), and forcing it into the opening COSTS dawn 6.7 points. It is
   11.1 under its cost band. A dead card, not an overpowered one.
+
+### The speed tie-break: unfair to the newest card, and worth nothing on the table
+
+`startBattle` (phases.ts) settles equal SP with ONE pass of neighbour coin flips.
+For two cards that is a fair coin. For three or more it is not: the card that came
+onto the board last can never act first, and acts last half the time.
+
+Measured 2026-12-23, 5,600 matches each way, today's rule against a true shuffle
+(Fisher-Yates) on the same seeds:
+
+- A tie of three or more with both sides in it comes up in about two battles of
+  five. In those the newest card went first 0% and last 51% (fair: 29% each); the
+  oldest went first 51%.
+- 10% of matches ended with a different winner, evenly both ways. No element moved
+  past luck: bolt +1.4 (±1.8) was the largest, spread 11.4 -> 11.6.
+
+So it is a fairness flaw a player could notice, not a balance problem. LEFT ALONE:
+the fix is a few lines, but it re-rolls every seeded test and every balance number,
+so do it at the start of a balance pass, never in the middle of one.
 
 ### PYRO lifted through nine cheap cards (owner, 2026-12-18) — the first card-only fix
 
@@ -440,7 +476,10 @@ same tier).
   better. Isolated: the summon-unjam half was +1.3 (noise); the income half
   carried the rest.
 
-### The standing balance problem: LEAF cannot outrun GALE
+### LEAF could not outrun GALE (CLOSED: 54.0 on 2026-12-20, 47 before that)
+
+LEAF gaining SP each round (live 2026-12-16) closed it. What follows is the old
+evidence, kept because it shows why SP was the answer and more wall was not.
 
 Measured UNDER THE PRE-INCOME AI and not yet re-measured since — the fix that
 re-priced the table may have moved this matchup too, so re-run the row before

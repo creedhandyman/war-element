@@ -243,7 +243,7 @@ inside `findAdvance`, and Defense and Control seats (`advance: "reluctant"`) nev
 call it, so they never make room. Counted over 672 duels, 4,255 of the 5,623 turns
 where a seat passed with a card to buy, a full row and a home card that could have
 left were theirs. Letting them step one home card forward is a few lines, plays
-better (53.6% head to head) and cuts those turns to 3,199. It also moves the table:
+better (53.6% head to head) and cuts all such turns to 3,199 (counted with the column change on). It also moves the table:
 
 ```
 bore +4.5 · dawn +1.4 · aqua +0.5 · leaf +0.4 · bolt +0.3 · pyro -0.6 · dusk -1.4 · gale -5.1     (5,600 matches, each ±2.5)
