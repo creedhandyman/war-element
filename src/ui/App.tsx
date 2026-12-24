@@ -288,6 +288,8 @@ import { useFlowReady } from "./use-flow-hold";
 import { arrivals } from "./vfx/spell-fx";
 import { spellCast, strikeZone, type StrikeZone } from "./attack-zone";
 import { createRemoteQueue, type StageShow } from "./remote-queue";
+import { autoAllowedNow, withAuto } from "./auto-hold";
+import { dealFromSetup, type MatchSetup } from "../data/rematch";
 import { WinScreen, type NextUp } from "./WinScreen";
 import { MatchRecorder, recAdvance, recApply } from "./replay-recorder";
 import { ReplayViewer, type ReplayMeta } from "./ReplayViewer";
@@ -545,6 +547,9 @@ export function App() {
    *  already on the board when you set it"). Now it is also the mode every card
    *  summoned for the rest of the match arrives on. */
   const [matchAuto, setMatchAuto] = useState<AutoMode | null>(null);
+  /** ONLINE: auto changes tapped while somebody else was acting, by card. Sent
+   *  when it is this player's moment again (ui/auto-hold.ts). */
+  const [autoHeld, setAutoHeld] = useState<Record<string, AutoMode>>({});
   // Shut it when the phase moves on. Mid-battle CSS hides the whole block, the
   // scrim included, so an open menu would come back the next prep turn over a
   // board the player has already changed their mind about.
@@ -772,12 +777,7 @@ export function App() {
   /** What this match was dealt FROM, kept so a rematch can run the same two
    *  decks back. Not derivable from the finished state — by the end the decks
    *  are drawn down and the cards are dead or scattered. */
-  const setupRef = useRef<{
-    p1: string[]; p1s?: string[]; p2: string[]; p2s?: string[];
-    board: number; humans: PlayerId[];
-    /** The AI skill it was dealt under, so a rematch faces the same opponent. */
-    skill?: AiSkill;
-  } | null>(null);
+  const setupRef = useRef<MatchSetup | null>(null);
   /** Rematch handshake. BOTH sides must ask before the host re-deals, so a
    *  rematch can't yank someone off a result screen they are still reading. */
   const [rematchMine, setRematchMine] = useState(false);
@@ -2419,7 +2419,7 @@ export function App() {
   function dealRematch() {
     const s = setupRef.current;
     if (!s) return;
-    const g = createInitialState(newSeed(), s.p1, s.p2, s.humans, s.p1s, s.p2s, s.board);
+    const g = dealFromSetup(s, newSeed()); // every seat, and the mode (data/rematch.ts)
     limitStall(g);
     // SAME OPPONENT, NEW DEAL: the AI skill carries over, and everything else
     // about the deal is fresh — the suits included.
@@ -2743,6 +2743,7 @@ export function App() {
           spells: resolveDeckSpells(extraDeckIds[i]),
         }))
       : undefined;
+    setupRef.current.extra = extraSeats;
     const fresh = createInitialState(
       newSeed(), p1Cards, p2Cards, humans,
       resolveDeckSpells(p1DeckId), resolveDeckSpells(p2DeckId),
@@ -2909,6 +2910,16 @@ export function App() {
     setRematchMine(true);
     roomRef.current?.sendRematch();
   }
+
+  // ASK AGAIN until it is answered. The ask went out once, and one lost message
+  // left this player on "Waiting for opponent…" with the button switched off and
+  // the other side never told. The host stops asking when it deals; the new deal
+  // clears the guest's.
+  useEffect(() => {
+    if (!online || !rematchMine || game.phase !== "gameover") return;
+    const t = setInterval(() => roomRef.current?.sendRematch(), 2500);
+    return () => clearInterval(t);
+  }, [online, rematchMine, game.phase]);
 
   // Both sides have asked — the host deals. Runs on the host only, so there is
   // exactly one dealer and one seed.
@@ -3223,11 +3234,12 @@ export function App() {
     const hostName = deckNowRef.current.name;
     rememberMyDeck(deckNowRef.current.id);
     const seats: PlayerId[] = ["P1", ...lobby.map((e) => e.seat)];
+    const extra = lobby.slice(1).map((e) => ({ id: e.seat as "P3" | "P4", deck: e.cards, spells: e.spells }));
     const g = createInitialState(
       newSeed(), hostCards, lobby[0].cards, seats,
       hostSpells, lobby[0].spells, hostBoardSize,
       undefined, undefined, undefined,
-      lobby.slice(1).map((e) => ({ id: e.seat, deck: e.cards, spells: e.spells })),
+      extra,
     );
     limitStall(g);
     if (hostBoardSize === DOMINATION_7X7.boardSize) g.domination = newDomination(DOMINATION_7X7);
@@ -3265,7 +3277,7 @@ export function App() {
       if (g.players[seat] && Object.keys(seatStats[seat]!).length) g.players[seat].foilStats = seatStats[seat];
     seatFoilStatsRef.current = seatStats;
     setupRef.current = {
-      p1: hostCards, p1s: hostSpells, p2: lobby[0].cards, p2s: lobby[0].spells,
+      p1: hostCards, p1s: hostSpells, p2: lobby[0].cards, p2s: lobby[0].spells, extra,
       board: hostBoardSize, humans: seats,
     };
     setRematchMine(false); setRematchTheirs(false);
@@ -4564,19 +4576,41 @@ export function App() {
     const owner = game.cards[instanceId]?.owner ?? view;
     // Only ever change your OWN cards' auto mode — never the opponent's.
     if (owner !== view) return;
+    if (!autoAllowedNow(game, online)) { holdAuto({ [instanceId]: mode }); return; }
     dispatch({ type: "SET_AUTO", player: owner, instanceId, mode });
+  }
+
+  /** Keep an auto change for this player's own next moment (ui/auto-hold.ts). */
+  function holdAuto(modes: Record<string, AutoMode>) {
+    setAutoHeld((was) => ({ ...was, ...modes }));
+    setHint("Auto set. It starts on your next turn.");
   }
 
   function setGlobalAuto(mode: "manual" | "basic" | "full") {
     setMatchAuto(mode);
-    let next = game;
-    for (const c of Object.values(game.cards)) {
-      if (c.owner === view && c.pos)
-        next = recApply(next, { type: "SET_AUTO", player: view, instanceId: c.instanceId, mode });
+    if (!autoAllowedNow(game, online)) {
+      holdAuto(Object.fromEntries(Object.values(game.cards)
+        .filter((c) => c.owner === view && c.pos).map((c) => [c.instanceId, mode])));
+      return;
     }
+    const next = withAuto(game, view, mode, recApply);
+    if (next === game) return;
     setGame(next);
     if (online) broadcast(next); // keep the other client in sync
   }
+
+  // Send what was held, at the first moment nobody else can be writing.
+  useEffect(() => {
+    if (!Object.keys(autoHeld).length) return;
+    if (!online || !started || game.phase === "gameover") { setAutoHeld({}); return; }
+    if (!autoAllowedNow(game, online)) return;
+    setAutoHeld({});
+    const next = withAuto(game, online.myId, autoHeld, recApply);
+    if (next === game) return;
+    setGame(next);
+    broadcast(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game, autoHeld, online, started]);
 
   // A new match starts with no match-wide auto choice.
   useEffect(() => { if (!started || game.phase === "mulligan") setMatchAuto(null); }, [started, game.phase]);
@@ -6056,7 +6090,7 @@ export function App() {
         <CardView
           mode="inspect"
           game={game}
-          card={game.cards[detailId]}
+          card={autoHeld[detailId] ? { ...game.cards[detailId], autoMode: autoHeld[detailId] } : game.cards[detailId]}
           viewer={view}
           canMove={
             me !== null &&

@@ -162,10 +162,11 @@ into the room. Now:
 - **`joinRoom(code, role, handlers, resume)`** starts the client from that state
   and clock. On every SUBSCRIBED with a state in hand (a rejoin, or a socket that
   dropped and came back) it re-pushes its copy at its ORIGINAL clock, then sends
-  `sync` carrying that clock. Everyone holding a state who is NOT behind it
-  answers with its newest under a FRESH tick: a client back on an older save
-  already matches the room's clock, so an answer at that clock would be "not
-  newer" and ignored for good. Everyone who IS behind stays quiet — the asker's
+  `sync` carrying that clock. Everyone AHEAD of it repeats its newest at the
+  clock it already has, which is news to the asker. At the SAME clock the send
+  ids decide (below): the same send needs no answer but a beat, a different one is
+  answered under a FRESH tick, because nothing else would be taken. Everyone who
+  IS behind stays quiet — the asker's
   copy is the newer one (its last move never went out), and an answer would
   spend the very tick that copy needs, so an ask that landed before the copy
   would split the two boards for good. Pinned against an in-memory Realtime in
@@ -185,6 +186,25 @@ into the room. Now:
   `online.ts` in either chair: every catch-up case held, except that an older
   guest which never got the first deal and stays cut off past 30s waits up to 10s
   for it rather than 2.5.
+- **Two boards can share a clock, and the host settles it (2026-12-23).** Every
+  send carries an `id`, on whole boards and light beats alike. Equal clock with a
+  different id is a SPLIT: each side read the other's board as a repeat of its own
+  and both waited for good. Two things caused it. A `sync` used to be answered
+  with the old board under a fresh tick, and a returning player who moved within
+  that round trip spent the same tick (found by the simulator, live since the
+  rejoin shipped). And the Auto buttons sent the whole board out of turn: now
+  `ui/auto-hold.ts` holds a tap until nobody else can be writing. On a split the
+  host re-sends its own under a new tick, which older builds take too; a guest
+  only beats, so the host hears. An older build sends no id, so a split it causes
+  is still not seen.
+- **A rematch survives a lost message.** The ask repeats every 2.5s until it is
+  answered, and one that lands after the new deal is ignored. A board that follows
+  a finished match is a new deal whether or not `fresh` arrived with it.
+- **`online-sim.test.ts` plays whole matches with the real engine** over a channel
+  that loses one message in eight, doubles one in eight and delivers out of order,
+  with 2 and 4 seats, apps closing and coming back, and the pre-heartbeat build in
+  either chair. Virtual time, seeded: a failure names its seed. Add a case there
+  before changing the transport.
 - **`resend` repeats the NEWEST state, not the last one this client sent.** The
   old rule went stale the moment the other side moved, so a client that came back
   behind heard the host repeat a state it already had, forever.

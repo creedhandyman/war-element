@@ -361,7 +361,7 @@ describe("the wiring in App.tsx", () => {
     expect(start).toContain("seatVoidBoss(fresh, eventRun.bossId,");
     expect(SEAT).toContain("fresh.voidTower = true;");
     const rematch = fn("dealRematch");
-    expect(rematch).toContain("createInitialState(newSeed(), s.p1, s.p2, s.humans, s.p1s, s.p2s, s.board);");
+    expect(rematch).toContain("dealFromSetup(s, newSeed());"); // data/rematch.ts: seats, decks, mode
     expect(rematch).not.toContain("summonCard");
     expect(rematch).not.toContain("seatVoidBoss");
     // ...yet it settled as the event, which is read off the deck in the chair.

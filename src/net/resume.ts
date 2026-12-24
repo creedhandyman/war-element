@@ -38,6 +38,8 @@ export interface SavedSetup {
   p1s?: string[];
   p2: string[];
   p2s?: string[];
+  /** Domination's third and fourth seats. Absent on an older save. */
+  extra?: { id: "P3" | "P4"; deck: string[]; spells?: string[] }[];
   board: number;
   humans: PlayerId[];
 }

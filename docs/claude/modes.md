@@ -67,6 +67,12 @@ bottom row for everyone else (`canAoeRow`, `canSpellHitEnemy`, `canPlaceWallRow`
 though cards lost that rule on the 7x7 on 2026-10-03; and Scorch's lasting wildfire
 and Taper's death burn hit that same row.
 
+**A Rematch is dealt by `data/rematch.ts`** from everything the first deal knew.
+It used to rebuild the match from two decks and a board size, so on the 7x7 it came
+back as a two-player duel with no Points and no third or fourth seat, offline and
+online. A new thing a deal needs goes into `MatchSetup`. Online with three or four
+people, one other player's ask is still enough for the host to re-deal.
+
 ## Arena ladder — four three-element decks, one per rung
 
 `custom-decks.ts` gained Verdant Tide (LEAF/AQUA/DAWN), Stormfront
