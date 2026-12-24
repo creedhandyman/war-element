@@ -5,10 +5,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   absorbLegacy, deleteSquad, loadSquads, missingNames, packFromSquad, preferredSquad, saveSquad, squadNamed,
-  loanerOffered, seatRefusal, squadUsableIn, squadsFor, type Squad,
+  loanerOffered, saveDraft, savedDraft, seatRefusal, squadUsableIn, squadsFor, type Squad,
 } from "../../data/squads";
 import { loadStory, rawStoredLoadouts } from "../../data/story";
 import { deckLimits, premadeDecksFor } from "../../data/custom-decks";
+import { draftComplete, pickCard, pickGroup, pickSpell, startDraft, type DraftRun } from "../../data/draft";
 import { createInitialState } from "../index";
 
 // jsdom is not on in this project, so stand up the smallest localStorage that
@@ -324,5 +325,61 @@ describe("a loaner seat — a new player can reach the Arena", () => {
 
   it("is never offered outside a casual fight", () => {
     expect(loanerOffered({ casual: false, squads: [], legal })).toBe(false);
+  });
+});
+
+describe("squads — keeping a drafted team", () => {
+  /** A real run, picked to the end the way a player would. */
+  const drafted = (board: number, seed = 1): DraftRun => {
+    let n = seed;
+    const rand = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+    let run = startDraft(board, rand);
+    for (let i = 0; i < 80 && !draftComplete(run); i++) {
+      run = run.offer.length ? pickGroup(run, run.offer[0].label, rand)
+        : run.cardOffer?.length ? pickCard(run, run.cardOffer[0], rand)
+          : pickSpell(run, run.spellOffer![0], rand);
+    }
+    expect(draftComplete(run)).toBe(true);
+    return run;
+  };
+
+  it("saves every card and the drafted book, sized for a board a squad knows", () => {
+    for (const board of [4, 5, 7]) {
+      store.clear();
+      const run = drafted(board);
+      const [got] = saveDraft(run);
+      expect([...got.cards].sort()).toEqual([...run.picks].sort());
+      expect(got.spells).toEqual(run.spells);
+      expect(got.boardSize).toBe(board === 4 ? 4 : 5);
+      expect(got.name).toMatch(/^[A-Z][a-z]+( \+ [A-Z][a-z]+)? draft$/);
+      expect(loadSquads()).toEqual([got]);
+    }
+  });
+
+  it("does not save the same team twice, and knows it after a rename", () => {
+    const run = drafted(4);
+    const [got] = saveDraft(run);
+    saveSquad({ ...got, name: "Mine now" });
+    expect(savedDraft(loadSquads(), run)?.name).toBe("Mine now");
+    expect(saveDraft(run)).toHaveLength(1);
+  });
+
+  it("never replaces an earlier draft that leaned on the same elements", () => {
+    // `saveSquad` replaces by name, so the second one needs a name of its own.
+    const run = drafted(4);
+    const [first] = saveDraft(run);
+    const list = saveDraft({ ...run, picks: run.picks.slice(0, -1) });
+    expect(list).toHaveLength(2);
+    expect(list[0]).toEqual(first);
+    expect(list[1].name).not.toBe(first.name);
+  });
+
+  it("grants nothing: the saved team is refused until its cards are earned", () => {
+    const run = drafted(4);
+    const [got] = saveDraft(run);
+    const owned = run.picks.slice(0, 5);
+    expect(squadUsableIn(got, { owned }).ok).toBe(false);
+    expect(seatRefusal({ cards: got.cards, owned })).toMatch(/not yours/);
+    expect(squadUsableIn(got, { owned: run.picks }).ok).toBe(true);
   });
 });

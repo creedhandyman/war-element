@@ -240,7 +240,9 @@ import { autoPrefFor } from "./auto-prefs";
 import { DOMINATION_7X7, newDomination } from "../data/domination";
 import { FOIL_STATS, foilStatsFromLedger, type FoilStat } from "../data/foils";
 import { deckCodeFromUrl } from "../data/deck-code";
-import { absorbLegacy, legacyPending, loadSquads, loanerOffered, seatRefusal, squadUsableIn, type Squad } from "../data/squads";
+import {
+  absorbLegacy, legacyPending, loadSquads, loanerOffered, saveDraft, savedDraft, seatRefusal, squadUsableIn, type Squad,
+} from "../data/squads";
 import { STORY_DEADLOCK_ROUNDS, STORY_ROUND_CAP, markSeen, newHero, rawStoredLoadouts } from "../data/story";
 import { limitStall } from "../data/stall";
 import { EVENT_DECKS, completeEvent, eventForDeck, type GameEvent } from "../data/events";
@@ -1112,6 +1114,8 @@ export function App() {
    *  match-start call all go through `deckPool` already, and none of them needs
    *  to learn what a draft is. It exists only while a run is PLAYING, so the
    *  entry cannot be selected out of a picker between runs. */
+  /** The finished lineup, playing or over: what "Save squad" keeps. */
+  const draftedTeam = draftRun && draftComplete(draftRun) ? draftRun : undefined;
   const draftDeck: CustomDeck | null = draftPlaying(draftRun)
     ? { id: DRAFT_DECK_ID, name: "Your draft", cards: draftRun!.picks, spells: draftRun!.spells }
     : null;
@@ -6908,11 +6912,23 @@ export function App() {
                         <i key={i} className={i < draftLosses(draftRun) ? "lost" : "won"} />
                       ))}
                     </div>
-                    {!draftRunOver(draftRun) && (
-                      <button className="ghost sm gt-quit" onClick={clearDraft}>
-                        Give up the run
-                      </button>
-                    )}
+                    {/* KEEP THE TEAM (owner, 2026-12-24). Here while the run
+                        lasts and after it is over, because closing the run is
+                        what throws the lineup away. */}
+                    <div className="gt-acts">
+                      {savedDraft(customDecks, draftRun)
+                        ? <span className="gt-sub">Saved as “{savedDraft(customDecks, draftRun)!.name}”</span>
+                        : (
+                          <button className="ghost sm" onClick={() => setCustomDecks(saveDraft(draftRun))}>
+                            Save squad
+                          </button>
+                        )}
+                      {!draftRunOver(draftRun) && (
+                        <button className="ghost sm" onClick={clearDraft}>
+                          Give up the run
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -7524,6 +7540,7 @@ export function App() {
         // a squad saved in here has to reach the shelf on the prep screen this
         // opened on top of.
         onChange={setCustomDecks}
+        draft={draftedTeam}
         boardSize={builderBoard}
         foilStats={myFoilStats}
         story={{
@@ -7576,6 +7593,7 @@ export function App() {
         // never earned, and nothing said so until the start button refused it.
         // What you build with is what you can battle with.
         owned={story.collection}
+        draft={draftedTeam}
         foilStats={myFoilStats}
         incomingCode={linkedDeck}
         onIncomingConsumed={() => setLinkedDeck(null)}

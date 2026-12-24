@@ -87,6 +87,16 @@ describe("the draft wiring", () => {
     expect(APP.includes("decksForTier(draftTier"), "seat rolled at render time").toBe(false);
   });
 
+  it("offers to keep the team, in the lobby and in both builders", () => {
+    // The lineup is thrown away with the run, so the offer has to outlive the
+    // last match: outside the "still playing" check, on the finished panel too.
+    const panel = APP.slice(APP.indexOf("THE DRAFT'S RUN PANEL"));
+    const save = panel.indexOf("setCustomDecks(saveDraft(draftRun))");
+    expect(save, "no way to save a drafted team").toBeGreaterThan(-1);
+    expect(save).toBeLessThan(panel.indexOf("{!draftRunOver(draftRun) && ("));
+    expect(APP.match(/draft=\{draftedTeam\}/g)).toHaveLength(2);
+  });
+
   it("is not a dead end once a run is over", () => {
     // THE BUG THIS FIXES, and it was mine. The start button hides whenever
     // `draftRun` exists — and a run that is over is still a run — so after the

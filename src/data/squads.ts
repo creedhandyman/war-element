@@ -18,6 +18,7 @@
 import { CARD_INDEX, getDef } from "./cards";
 import { isBuildable, sanitizeSpells } from "./custom-decks";
 import { keepUnreadable, mayWrite, saveWasReadable } from "./save-rescue";
+import { squadElements } from "./squad-check";
 
 export interface Squad {
   id: string;
@@ -127,6 +128,42 @@ export function deleteSquad(id: string): Squad[] {
   const next = loadSquads().filter((s) => s.id !== id);
   persistSquads(next);
   return next;
+}
+
+/** A finished draft, as much of it as a squad needs. */
+export interface DraftedTeam {
+  board: number;
+  picks: readonly string[];
+  spells?: readonly string[];
+}
+
+/** The squad a drafted team is already saved as, if it is. By its cards, so a
+ *  rename or a new spellbook does not offer the same team again. */
+export const savedDraft = (squads: readonly Squad[], draft: DraftedTeam): Squad | undefined =>
+  squads.find((s) => sameCards(s.cards, draft.picks));
+
+/** KEEP A DRAFTED TEAM (owner, 2026-12-24): the lineup and its book join the
+ *  squad library, named after the elements it leans on.
+ *
+ *  THE LINEUP, NOT THE CARDS. A draft deals cards the player does not own, and
+ *  saving it earns none of them: the squad is listed with what is missing and
+ *  refused until those are earned or swapped, like any other (`squadUsableIn`).
+ *
+ *  Always a NEW squad. `saveSquad` replaces by name, which is right for a squad
+ *  being re-tuned and would throw away the last Pyro + Gale draft here. */
+export function saveDraft(draft: DraftedTeam): Squad[] {
+  const list = loadSquads();
+  if (savedDraft(list, draft)) return list;
+  const base = `${squadElements(draft.picks).slice(0, 2).map((e) => e[0] + e.slice(1).toLowerCase()).join(" + ")} draft`;
+  let name = base;
+  for (let n = 2; squadNamed(list, name); n++) name = `${base} ${n}`;
+  return saveSquad({
+    name,
+    cards: [...draft.picks],
+    spells: draft.spells && [...draft.spells],
+    // Domination plays the large board's squads, and a squad knows only 4 and 5.
+    boardSize: draft.board >= 5 ? 5 : 4,
+  });
 }
 
 /** Can this squad be fielded right now?

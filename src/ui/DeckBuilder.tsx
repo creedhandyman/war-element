@@ -14,7 +14,9 @@ import {
   type PremadeDeck,
 } from "../data/custom-decks";
 import { STANDARD_CAP, autoDeck } from "../data/story";
-import { deleteSquad, loadSquads, saveSquad, squadNamed, squadUsableIn, type Squad } from "../data/squads";
+import {
+  deleteSquad, loadSquads, saveDraft, savedDraft, saveSquad, squadNamed, squadUsableIn, type DraftedTeam, type Squad,
+} from "../data/squads";
 import { deckLinkFor, decodeDeck, encodeDeck } from "../data/deck-code";
 import {
   CHECK_PRED, FILL_ELEMENTS_MAX, checkSquad, fillSquad, squadElements,
@@ -159,6 +161,8 @@ export function DeckBuilder(props: {
   /** Rerolled foil stats (data/foils.ts), so a foil's detail states the bonus
    *  this copy actually carries. */
   foilStats?: Readonly<Record<string, "dmg" | "hp" | "shield" | "sp">>;
+  /** The drafted team, once its picking is done: the library offers to keep it. */
+  draft?: DraftedTeam;
 }) {
   const story = props.story;
   const foils = story?.foils ?? props.foils;
@@ -703,7 +707,9 @@ export function DeckBuilder(props: {
     // prep screen can come back to it — `saveSquad` matches by name, so that is
     // how the id is recovered.
     const saved = squadNamed(next, label);
-    if (story) story.onSaved(picked, saved?.id);
+    // Owned cards only: a saved draft can hold cards that were never earned, and
+    // this is the deck the campaign carries.
+    if (story) story.onSaved(picked.filter((id) => ownedSet.has(id)), saved?.id);
     // AND IT STAYS ON SCREEN. This used to `reset()`, which emptied the picks
     // and the name — so the reward for saving a squad was a builder reading
     // "0 cards · Nothing picked yet", which is exactly what a FAILED save would
@@ -718,6 +724,12 @@ export function DeckBuilder(props: {
     setEditingId(saved?.id ?? editingId);
     setName(label);
     setJustSaved({ name: label, sig: squadSig(label, picked, pickedSpells) });
+  }
+  function keepDraft() {
+    if (!props.draft) return;
+    const next = saveDraft(props.draft);
+    setSquads(next);
+    props.onChange(next);
   }
   function remove(id: string) {
     const next = deleteSquad(id);
@@ -984,10 +996,11 @@ export function DeckBuilder(props: {
             {listed.map((id) => {
               const d = getDef(id);
               const heavy = topHeavy && CHECK_PRED.topEnd(d);
+              const unowned = !!ownedList && !ownedSet.has(id);
               return (
-                <div key={id} className={`db-tile${id === lastAdded ? " fresh" : ""}${heavy ? " heavy" : ""}`}>
+                <div key={id} className={`db-tile${id === lastAdded ? " fresh" : ""}${heavy ? " heavy" : ""}${unowned ? " unowned" : ""}`}>
                   <button className={`sp-tile r-${d.rarity ?? "rare"}`} onClick={() => setDetailId(id)}
-                    title={`${d.name} · ${d.cardClass}${d.attackType === "Ranged" ? " 🏹" : ""} — see the card`}>
+                    title={`${d.name} · ${d.cardClass}${d.attackType === "Ranged" ? " 🏹" : ""} ${unowned ? " · not in your collection" : ""} — see the card`}>
                     <img src={cardThumbSrc(d)} alt="" loading="lazy" draggable={false}
                       onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
                     <span className="sp-tile-cost">{d.cost}</span>
@@ -1172,6 +1185,19 @@ export function DeckBuilder(props: {
       )}
       {codeMsg && <div className={`db-warn ${codeMsg.ok ? "ok" : ""}`}>{codeMsg.text}</div>}
 
+      {props.draft && !savedDraft(squads, props.draft) && (
+        <>
+          <div className="db-sec-h">Your draft</div>
+          <div className="db-draft">
+            <span>
+              {props.draft.picks.length} cards · {props.draft.spells?.length ?? 0} spells
+              {ownedList && <> · you own {props.draft.picks.filter((id) => ownedSet.has(id)).length}</>}
+            </span>
+            <button className="lockin" onClick={keepDraft}>Save squad</button>
+          </div>
+        </>
+      )}
+
       <div className="db-sec-h">Your squads</div>
       {squads.length === 0 && <div className="db-empty">None saved yet.</div>}
       {squads.map((sq) => {
@@ -1201,6 +1227,11 @@ export function DeckBuilder(props: {
             onClick={() => {
               setEditingId(d.id); setName(d.name); setPicked(d.cards.slice()); setPickedSpells((d.spells ?? []).slice());
               setJustSaved({ name: d.name, sig: squadSig(d.name, d.cards, d.spells ?? []) });
+              const strangers = ownedList ? d.cards.filter((id) => !ownedSet.has(id)).length : 0;
+              if (strangers) setNote({
+                text: `You don't own ${strangers} of these cards yet. Swap out the marked one${strangers === 1 ? "" : "s"} to play this squad.`,
+                sig: d.cards.join(","),
+              });
               setView(phone ? "squad" : "cards");
             }}
             title={d.usable.ok ? "Load this squad" : `Load to edit — ${d.usable.reason}`}

@@ -575,6 +575,16 @@ the rules**:
   when there IS one — with no squad at all, the refusal is the honest state and
   "Build a new squad" sits one tap from it.
 
+### A drafted team can be kept (owner, 2026-12-24)
+
+"Save squad" on the draft's run panel (playing or over, because closing the run
+throws the lineup away) and in the builder's Library, both through `saveDraft`
+in `squads.ts`. It keeps the LINEUP, never the cards: the squad is listed, marked
+and refused like any other holding cards the player has not earned. The builder
+greys those tiles (`.db-tile.unowned`) and says how many to swap, and a save in
+Story hands the campaign only the owned ones. "Already saved" is read off the
+cards (`savedDraft`), so a rename does not offer it again.
+
 ### The counter stopped being a wall and became a guide
 
 The builder used to hold the player at whichever format was toggled: exactly 18

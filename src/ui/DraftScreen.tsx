@@ -236,8 +236,8 @@ export function DraftScreen(props: {
         {done && (
           <div className="dr-done">
             <p>
-              {draftSize(run)} cards and {run.spells?.length ?? 0} spells, none of them
-              yours to keep. Take them into the fight.
+              {draftSize(run)} cards and {run.spells?.length ?? 0} spells. The cards are
+              not yours to keep, but you can save the squad.
             </p>
             <DeckStats stats={stats} gaps />
           </div>

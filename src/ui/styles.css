@@ -3401,6 +3401,8 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
   letter-spacing: 0.04em; color: var(--ink-dim);
 }
 .gt-quit { align-self: flex-start; }
+/* A draft's run: keep the team, or drop the run. */
+.gt-acts { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 /* A dealt seat is not a control. It keeps the card's look and loses the
    affordance, rather than being a button that does nothing. */
 .ar-seat.locked { cursor: default; }
@@ -3738,6 +3740,9 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
 .db-tile-x:hover, .db-tile-x:focus-visible { color: var(--threat); border-color: var(--threat); }
 /* The card the top-end line counts while that line is over its ceiling. */
 .db-tile.heavy .sp-tile-cost { background: color-mix(in srgb, var(--gold) 45%, #000); color: #ffd98a; box-shadow: 0 0 0 1px var(--gold-line); }
+/* A card this player has not earned, in a squad that came from a draft. */
+.db-tile.unowned .sp-tile { border-color: var(--threat); }
+.db-tile.unowned .sp-tile img { filter: grayscale(1) brightness(.6); }
 .db-tile.fresh .sp-tile { animation: db-tile-fresh 1.4s ease-out; }
 @keyframes db-tile-fresh { 0%, 35% { box-shadow: 0 0 0 2px var(--gold-lit); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .db-tile.fresh .sp-tile { animation: none; box-shadow: 0 0 0 1px var(--gold-line); } }
@@ -3840,6 +3845,9 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: 0.02em; }
 /* A saved squad wears the premade card (`.db-tpl`, below): same padding, type
    and icons. `.db-load` only lets it share the row with the delete button. */
 .db-load { flex: 1; }
+/* The drafted team, waiting to be kept. */
+.db-draft { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--ink-dim); }
+.db-draft .lockin { flex: none; }
 .db-saved-row.on .db-load { border-color: var(--accent); background: rgba(167, 139, 250, 0.10); }
 .db-editing { color: var(--accent); }
 .db-del { flex: none; width: 40px; border-radius: var(--r-panel); background: rgba(0, 0, 0, 0.18); border: 1px solid var(--panel-line); color: var(--ink-dim); cursor: pointer; font-size: 13px; }
