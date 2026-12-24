@@ -5072,13 +5072,13 @@ export function App() {
     title: "Cancel this action and drop any targets picked for it",
   };
 
-  // Online only: the opponent is mid-decision — either they hold prep priority,
+  // Online only: an opponent is mid-decision — either they hold prep priority,
   // or their card is the one awaiting a battle action. Drives the waiting panel.
-  const oppId = online ? enemyOf(online.myId) : null;
+  // "Not me" rather than one named seat: a room can hold four.
   const oppDeciding =
     !!online &&
-    ((game.phase === "prep" && game.prep?.priority === oppId) ||
-      (activeCard !== null && activeCard.owner === oppId));
+    ((game.phase === "prep" && !!game.prep && game.prep.priority !== online.myId) ||
+      (activeCard !== null && activeCard.owner !== online.myId));
 
   // ── the first-run walkthrough ─────────────────────────────────────────────
   // The step is DERIVED from the save (see `Onboarding.tsx`), so there is no
@@ -5398,7 +5398,7 @@ export function App() {
             // up to open (`inspectTapped`): the outline is what the tap did.
             selectedId={sel?.kind === "card" ? sel.instanceId : linedUp}
             actingId={awaitingId}
-            grayTeam={
+            grayAllBut={
               // ONLY WHILE YOU ARE PICKING ON YOUR OWN SIDE (owner, 2026-10-07).
               // The opponent's team used to be grayed for the whole of your prep
               // turn, which just dulled their cards; whose card is whose is the
@@ -5411,7 +5411,7 @@ export function App() {
                   sel !== null && armedPickSide !== "enemy")
                 || (legalTargetIds.length > 0 && !targetsAreEnemies)
               )
-                ? enemyOf(me)
+                ? me
                 : null
             }
             viewPlayer={view}

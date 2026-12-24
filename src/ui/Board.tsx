@@ -2,7 +2,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent a
 import type { BossTelegraph, CardInstance, GameState, PlayerId, Pos } from "../engine";
 import { describeFieldBuff } from "./field-text";
 import type { StrikeZone } from "./attack-zone";
-import { cardAt, enemyOf, getSpell, homeRow, isContested } from "../engine";
+import { cardAt, enemyOf, getSpell, homeRow, isContested, opponentsOf } from "../engine";
 import { getDef } from "../data/cards";
 import { Slot } from "./Slot";
 import { AURA_GLOW_MS, auraArrivals, type AuraGlow } from "./aura-glow";
@@ -198,7 +198,7 @@ function BoardView(props: {
   movableIds: Set<string>; // your cards that can move this turn → a soft nudge ring
   selectedId: string | null;
   actingId: string | null;
-  grayTeam: PlayerId | null; // whose cards to gray out (the idle team on your turn)
+  grayAllBut: PlayerId | null; // gray out everyone's cards but this seat's (while it picks on its own side)
   viewPlayer: PlayerId; // whose side you're looking from (the opponent is fogged)
   /** Each seat's foils, keyed by owner. Cosmetic, UI-only. */
   foils?: Partial<Record<PlayerId, ReadonlySet<string>>>;
@@ -233,9 +233,14 @@ function BoardView(props: {
   // per-square objective highlight says what they said, and says it about the
   // squares that matter rather than about whole rows.
   const opp = game.players[enemyOf(props.viewPlayer)];
-  const oppName = (game.humans ?? ["P1"]).length > 1 ? enemyOf(props.viewPlayer) : "Opponent";
+  // Named by seat at a bigger table too: this corner shows one opponent of
+  // several, and "Opponent" did not say which.
+  const foes = opponentsOf(game, props.viewPlayer);
+  const oppName = (game.humans ?? ["P1"]).length > 1 || foes.length > 1 ? enemyOf(props.viewPlayer) : "Opponent";
   // Recon Ping: exposed for the round it was cast in, and no longer.
-  const revealed = (opp.handRevealedUntilRound ?? -1) >= game.round;
+  const isExposed = (p: PlayerId) => (game.players[p].handRevealedUntilRound ?? -1) >= game.round;
+  const revealed = isExposed(enemyOf(props.viewPlayer));
+  const exposed = foes.filter(isExposed);
   // THE SPOTLIGHT'S PULSE (.board-spot in styles.css): one element for the
   // whole battle, parked over the card taking its turn — the speed queue's
   // head, the card Token lifts as `.attacking` — and moved on as the queue
@@ -429,7 +434,22 @@ function BoardView(props: {
         </div>
         <div className="opp-meta">
           <b>{oppName}</b> · {opp.hand.length} cards
-          <span className="opp-hidden">{revealed ? "HAND EXPOSED" : "deck hidden"}</span>
+          {exposed.length === 0 ? <span className="opp-hidden">deck hidden</span> : (
+            /* RECON PING, IN WORDS. The fan beside this turns face up, but it is
+               one opponent of up to three, and phones drop it altogether, so
+               there the spell showed nothing. Tap to read every exposed hand. */
+            <details className="opp-exposed">
+              <summary>{exposed.length > 1 ? "Hands exposed" : "Hand exposed"}</summary>
+              <ul>
+                {exposed.map((p) => (
+                  <li key={p}>
+                    {foes.length > 1 && <b>{p}: </b>}
+                    {game.players[p].hand.map((h) => getDef(h.defId).name).join(", ") || "no cards"}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </div>
         {/* Each pip says what it counts: a gold and a violet number beside the
             hand read as two numbers, not as the other side's Gold and Magic. */}
@@ -580,7 +600,7 @@ function BoardView(props: {
                   clock={clock}
                   staged={staged}
                   dimmed={dimmed}
-                  grayed={props.grayTeam !== null && card !== null && card.owner === props.grayTeam}
+                  grayed={props.grayAllBut !== null && card !== null && card.owner !== props.grayAllBut}
                   movable={card !== null && props.movableIds.has(card.instanceId)}
                   contested={contested}
                   captured={game.slots[row][col].capturedBy}

@@ -2758,7 +2758,9 @@ export function plannedAction(state: GameState, instanceId: string): PlannedActi
   const hasAny =
     canBasicAttack(state, instanceId) || canFireSpecial(state, instanceId).ok;
   if (!hasAny) return "SKIP";
-  if (card.owner === "P2") return "AUTO"; // the AI drives its own cards
+  // The AI drives its own cards. Asked of the human seats, not of P2 by name: a
+  // second player, at this screen or online, sits P2 and is prompted.
+  if (!state.humans.includes(card.owner)) return "AUTO";
   if (card.autoMode === "manual") return "YOU";
   return "AUTO";
 }

@@ -183,7 +183,7 @@ export function ReplayViewer(props: { replay: Replay; meta: ReplayMeta; onClose:
               movableIds={NO_IDS}
               selectedId={null}
               actingId={cur.battle?.awaitingInput ?? null}
-              grayTeam={null}
+              grayAllBut={null}
               viewPlayer={meta.me}
               onSlotClick={tapSlot}
               onSlotDragOver={noop}

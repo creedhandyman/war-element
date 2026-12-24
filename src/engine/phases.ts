@@ -98,6 +98,7 @@ import {
   poolGainForRound,
   POOL_CARRYOVER_CAP,
   enemyOf,
+  opponentsOf,
   seatsOf,
   homeRow,
   VOID_BOSS_INCOME,
@@ -951,7 +952,7 @@ function resolveSpell(
     // rest of this round" has to mean.
     draft.players[player].wakePending = {
       round: draft.round,
-      deaths: draft.stats.byPlayer[enemyOf(player)].deaths,
+      deaths: harvestCount(draft, player, false),
       token: spell.reviveAsToken,
     };
     draft.log.push(`${player} calls on the dead — anything that falls this round answers.`);
@@ -963,18 +964,22 @@ function resolveSpell(
   // status above covers everything standing NOW; this covers everything that
   // arrives while the lock lasts.
   if (spell.networkLock) {
-    const foe = draft.players[enemyOf(player)];
-    foe.networkLockUntilRound = Math.max(
-      foe.networkLockUntilRound ?? -1,
-      draft.round + spell.networkLock - 1,
-    );
+    const foes = opponentsOf(draft, player);
+    for (const p of foes) {
+      const foe = draft.players[p];
+      foe.networkLockUntilRound = Math.max(
+        foe.networkLockUntilRound ?? -1,
+        draft.round + spell.networkLock - 1,
+      );
+    }
     draft.log.push(
-      `${player} takes the network down — ${enemyOf(player)} is locked out for ${spell.networkLock} rounds, reinforcements included.`,
+      `${player} takes the network down — ${foes.join(", ")} ${foes.length > 1 ? "are" : "is"} locked out for ${spell.networkLock} rounds, reinforcements included.`,
     );
   }
   if (spell.revealHand) {
-    draft.players[enemyOf(player)].handRevealedUntilRound = draft.round;
-    draft.log.push(`${player} pings the network — the opposing hand is exposed this round.`);
+    const foes = opponentsOf(draft, player);
+    for (const p of foes) draft.players[p].handRevealedUntilRound = draft.round;
+    draft.log.push(`${player} pings the network — ${foes.length > 1 ? "every opposing hand" : "the opposing hand"} is exposed this round.`);
     if (!spell.specialDiscountRound) return;
   }
   if (spell.specialDiscountRound) {
@@ -1626,6 +1631,18 @@ function endDeployment(draft: GameState): void {
   startRound(draft);
 }
 
+/** How much has fallen that an armed harvest may raise, so far (`wakePending`).
+ *
+ *  In a duel that is the other side's dead. At a bigger table most of the dead
+ *  are somebody else's work, so Wake of the Dead ("anything YOU kill") counts
+ *  the caster's kills. Toxic Eruption (`poison`) cannot: poison credits nobody,
+ *  so it counts every opponent's dead. */
+function harvestCount(state: GameState, player: PlayerId, poison: boolean): number {
+  const foes = opponentsOf(state, player);
+  if (foes.length > 1 && !poison) return state.stats.byPlayer[player].kills;
+  return foes.reduce((n, p) => n + state.stats.byPlayer[p].deaths, 0);
+}
+
 function startRound(draft: GameState): void {
   draft.round++;
   // Wake of the Dead: everything the caster killed during the armed round gets
@@ -1640,9 +1657,10 @@ function startRound(draft: GameState): void {
     const left = (pending.roundsLeft ?? 1) - 1;
     draft.players[player].wakePending =
       left > 0
-        ? { round: draft.round, deaths: draft.stats.byPlayer[enemyOf(player)].deaths, token: pending.token, roundsLeft: left }
+        ? { round: draft.round, deaths: harvestCount(draft, player, true), token: pending.token, roundsLeft: left }
         : undefined;
-    const killed = draft.stats.byPlayer[enemyOf(player)].deaths - pending.deaths;
+    // Only the poison harvest carries `roundsLeft`; Wake of the Dead is one round.
+    const killed = harvestCount(draft, player, pending.roundsLeft !== undefined) - pending.deaths;
     if (killed <= 0) continue;
     // Spawned around the caster's own home row, like any other token.
     const anchor = boardCards(draft, player)[0];
@@ -2287,7 +2305,7 @@ function performBattleAction(
     if (typeof raise === "string" && raise) {
       draft.players[card.owner].wakePending = {
         round: draft.round,
-        deaths: draft.stats.byPlayer[enemyOf(card.owner)].deaths,
+        deaths: harvestCount(draft, card.owner, true),
         token: raise,
         roundsLeft: Number(special.params?.reviveRounds ?? 1),
       };
@@ -2893,9 +2911,8 @@ export function chargeOnArrival(draft: GameState, card: CardInstance): void {
  *  specifically masonry, which is the thing that falls and lets the giant move.
  */
 function enemyWallsStanding(state: GameState, mover: PlayerId): boolean {
-  const foe = enemyOf(mover);
-  if (state.walls.some((w) => w.owner === foe)) return true;
-  return boardCards(state, foe).some((c) => c.curHp > 0 && c.defId === VOID_GATE);
+  if (state.walls.some((w) => w.owner !== mover)) return true;
+  return enemyCards(state, mover).some((c) => c.curHp > 0 && c.defId === VOID_GATE);
 }
 
 
@@ -3868,12 +3885,15 @@ function doCleanupPhase(draft: GameState): void {
         // Accelerator (Scorch): BURN on an enemy hits double while the side that
         // lit it is accelerating. Attributed from the VICTIM's side, the same
         // inference Lushfield uses — nobody burns their own cards.
-        const boosted =
-          s.kind === "BURN" && (draft.players[enemyOf(card.owner)].burnBoostRounds ?? 0) > 0;
+        // A BURN does not say which opponent lit it, so at a bigger table any of
+        // them accelerating counts.
+        const boosted = s.kind === "BURN"
+          && opponentsOf(draft, card.owner).some((p) => (draft.players[p].burnBoostRounds ?? 0) > 0);
         const dot = boosted ? s.power * 2 : s.power;
         card.curHp -= dot;
         noteDamageFx(card, dot);
-        if (s.kind === "BLEED") bleedDealtBy[enemyOf(card.owner)] += s.power;
+        if (s.kind === "BLEED")
+          for (const p of opponentsOf(draft, card.owner)) bleedDealtBy[p] += s.power;
         draft.log.push(`${label(draft, card)} takes ${dot} ${s.kind} damage${boosted ? " (accelerated)" : ""}.`);
         if (s.kind === "BURN" && card.curShields > 0) {
           card.curShields = Math.max(0, card.curShields - 2); // PYRO shred: melts 2 shields/tick
@@ -4212,7 +4232,7 @@ function doCleanupPhase(draft: GameState): void {
   for (const card of boardCards(draft)) {
     // Heatwave (PYRO field) freezes BURN on its owner's ENEMIES — their BURN
     // never ticks while the field is up, so it keeps burning until it lifts.
-    const burnFrozen = draft.fields.some((f) => f.burnPersists && f.owner === enemyOf(card.owner));
+    const burnFrozen = draft.fields.some((f) => f.burnPersists && f.owner !== card.owner);
     for (const s of card.statuses) {
       if (burnFrozen && s.kind === "BURN") continue;
       s.duration--;
@@ -4587,7 +4607,7 @@ function advanceRaw(state: GameState): GameState {
           applyMulligan(draft, p, aiMulligan(draft, p));
         }
       }
-      if (draft.players.P1.mulliganDone && draft.players.P2.mulliganDone) {
+      if (seatsOf(draft).every((p) => draft.players[p].mulliganDone)) {
         if (draft.opening) startDeployment(draft);
         else startRound(draft);
       }

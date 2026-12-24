@@ -137,13 +137,16 @@ export function createInitialState(
     nextId: 1,
     stats: emptyStats(),
   };
-  shuffle(state, state.players.P1.deck);
-  shuffle(state, state.players.P2.deck);
-  restackByCost(state.players.P1);
-  restackByCost(state.players.P2);
-  seedOpeningCurve(state.players.P1);
-  seedOpeningCurve(state.players.P2);
-  state.firstPlayer = coin(state) ? "P1" : "P2";
+  // EVERY seat. This named P1 and P2 only until 2026-12-23, so seats 3 and 4
+  // drew their deck lists from the top as written: the same hand and the same
+  // draws in the same order, every match.
+  for (const seat of seats) shuffle(state, state.players[seat].deck);
+  for (const seat of seats) {
+    restackByCost(state.players[seat]);
+    seedOpeningCurve(state.players[seat]);
+  }
+  // A coin for two, so a duel's RNG cursor is where it always was; a draw for more.
+  state.firstPlayer = seats.length === 2 ? (coin(state) ? "P1" : "P2") : seats[randInt(state, seats.length)];
   // §4: the region's Field spell is permanently active for BOTH sides — no
   // cost, no duration. `fieldBonus` keys on the card's own owner, so this needs
   // one entry per player rather than one shared entry, or only half the board

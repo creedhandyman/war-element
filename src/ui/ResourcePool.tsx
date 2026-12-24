@@ -1,5 +1,5 @@
 import type { GameState, PlayerId } from "../engine";
-import { enemyOf } from "../engine";
+import { enemyOf, seatsOf } from "../engine";
 import { POI_GOLD } from "../data/domination";
 
 export function ResourcePool(props: { game: GameState; player: PlayerId }) {
@@ -7,7 +7,7 @@ export function ResourcePool(props: { game: GameState; player: PlayerId }) {
   const me = game.players[player];
   const opp = game.players[enemyOf(player)];
   const twoP = (game.humans ?? ["P1"]).length > 1;
-  const oppLbl = twoP ? enemyOf(player) : "Opp";
+  const oppLbl = twoP || seatsOf(game).length > 2 ? enemyOf(player) : "Opp";
   // Income RAMPS — `poolGainForRound`, the curve Magic rides — and the bonus on
   // top is the board's: Home slots stood on, or on the 7x7 the Points held.
   // This said "+1" flat, the rule from before gold grew.

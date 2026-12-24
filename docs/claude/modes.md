@@ -53,6 +53,20 @@ commits); the AI points them where they catch the most (`bestAimPick`).
 Left forward-only on purpose: Grand Finally (hits everyone anyway) and the
 row of traps. `dom-aim.test.ts` pins one card per shape.
 
+**`enemyOf` is for duels.** It answers P1 for everybody but P1, so an effect that
+asks it at a four-seat table lands on one seat or the wrong one. Ask `opponentsOf`
+/ `enemyCards`. Fixed 2026-12-23, pinned in `four-seats.test.ts`: Recon Ping, the
+network lock, Wake of the Dead and Toxic Eruption, Heatwave, Accelerator, Thorn's
+Transfusion, the opening coin, and the DEAL itself (P3 and P4's decks were never
+shuffled: the same hand every match). Wins by seat over ~130 four-way AI games
+were level before and after.
+
+Still written for two Home rows, left for the owner because each is a rule and not
+a slip: spells that pick a card or a row cannot touch the top row for P1 or the
+bottom row for everyone else (`canAoeRow`, `canSpellHitEnemy`, `canPlaceWallRow`),
+though cards lost that rule on the 7x7 on 2026-10-03; and Scorch's lasting wildfire
+and Taper's death burn hit that same row.
+
 ## Arena ladder — four three-element decks, one per rung
 
 `custom-decks.ts` gained Verdant Tide (LEAF/AQUA/DAWN), Stormfront
