@@ -3,6 +3,7 @@ import { getDef } from "../engine";
 import { CARDS, TOKENS } from "../data/cards";
 import { EL_COLOR, RARITY_STYLE } from "./shared";
 import { BattleFace } from "./BattleFace";
+import { useFlashReady } from "./use-flash-ready";
 
 /** Rarities that get an entrance. Anything below legendary lands quietly —
  *  announcing every summon would turn the fanfare into noise. */
@@ -88,6 +89,7 @@ export function SummonAnnounce({ defId, mine, at }: {
   const def = getDef(defId);
   const rar = def.rarity ? RARITY_STYLE[def.rarity] : null;
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const held = useFlashReady(cardRef);
   /** The transform that puts this card over its square, set once the hold is
    *  up. Null until then — and for good, when there is nowhere to go. */
   const [drop, setDrop] = useState<{ dx: number; dy: number; k: number } | null>(null);
@@ -106,7 +108,7 @@ export function SummonAnnounce({ defId, mine, at }: {
   }, [at]);
   return (
     <div
-      className={`announce${drop ? " dropping" : ""}`}
+      className={`announce${held === null ? "" : " go"}${drop ? " dropping" : ""}`}
       data-el={def.element}
       style={{ ["--rar" as string]: rar?.color ?? EL_COLOR[def.element] }}
     >

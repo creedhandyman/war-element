@@ -18,11 +18,11 @@
  *
  *  COST WHEN IDLE IS ZERO. The ticker only runs while something is alive and
  *  stops on the frame the last spark dies, so between spells there is no
- *  render loop at all — and the canvas is hidden, out of the compositor, until
- *  something draws again (see `wake`). The module itself is a lazy chunk (see
+ *  render loop at all — and what is on screen is an empty 2D canvas (`present`),
+ *  or on desktop a hidden one (see `wake`). The module itself is a lazy chunk (see
  *  use-spell-impacts.ts): a player who never sees a spell hit never downloads
  *  Pixi. */
-import { Application, Container, Graphics, Matrix, Particle, ParticleContainer, Sprite, Texture } from "pixi.js";
+import { Application, Container, Graphics, Matrix, Particle, ParticleContainer, Sprite, Texture, UPDATE_PRIORITY } from "pixi.js";
 import type { Element, StatusKind } from "../../engine";
 import { LOOKS, lookFor } from "./looks";
 import { platePoint } from "./looks/base";
@@ -292,18 +292,39 @@ export async function createImpactLayer(host?: LayerHost): Promise<ImpactLayer> 
     if (host) throw err;
     return noopLayer();
   }
-  /** Shown only while it draws — see `wake`. The page's canvas is set here;
-   *  a worker's belongs to the page, which is told. */
-  let setVisible: (visible: boolean) => void;
+  /** Shown only while it draws — see `wake`. A worker's canvas belongs to the
+   *  page, which is told; the page's own is never hidden (below). */
+  let setVisible: (visible: boolean) => void = () => {};
+  /** Put the frame just drawn on screen. */
+  let present: () => void = () => {};
+  let onScreen: HTMLCanvasElement | null = null;
   if (host) {
     setVisible = host.setVisible;
   } else {
-    const canvas = app.canvas;
-    canvas.className = "vfx-layer";
-    canvas.setAttribute("aria-hidden", "true");
-    canvas.style.visibility = "hidden"; // idle until the first effect wakes it
-    document.body.appendChild(canvas);
-    setVisible = (visible) => { canvas.style.visibility = visible ? "visible" : "hidden"; };
+    // THE WEBGL CANVAS IS NEVER ON SCREEN (owner, 2026-12-24: "so many black
+    // frames in battle", the second report from a phone). A full-screen WebGL
+    // canvas can be shown with an empty buffer, and hiding it between effects
+    // to avoid that took a full-screen surface out of the page and put it back
+    // on every hit, which phones flash black for too. So the page shows a plain
+    // 2D canvas instead, always there, and each finished frame is copied to it.
+    // A 2D canvas keeps its picture: there is no empty buffer to show.
+    const shown = document.createElement("canvas");
+    const ctx = shown.getContext("2d");
+    if (!ctx) {
+      app.destroy(true);
+      return noopLayer();
+    }
+    shown.className = "vfx-layer";
+    shown.setAttribute("aria-hidden", "true");
+    document.body.appendChild(shown);
+    onScreen = shown;
+    present = () => {
+      const { width, height } = app.canvas;
+      // Setting a canvas's size clears it, so only when it changed.
+      if (shown.width !== width || shown.height !== height) { shown.width = width; shown.height = height; }
+      else ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(app.canvas, 0, 0);
+    };
   }
 
   const tex = dotTexture();
@@ -1461,7 +1482,9 @@ export async function createImpactLayer(host?: LayerHost): Promise<ImpactLayer> 
 
   let lastCount = 0;
 
-  /** SHOWN ONLY WHILE IT DRAWS. Idle, the canvas is hidden: between actions it
+  /** SHOWN ONLY WHILE IT DRAWS. This is the worker's canvas; the page's own
+   *  layer copies its frames to one that never leaves the screen (`present`),
+   *  and `setVisible` does nothing there. Idle, the canvas is hidden: between actions it
    *  has nothing to show, and a full-screen WebGL canvas left in the compositor
    *  with no fresh frame is a known source of a one-frame BLACK flash on phones
    *  — its drawing buffer is discarded after every present
@@ -1477,6 +1500,7 @@ export async function createImpactLayer(host?: LayerHost): Promise<ImpactLayer> 
       lastCount = live.length;
     }
     app.render();
+    present();
     setVisible(true);
     app.ticker.start();
   }
@@ -1548,6 +1572,9 @@ export async function createImpactLayer(host?: LayerHost): Promise<ImpactLayer> 
     }
   }
   app.ticker.add(update);
+  // After the renderer's own listener (LOW), in the same task: a WebGL buffer is
+  // only good to copy until the browser takes it.
+  app.ticker.add(() => present(), undefined, UPDATE_PRIORITY.UTILITY);
 
   /** A damage burst at a point — the element's own, or an icy card's ice. */
   function impactAt(x: number, y: number, element: Element, strength = 1, variant?: LookVariant) {
@@ -1603,6 +1630,7 @@ export async function createImpactLayer(host?: LayerHost): Promise<ImpactLayer> 
     destroy() {
       app.ticker.stop();
       app.destroy(true, { children: true });
+      onScreen?.remove();
     },
   };
 }

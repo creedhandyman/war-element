@@ -258,6 +258,29 @@ Worker:
   `vfx-worker.test.ts` drives the page's side against a fake worker and pins
   the wiring.
 
+### Black frames in battle — what was found (owner, 2026-10-15 and 2026-12-24)
+
+Recorded frame by frame on a phone-sized window at 4x CPU slowdown. **Never
+confirmed on a real phone**: the first cause was seen in the recording, the
+second is reasoned from it.
+
+- **The spell flash and the summon announcement cut to black.** Their first
+  frame took longer to build than their 180 ms fade, so the board froze 0.4 s
+  and then went to its darkest in ONE frame, round an empty hole where the art
+  was still decoding. Now `use-flash-ready.ts` mounts them paused at opacity
+  0.01 (at 0 the browser does not draw them, so nothing is warmed up), waits for
+  the art (200 ms at most) and two frames, then runs. The wait comes out of the
+  flash's own length, so it is never cut off. The dimming went from 82-94%
+  black to 50-70%, and the bursts lost their `filter: blur`. After: the same
+  flash fades over about six frames with its art in place.
+- **The effects canvas left and rejoined the page on every hit** (4 times in 14
+  s), a full-screen surface each time. On the page's path (phones) the WebGL
+  canvas is now never on screen: a plain 2D canvas that is always there gets a
+  copy of each finished frame (`present` in `impact-layer.ts`). The desktop
+  worker path still hides and shows its own.
+- **Do not** put a full-screen `filter: blur` or a near-black scrim back on
+  something that appears mid-battle, and do not toggle a full-screen layer.
+
 What the worker does NOT change: every main frame the page still makes (a
 board step, a card sliding) re-styles each running CSS animation, so the rule
 above stands.

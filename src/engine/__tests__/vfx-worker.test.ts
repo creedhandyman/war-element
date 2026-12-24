@@ -266,11 +266,26 @@ describe("the wiring", () => {
   });
 
   it("the layer reaches for the page only on the page", () => {
-    // The texture canvases: the page's kind, or an OffscreenCanvas in a worker.
-    expect(LAYER.match(/document\.createElement/g)).toHaveLength(1);
+    // The canvas it shows, made only without a host; and the texture canvases:
+    // the page's kind, or an OffscreenCanvas in a worker.
+    expect(LAYER.match(/document\.createElement/g)).toHaveLength(2);
+    expect(LAYER.indexOf('const shown = document.createElement("canvas")')).toBeGreaterThan(LAYER.indexOf("if (host) {"));
     expect(LAYER).toMatch(/if \(typeof document !== "undefined"\) \{\s*const c = document\.createElement\("canvas"\)/);
     // With a host, a failed start must throw: the page has somewhere to go.
     expect(LAYER).toMatch(/catch \(err\) \{\s*if \(host\) throw err;\s*return noopLayer\(\);/);
+  });
+
+  // BLACK FRAMES ON A PHONE (owner, 2026-12-24, the second report). A WebGL
+  // canvas over the whole screen can be shown empty, and hiding it between hits
+  // flashes too. The page shows a 2D canvas that is always there, and never the
+  // WebGL one.
+  it("the page's layer never puts the WebGL canvas on screen, nor hides what it shows", () => {
+    expect(LAYER).not.toMatch(/appendChild\(app\.canvas\)|const canvas = app\.canvas/);
+    expect(LAYER).not.toMatch(/style\.(visibility|display)/);
+    expect(LAYER).toMatch(/drawImage\(app\.canvas, 0, 0\)/);
+    // Copied in the task that drew it: after the renderer (LOW), and on waking.
+    expect(LAYER).toMatch(/ticker\.add\(\(\) => present\(\), undefined, UPDATE_PRIORITY\.UTILITY\)/);
+    expect(LAYER).toMatch(/app\.render\(\);\s*present\(\);/);
   });
 
   it("the build emits the worker as a module (Pixi splits its renderer into chunks)", () => {

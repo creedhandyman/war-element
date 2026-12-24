@@ -563,3 +563,33 @@ describe("the story map's roads keep their width", () => {
     }
   });
 });
+
+// A SPELL OR A BIG SUMMON IS NOT A BLACK SCREEN (owner, 2026-12-24: "so many
+// black frames in battle make it smooth"). The two full-screen flashes were
+// 82-94% black, blurred every frame, and ran their fade while the first frame
+// was still being built, so the screen froze and then cut to black.
+describe("the full-screen flashes dim the board and fade in", () => {
+  const rule = (sel: string) => {
+    const at = CSS.search(new RegExp(`(^|\\n)\\${sel} \\{`));
+    expect(at, `no rule for ${sel}`).toBeGreaterThan(-1);
+    return CSS.slice(at, CSS.indexOf("}", at));
+  };
+
+  it("no scrim is darker than 70% black", () => {
+    for (const sel of [".castflash", ".announce"]) {
+      const blacks = [...rule(sel).matchAll(/rgba\(4,\s*4,\s*8,\s*([\d.]+)\)/g)].map((m) => Number(m[1]));
+      expect(blacks.length, sel).toBe(2);
+      expect(Math.max(...blacks), sel).toBeLessThanOrEqual(0.7);
+    }
+  });
+
+  it("nothing on them is blurred, and they wait paused until they can be drawn", () => {
+    for (const sel of [".castflash", ".castflash-burst", ".castflash-card", ".announce", ".announce-burst", ".announce-stack"])
+      expect(rule(sel), sel).not.toContain("filter:");
+    expect(CSS).toMatch(/\.castflash:not\(\.go\), \.castflash:not\(\.go\) \*, \.announce:not\(\.go\), \.announce:not\(\.go\) \* \{ animation-play-state: paused; \}/);
+    // Paused at 1%, not 0: a fully clear layer is skipped, and its first real
+    // frame would be built during the fade after all.
+    for (const k of ["castflash-scrim", "castflash-burst", "castflash-card", "announce-scrim", "announce-in"])
+      expect(CSS.slice(CSS.indexOf(`@keyframes ${k} `)), k).toMatch(/^[^}]*?0% \{[^}]*opacity: 0\.01/);
+  });
+});

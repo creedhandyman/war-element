@@ -297,7 +297,7 @@ import { MatchHistory } from "./MatchHistory";
 import { mvpScore } from "./MatchReport";
 import { hasReplay, loadReplay, newMatchId, saveMatch } from "../data/match-history";
 import type { Replay } from "../engine/replay";
-import { cardArtSrc, cardThumbSrc, EL_COLOR, EL_ICON, SEAT_SUIT, type PendingBattle, type Selection } from "./shared";
+import { cardArtSrc, cardThumbSrc, EL_COLOR, EL_ICON, SEAT_SUIT, spellThumbSrc, type PendingBattle, type Selection } from "./shared";
 import { EdgeName, EdgeRim, EdgeStats } from "./EdgeFace";
 import { AI_SKILLS, SKILL_PROFILES } from "../engine/skill";
 import type { AiSkill } from "../engine/skill";
@@ -2105,6 +2105,13 @@ export function App() {
   // board (see use-spell-impacts.ts). `view` decides whether a trap being
   // hidden may be drawn at all — only when it is this screen's own.
   useSpellImpacts(game, started, castFlash !== null, view);
+  // The small copy of every spell in the match, fetched before one is cast: it
+  // is what the cast flash shows while the full picture is still on its way.
+  useEffect(() => {
+    if (!started) return;
+    const ids = new Set(Object.values(game.players).flatMap((p) => p?.spellbook.map((s) => s.defId) ?? []));
+    for (const id of ids) new Image().src = spellThumbSrc(id);
+  }, [started]); // eslint-disable-line react-hooks/exhaustive-deps -- the books are dealt once, at the start
   /** The Flow Change menu waits for what the summon did to be seen. */
   const flowReady = useFlowReady(game, castFlash !== null || announce !== null || strike !== null);
   /** The board reads foils per SEAT. Online both seats are known because the
