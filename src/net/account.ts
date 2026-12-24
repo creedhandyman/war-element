@@ -137,13 +137,24 @@ export function localBundle(): SaveBundle {
  *
  *  Keys ABSENT from the bundle are removed, not left alone: restoring a save
  *  that has no squads must not leave the previous player's squads on the
- *  device. "Restore" means the device looks like the save, not like a mixture. */
-export function applyBundle(b: SaveBundle): void {
-  for (const k of SAVE_KEYS) {
-    try {
-      if (b.keys[k] != null) localStorage.setItem(k, b.keys[k]);
-      else localStorage.removeItem(k);
-    } catch { /* ignore */ }
+ *  device. "Restore" means the device looks like the save, not like a mixture.
+ *
+ *  ALL OR NOTHING, for the same reason, and false when it was nothing. A write
+ *  refused half way (storage full) used to be skipped over in silence: the
+ *  caller then recorded the cloud save as synced, and the next autosave pushed
+ *  the mixture over it. */
+export function applyBundle(b: SaveBundle): boolean {
+  const before = SAVE_KEYS.map((k) => [k, read(k)] as const);
+  try {
+    // Removals first: they are what makes room.
+    for (const k of SAVE_KEYS) if (b.keys[k] == null) localStorage.removeItem(k);
+    for (const k of SAVE_KEYS) if (b.keys[k] != null) localStorage.setItem(k, b.keys[k]);
+    return true;
+  } catch {
+    // Emptied before refilling, so what fitted a moment ago fits again.
+    for (const [k] of before) write(k, null);
+    for (const [k, v] of before) if (v != null) write(k, v);
+    return false;
   }
 }
 

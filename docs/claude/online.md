@@ -93,6 +93,13 @@ Four decisions worth not re-litigating:
   different modules read those keys at boot and re-seeding them by hand is four
   chances to miss one.
 
+**A save that cannot be read is kept (`data/save-rescue.ts`):** the campaign, the
+squads and the old deck list each get their raw text put aside before anything
+writes over it, and the player is told (`SaveNotice.tsx`). A lost save also sets
+the autosave baseline to one no cloud save matches, so autosave asks. `applyBundle`
+is all or nothing: a restore that does not fit changes nothing and returns false.
+Settings, auto-attack defaults and match history are not kept: nobody would miss them.
+
 `we_music_muted` is deliberately NOT synced: it is a property of the device, and
 carrying it would mean muting the game on a phone because it was muted on a
 laptop. Progress travels; preferences stay.

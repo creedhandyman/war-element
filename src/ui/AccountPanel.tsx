@@ -163,7 +163,10 @@ export function AccountPanel(props: {
 
   function doRestore() {
     if (!cloud) return;
-    applyBundle(cloud);
+    if (!applyBundle(cloud)) {
+      setMsg({ text: "There was no room on this device for the cloud save. Nothing was changed.", bad: true });
+      return;
+    }
     noteSynced(cloud);
     props.onRestored();
     setMsg({ text: "Restored from the cloud." });

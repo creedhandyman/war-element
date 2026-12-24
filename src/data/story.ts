@@ -22,7 +22,7 @@ import type { GauntletState } from "./gauntlet";
 import type { DraftGroup, DraftRun } from "./draft";
 import { playerLevel } from "./player";
 import { rewindLevelSeen } from "./levels";
-import { keepUnreadable, mayWriteStory, saveWasReadable } from "./save-rescue";
+import { keepUnreadable, mayWrite, saveWasReadable } from "./save-rescue";
 import type { LadderState } from "./matchmaker";
 
 // ── shape ───────────────────────────────────────────────────────────────────
@@ -4160,7 +4160,7 @@ export function spendTame(save: StorySave, cardId: string): StorySave {
 
 export function saveStory(save: StorySave): void {
   // An unreadable save is on disk and there was no room for a copy of it.
-  if (!mayWriteStory()) return;
+  if (!mayWrite("story")) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
   } catch {

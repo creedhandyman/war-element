@@ -34,7 +34,9 @@ function read(): MatchSummary[] {
   try {
     const raw = localStorage.getItem(LIST_KEY);
     const list = raw ? (JSON.parse(raw) as MatchSummary[]) : [];
-    return Array.isArray(list) ? list : [];
+    // An entry that is not a match would throw in `saveMatch`, on every match
+    // after it, for as long as it sat in the list.
+    return Array.isArray(list) ? list.filter((m) => !!m && typeof m === "object" && typeof m.id === "string") : [];
   } catch {
     return [];
   }

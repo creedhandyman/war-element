@@ -5,6 +5,7 @@
 // the deterministic engine reducer).
 
 import { CARDS, CARD_INDEX } from "./cards";
+import { keepUnreadable, mayWrite, saveWasReadable } from "./save-rescue";
 import { legalSpellIds, MAX_SPELLBOOK, MAX_SPELLBOOK_LARGE } from "../engine/spells";
 import type { CardDef } from "../engine/types";
 
@@ -1882,13 +1883,18 @@ export function validateDeck(cards: string[], boardSize = 4): DeckValidation {
 /** Read all saved decks, dropping any that reference cards that no longer exist
  *  (so removing a card from the game can't brick the picker). */
 export function loadCustomDecks(): CustomDeck[] {
+  let raw: string | null;
+  try { raw = localStorage.getItem(STORAGE_KEY); } catch { return []; }
+  if (!raw) { saveWasReadable("decks"); return []; }
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
     const parsed = JSON.parse(raw) as CustomDeck[];
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter((d) => d && typeof d.id === "string" && typeof d.name === "string" && Array.isArray(d.cards))
+    if (!Array.isArray(parsed)) throw new Error("not a deck list");
+    const read = parsed
+      .filter((d) => d && typeof d.id === "string" && typeof d.name === "string" && Array.isArray(d.cards));
+    // Same rule as `loadSquads`: a deck that is dropped here is gone at the next save.
+    if (read.length < parsed.length) keepUnreadable(raw, "decks");
+    else saveWasReadable("decks");
+    return read
       // `suit` was a deck's hero pin. Heroes are gone, so an old save's pin is
       // dropped here rather than carried forward.
       .map(({ suit: _retired, ...d }: CustomDeck & { suit?: unknown }) => ({
@@ -1897,11 +1903,13 @@ export function loadCustomDecks(): CustomDeck[] {
         spells: sanitizeSpells(d.spells),
       }));
   } catch {
+    keepUnreadable(raw, "decks");
     return [];
   }
 }
 
 function persist(decks: CustomDeck[]): void {
+  if (!mayWrite("decks")) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(decks));
   } catch {

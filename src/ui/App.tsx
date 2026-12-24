@@ -240,7 +240,7 @@ import { autoPrefFor } from "./auto-prefs";
 import { DOMINATION_7X7, newDomination } from "../data/domination";
 import { FOIL_STATS, foilStatsFromLedger, type FoilStat } from "../data/foils";
 import { deckCodeFromUrl } from "../data/deck-code";
-import { absorbLegacy, loadSquads, loanerOffered, seatRefusal, squadUsableIn, type Squad } from "../data/squads";
+import { absorbLegacy, legacyPending, loadSquads, loanerOffered, seatRefusal, squadUsableIn, type Squad } from "../data/squads";
 import { STORY_DEADLOCK_ROUNDS, STORY_ROUND_CAP, markSeen, newHero, rawStoredLoadouts } from "../data/story";
 import { limitStall } from "../data/stall";
 import { EVENT_DECKS, completeEvent, eventForDeck, type GameEvent } from "../data/events";
@@ -869,7 +869,7 @@ export function App() {
     // itself so a deleted squad cannot be resurrected on the next boot.
     // RAW, not loadStory(): that one trims a team to the cards you currently own,
     // which would delete from the merge the very lineups the merge exists to keep.
-    absorbLegacy(loadCustomDecks(), rawStoredLoadouts());
+    if (legacyPending()) absorbLegacy(loadCustomDecks(), rawStoredLoadouts());
     return loadSquads();
   });
   const [builderOpen, setBuilderOpen] = useState(false);

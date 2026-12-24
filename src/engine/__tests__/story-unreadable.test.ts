@@ -86,12 +86,13 @@ describe("a story save that cannot be read", () => {
     full = true;
     saveStory(addShards(loadStory(), 5));
     expect(store.get(KEY)).toBe(torn());
-    expect(saveNotice()).toEqual({ raw: torn(), kept: false });
+    expect(saveNotice()).toEqual({ what: "story", raw: torn(), kept: false });
     // Told, and choosing to go on, is what lets the new campaign be saved.
     dismissSaveNotice();
-    saveStory(addShards(loadStory(), 5));
-    expect(store.get(KEY)).toBe(torn()); // ...but a reload still finds it unread, and asks again
-    dismissSaveNotice();
+    // Said once per launch. The app reads the save again in the middle of a
+    // session (`recordAiMatch`), and asking a second time there would have
+    // stopped the campaign saving with nothing on screen to say so.
+    loadStory();
     saveStory(newSave());
     expect(store.get(KEY)).toBe(JSON.stringify(newSave()));
   });
@@ -107,9 +108,9 @@ describe("a story save that cannot be read", () => {
   it("tells the player once, and only about what they have not been told", () => {
     store.set(KEY, torn());
     saveStory(loadStory());
-    expect(saveNotice()).toEqual({ raw: torn(), kept: true });
+    expect(saveNotice()).toEqual({ what: "story", raw: torn(), kept: true });
     loadStory(); // the next launch, on the new save, before they have answered
-    expect(saveNotice()).toEqual({ raw: torn(), kept: true });
+    expect(saveNotice()).toEqual({ what: "story", raw: torn(), kept: true });
     dismissSaveNotice();
     expect(saveNotice()).toBeNull();
     store.set(KEY, "null");

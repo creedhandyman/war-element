@@ -17,6 +17,7 @@
  */
 import { CARD_INDEX, getDef } from "./cards";
 import { isBuildable, sanitizeSpells } from "./custom-decks";
+import { keepUnreadable, mayWrite, saveWasReadable } from "./save-rescue";
 
 export interface Squad {
   id: string;
@@ -44,6 +45,9 @@ function sameCards(a: readonly string[], b: readonly string[]): boolean {
   return x.every((id, i) => id === y[i]);
 }
 
+const isSquad = (s: Squad | null | undefined): s is Squad =>
+  !!s && typeof s.id === "string" && typeof s.name === "string" && Array.isArray(s.cards);
+
 /** Drop anything the build no longer has, so a renamed or retired card cannot
  *  wedge a squad. Mirrors what loadCustomDecks always did. */
 function clean(s: Squad): Squad {
@@ -66,20 +70,30 @@ function clean(s: Squad): Squad {
 }
 
 export function loadSquads(): Squad[] {
+  let raw: string | null;
+  try { raw = localStorage.getItem(STORAGE_KEY); } catch { return []; }
+  if (!raw) { saveWasReadable("squads"); return []; }
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
     const parsed = JSON.parse(raw) as { squads?: Squad[] };
-    const list = Array.isArray(parsed?.squads) ? parsed.squads : [];
-    return list
-      .filter((s) => s && typeof s.id === "string" && typeof s.name === "string" && Array.isArray(s.cards))
-      .map(clean);
+    if (!Array.isArray(parsed?.squads)) throw new Error("not a squad list");
+    const read = parsed.squads.filter(isSquad);
+    const out = read.map(clean);
+    // A squad dropped here, or left with none of its cards, is gone for good at
+    // the next save: every one of those writes this list back. One retired card
+    // out of a squad is what `clean` is for and is not a loss.
+    if (read.length < parsed.squads.length || out.some((s, i) => !s.cards.length && read[i].cards.length)) {
+      keepUnreadable(raw, "squads");
+    } else saveWasReadable("squads");
+    return out;
   } catch {
+    keepUnreadable(raw, "squads");
     return [];
   }
 }
 
 export function persistSquads(squads: Squad[]): void {
+  // Unreadable squads are on disk and there was no room for a copy of them.
+  if (!mayWrite("squads")) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, squads }));
   } catch {
@@ -262,6 +276,13 @@ export function missingNames(missing: readonly string[]): string[] {
   return missing.map((id) => (CARD_INDEX[id] ? getDef(id).name : id));
 }
 
+/** Has the one-time merge below still to happen? Asked before the old libraries
+ *  are read at all: once merged they are history, and one that has gone bad
+ *  since is nothing to alarm the player with. */
+export function legacyPending(): boolean {
+  try { return !localStorage.getItem(STORAGE_KEY); } catch { return false; }
+}
+
 /** Fold the two old libraries into this one, once.
  *
  *  Called on boot with whatever the legacy stores hold. Everything survives —
@@ -275,7 +296,7 @@ export function absorbLegacy(
   legacyDecks: readonly { id: string; name: string; cards: string[]; spells?: string[] }[],
   legacyTeams: readonly { id: string; name: string; cards: string[]; spells?: string[]; element?: string }[],
 ): Squad[] | null {
-  if (localStorage.getItem(STORAGE_KEY)) return null; // already migrated
+  if (!legacyPending()) return null; // already migrated
   if (!legacyDecks.length && !legacyTeams.length) {
     persistSquads([]); // stamp it so this never runs again
     return [];
