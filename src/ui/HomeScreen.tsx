@@ -28,7 +28,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, Image as ImageIcon, Layers, Library, Swords, Trophy } from "lucide-react";
 import {
   BLIGHT_MAX, PACK_COST, PLACED_CARDS, REGIONS, blightLevel, canCraft, craftCostOf,
-  deckCapFor, freePacks, isCleared, isHard, isOpen, type StoryRegion, type StorySave,
+  biggestDeckFor, freePacks, isCleared, isHard, isOpen, type StoryRegion, type StorySave,
 } from "../data/story";
 import { loadSquads } from "../data/squads";
 import { activeAvatar, avatarStyle, earnedAvatars, playerLevel } from "../data/player";
@@ -179,7 +179,7 @@ export function HomeScreen(props: {
    *  deck was under the ladder value, which on a fresh save meant the first
    *  screen a new player sees flagged "1/12 SHORT" for a deck the builder would
    *  then hard-cap at 1 — a warning with nowhere to go. */
-  const deckCap = deckCapFor(save.cleared);
+  const deckCap = biggestDeckFor(save);
   const deckEmpty = save.deck.length === 0;
 
   // Destructured: `props` is a fresh object every render, so a dep on it made

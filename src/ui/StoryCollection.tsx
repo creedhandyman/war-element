@@ -17,7 +17,7 @@ import { useBackLayer } from "./use-back-layer";
 import type { CardClass, Element, Keyword } from "../engine";
 import { CARDS } from "../data/cards";
 import {
-  PLACED_CARDS, bestSource, deckCapFor, foilStatsOf, isShiny, markSeen,
+  PLACED_CARDS, bestSource, biggestDeckFor, foilStatsOf, isShiny, markSeen,
   earnedByWin, recruitChance, recruitLabel, sourcesOf, type StorySave,
 } from "../data/story";
 import { cardThumbSrc, EL_COLOR, EL_ICON, ELEMENTS, RARITY_STYLE } from "./shared";
@@ -90,7 +90,7 @@ export function StoryCollection(props: {
   useBackLayer(detailId !== null, () => setDetailId(null));
   const owned = useMemo(() => new Set(save.collection), [save.collection]);
   const inDeck = useMemo(() => new Set(save.deck), [save.deck]);
-  const cap = deckCapFor(save.cleared);
+  const cap = biggestDeckFor(save);
 
   // The denominator is what the campaign can actually GIVE you, not the whole
   // 300-card set — otherwise the counter reads as permanently broken while the

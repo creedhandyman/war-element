@@ -318,10 +318,10 @@ import { browserBackStack } from "./back-stack";
 import { useBackLayer } from "./use-back-layer";
 import { RotateGate, usePortraitGate } from "./PortraitLock";
 import {
-  PLAYER_DEPLOY, ENEMY_DEPLOY, REGIONS, applyClear, boardForNode, buildFormation, capForNode,
+  PLAYER_DEPLOY, ENEMY_DEPLOY, REGIONS, applyClear, boardForNode, buildFormation, playerCapForNode,
   THRONE_HEAD_START, THRONE_HOLD_ROUNDS, throneSeatedCard,
   loadStory, isFirstBattle, addShards, awardShards, heroBookFor, SHARDS_PER_WIN, onlineMatchShards,
-  everCleared, freePacks, isHard, borderBossFor, borderBossScale, startHardMode, resumeHardMode, fightBoardFor, fightCap,
+  everCleared, freePacks, isHard, borderBossFor, borderBossScale, startHardMode, resumeHardMode, fightBoardFor,
   type StoryNode,
   isRegionOpen, poolForRegion, recruitablePool,
   regionOfNode, regionsOpenedBy, rollRecruits, saveStory, THRONE_OPENING_STACK, type StorySave, heroSpellShelf,
@@ -1025,7 +1025,7 @@ export function App() {
   // builds to the set piece. A flat `max(STANDARD_CAP, …)` floor said 20 in
   // Act I while every Act I fight fields 12.
   const storyBuilderCap = Math.min(
-    Math.max(...region.nodes.map((n) => capForNode(story.cleared, region, n))),
+    Math.max(...region.nodes.map((n) => playerCapForNode(story, region, n))),
     storyBuilderOwned.length || Number.POSITIVE_INFINITY,
   );
   /** The biggest BOARD this region can ask for, by the same reasoning as the
@@ -1051,13 +1051,12 @@ export function App() {
    *  two, and it is the only one where the number on screen is the number the
    *  fight will use. */
   const prepRegion = prepNode ? (regionOfNode(prepNode.id) ?? region) : null;
-  // A Hard border boss is the exception to the ladder: it takes a full Tower
-  // deck (`fightCap`) on the Tower's board (`fightBoardFor`), and a builder
-  // sized by the ladder would not let that deck be built.
-  const prepBoss = prepNode ? borderBossFor(story, prepNode) : null;
+  // Hard's 5x5 fights and border bosses take a full deck whatever the ladder
+  // says (`playerCapForNode`), and a builder sized by the ladder would not let
+  // that deck be built.
   const builderCap = prepNode && prepRegion
     ? Math.min(
-        prepBoss ? fightCap(story, prepRegion, prepNode) : capForNode(story.cleared, prepRegion, prepNode),
+        playerCapForNode(story, prepRegion, prepNode),
         storyBuilderOwned.length || Number.POSITIVE_INFINITY,
       )
     : storyBuilderCap;

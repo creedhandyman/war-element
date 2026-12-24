@@ -15,7 +15,7 @@ import { getDef } from "../data/cards";
 import { getSpell, spellCapForBoard } from "../engine/spells";
 import {
   regionFill,
-  borderBossFor, borderBossScale, deckCapFor, deckForRegion, fieldedBy, fightBoardFor, fightCap, isGate, loadoutLegal, localCards,
+  biggestDeckFor, borderBossFor, borderBossScale, deckForRegion, fieldedBy, fightBoardFor, fightCap, isGate, loadoutLegal, localCards,
   isHard, packSquad, packableFor, poolForRegion, rememberDeck,
   squadFor, squadIsExplicit, squadIsOfferable, squadLimitFor,
   type StoryNode, type StoryRegion, type StorySave, STANDARD_CAP, bookForLoadout,
@@ -61,7 +61,7 @@ export function StoryPrep(props: {
   // holding this border — it is standing right there.
   const stable = tamedRoster(save.tamed).filter((t) => t.boss.cardId !== boss);
   const [ally, setAlly] = useState<string | null>(null);
-  const ladder = deckCapFor(save.cleared);
+  const ladder = biggestDeckFor(save);
   // The squad: away from home you field what you packed and nothing else, so
   // every "which cards do I have" question below reads the POOL, not the whole
   // collection. At home the pool IS the collection and none of this shows —

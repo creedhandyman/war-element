@@ -12,7 +12,7 @@ import {
   BIG_BATTLE_KINDS, BLIGHT_MAX, blightAddsFor, blightLevel, blightNodeFor, borderBossFor, borderBossScale,
   canResumeHard,
   canStartHard,
-  deckCapFor, fieldedBy, fightCap, gateCheck, isBlightNode, isCleared, isGate, isHard, isOpen, recruitLabel,
+  biggestDeckFor, fieldedBy, fightCap, gateCheck, isBlightNode, isCleared, isGate, isHard, isOpen, recruitLabel,
   isOverflow, isRegionCleared, recruitablePool, regionOfNode, terrainContested,
   type StoryNode, type StoryRegion, type StorySave,
 } from "../data/story";
@@ -145,7 +145,7 @@ export function StoryMap(props: {
         <div className="story-stats">
           <span><b>{done}</b>/{total} fights</span>
           <span><b>{haveHere}</b>/{regionCards.length} cards</span>
-          <span>squad of <b>{deckCapFor(save.cleared)}</b></span>
+          <span>squad of <b>{biggestDeckFor(save)}</b></span>
           {blight > 0 && (
             <span
               className="story-blight"

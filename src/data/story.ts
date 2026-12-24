@@ -1414,10 +1414,9 @@ export function packSquad(save: StorySave, region: StoryRegion, cards: string[])
  *  a gate asking for the ladder's 15 while the player can field 14 is a gate
  *  nobody can pass. Reading the pool means the demand is always satisfiable.
  *
- *  A Hard border boss is the exception to the ladder: it takes a full Tower
- *  deck (`BORDER_BOSS_DECK`), whatever the rest of the run is capped at. */
+ *  Hard's 5x5 fights are the exception: see `playerCapForNode`. */
 export function fightCap(save: StorySave, region: StoryRegion, node: StoryNode): number {
-  const ceiling = borderBossFor(save, node) ? BORDER_BOSS_DECK : capForNode(save.cleared, region, node);
+  const ceiling = playerCapForNode(save, region, node);
   const pool = poolForRegion(save, region).length;
   return pool > 0 ? Math.min(ceiling, pool) : ceiling;
 }
@@ -2361,6 +2360,27 @@ export function capForNode(
   // pool is then legitimately larger than the squad.
   return Math.min(Math.max(deckCapFor(cleared), floor), ceiling);
 }
+
+/** The most cards the PLAYER may bring to this fight, before asking what they
+ *  own: `capForNode`, except that a Hard run brings a FULL deck to every fight on
+ *  the 5x5 (owner, 2026-12-23), whatever its restarted ladder says. The border
+ *  bosses already worked this way (`BORDER_BOSS_DECK`).
+ *
+ *  The player's side only. The enemy is still sized off `capForNode`, so its
+ *  squad did not grow with this. Measured on the 12 Thrones and Landmarks where
+ *  the ladder was below 30, both sides AI, a Fill deck, 20 fights each: 30% ->
+ *  43% won, and 40% with the enemy grown to match (45 cards), which is within
+ *  the noise of each other. */
+export function playerCapForNode(save: StorySave, region: StoryRegion, node: StoryNode): number {
+  if (borderBossFor(save, node)) return BORDER_BOSS_DECK;
+  if (isHard(save) && boardForNode(region, node) === 5) return BIG_BOARD_CAP;
+  return capForNode(save.cleared, region, node);
+}
+
+/** The biggest deck this save can field ANYWHERE right now, for the screens with
+ *  no fight in mind. A Hard run always has 5x5 fights to build for. */
+export const biggestDeckFor = (save: StorySave): number =>
+  isHard(save) ? BIG_BOARD_CAP : deckCapFor(save.cleared);
 
 export function deckCapFor(cleared: readonly string[]): number {
   let cap: number = CAP_LADDER[0].cap;
