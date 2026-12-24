@@ -31,7 +31,7 @@ function impossible(s: GameState): string[] {
     if (taken.has(square)) out.push(`${c.defId} and ${taken.get(square)} share a square`);
     taken.set(square, c.defId);
     if (row < 0 || col < 0 || row >= s.boardSize || col >= s.boardSize) out.push(`${c.defId} is off the board`);
-    if (s.domination && isImpassable(DOMINATION_7X7, c.pos)) out.push(`${c.defId} stands on closed ground`);
+    if (s.domination && isImpassable(DOMINATION_7X7, row, col)) out.push(`${c.defId} stands on closed ground`);
     if (!Number.isInteger(c.curHp)) out.push(`${c.defId} has ${c.curHp} HP`);
     if (c.curHp <= 0 && s.phase !== "gameover") out.push(`${c.defId} is dead and still standing`);
     if (!Number.isInteger(c.curShields) || c.curShields < 0) out.push(`${c.defId} has ${c.curShields} shields`);
@@ -163,5 +163,14 @@ describe("a random player in every seat", () => {
     expect(breakIt((g, a) => { g.cards[a].curHp = 1.5; })).toBeGreaterThan(0);
     expect(breakIt((g, a) => { g.cards[a].curShields = -1; })).toBeGreaterThan(0);
     expect(breakIt((g) => { g.players.P1.gold = NaN; })).toBeGreaterThan(0);
+    // ...and the 7x7's own rule: nothing stands on the closed squares.
+    const closed = Array.from({ length: 49 }, (_, i) => ({ row: Math.floor(i / 7), col: i % 7 }))
+      .find((at) => isImpassable(DOMINATION_7X7, at.row, at.col))!;
+    expect(closed).toBeTruthy();
+    expect(breakIt((g, a) => {
+      g.boardSize = 7;
+      g.domination = newDomination(DOMINATION_7X7);
+      g.cards[a].pos = closed;
+    })).toBeGreaterThan(0);
   });
 });

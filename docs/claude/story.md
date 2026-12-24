@@ -388,6 +388,12 @@ engine runtime and no React, so it stays testable headlessly
   Tower's own fights never set `sideScale`. Both land at 32% with Fill; the
   curves are STEEP there (Spindle 12% -> 50% between 0.50 and 0.45), so move
   them in small steps. The sweeps are in the comment.
+  **SUPERSEDED 2026-10-04: `HARD_BORDER_SCALE` is empty, every border is back at
+  100%** (owner), because a tamed boss can now come along. Measured 2026-12-23 at
+  full strength, both sides AI, a full 30-card Fill deck. Hoarfell at the Arctic
+  Gate: 0 of 40 without an ally; with one, 27 of 30 (Umbranova), 19 (Thunderfangs),
+  15 (Vulcanyx). **Spindle at the Shadow Border: 0 of 40 without, and 0 of 90 with
+  any of the three.** The five early borders ran 68-100%.
   A tower buff can wall a border overnight: re-run the borders after one.
   **The deck decides these numbers as much as the boss does**: premade decks
   trimmed to 15 cards lost to Smolder 92% of the time, where the story deck

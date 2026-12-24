@@ -337,6 +337,13 @@ because those floors are meant to expect one.
 | 3 (ally) | 60-70 | 37.5 | short — only Vulcanyx (62.5) is in band |
 | 4 (ally) | 80-90 | 66.9 | short — only Kazehaya (81.3) is in band |
 
+**Read again 2026-12-23** (8 cores, 5x5, n=256 a floor, floor 5 n=768; allies Helion,
+Vulcanyx, Umbranova for floors 3, 4, 5): floor 1 36, floor 2 59, floor 3 47, floor 4
+84, floor 5 82. Floors 2, 4 and 5 are in or beside their bands. The averages hide a
+wide spread inside a floor: Nightshrike 9, Smolder 17 and Basilisk 22 against
+Overclock 97, Thunderfangs 2 against Xilty and Vulcanyx 66, and Umbranova won all 64
+(n=64 a boss, up to ±12).
+
 Body caps were raised to allow this at all (`FLOOR1_BODY_CAP` 170 -> 300,
 `BODY_CAP_PER_FLOOR` 60 -> 90): the targets need x1.85-2.4 on most bosses and
 the old ceilings forbade it.

@@ -256,4 +256,18 @@ re-tune GALE and BORE with it. Do the two together, not this alone.
 turns. The old follow-up, letting `summonLandingRow` land past them, is NOT open in
 a duel: the owner ruled that out ("reads as cheating"). It is Void Tower only.
 
-The Tower and Story were not re-measured for the column change.
+**The Tower and Story, re-measured for the column change (2026-12-23).** Same seeds,
+the player's seat on the new AI both times, only the ENEMY old or new:
+
+```
+Story, first run     player wins  61.8 -> 64.2    n=920    +2.4 ±2.6
+Story, Hard          player wins  50.7 -> 50.0    n=920    -0.7 ±3.2
+Tower, all floors    boss wins    60.3 -> 62.8    n=1,280  +2.5 ±2.4
+  floors 1-4         each within its margin       n=256 a floor, ±5 to 7
+  floor 5            78.4 -> 82.0  n=768, fresh seeds      +3.6 ±3.0
+  Kheiringer         56.2 -> 72.4  n=192, fresh seeds     +16.1 ±7.5
+```
+
+So nothing to re-tune: the one boss that moved (Kheiringer) moved towards its
+floor's 80-90. Swap only the enemy when asking this. With both seats swapped Story
+read +5.8 for the player, most of it the stand-in player getting better.
