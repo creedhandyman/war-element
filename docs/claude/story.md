@@ -363,6 +363,12 @@ engine runtime and no React, so it stays testable headlessly
   deck from 1 up to that cross and drops the composition demand; the first
   run's gates keep their exact size. The ladder (15 at the first borders) had
   the Tower's bosses fought with half a Tower deck.
+  **Every other Hard 5x5 fight takes 30 too** (owner, 2026-12-23): two readers
+  now, `playerCapForNode` (what the player may bring; prep and the builder) and
+  `capForNode` (the ladder; the enemy squad). Screens with no fight in mind read
+  `biggestDeckFor`. Hard's 4x4 fights still climb the ladder. The enemy did not
+  grow: 30% -> 43% won over the 12 fights it moved (20 each, Fill deck, both AI),
+  against 40% with a 45-card enemy.
   **Floors 1-2 only**: floors 3+ are tuned around a tamed ally and were walls —
   Hoarfell at the Arctic Gate won 2 of 40, Spindle at the Shadow Border 0 of 40,
   and no DAWN boss cleared 8%. Each land guards its own shore: both roads into

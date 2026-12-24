@@ -14,7 +14,7 @@ import { getDef } from "../../data/cards";
 import {
   ALL_NODES, BIG_BOARD_CAP, BORDER_BOSS_BOARD, BORDER_BOSS_DECK, HARD_BORDER_BOSS, REGIONS,
   REQUIRED_THRONES, boardForNode,
-  borderBossFor, buildFormation, campaignComplete, canStartHard, capForNode, deckCapFor,
+  biggestDeckFor, borderBossFor, buildFormation, playerCapForNode, campaignComplete, canStartHard, capForNode, deckCapFor,
   everCleared, fightBoardFor, fightCap, gateCheck, hardFormationSize, heroSpellShelf, isGate,
   isHard, isOpen, loadStory, newSave, packSquad, poolForRegion, regionOfNode, saveStory,
   bookForLoadout, heroBookFor, spellsUnlockedIn, squadIsOfferable, squadLimitFor,
@@ -431,6 +431,28 @@ describe("Hard borders: a Void Tower boss on every crossing", () => {
     }
     const first = GATES[0];
     expect(deckCapFor([...first.requires]), "the ladder there is lower").toBeLessThan(BORDER_BOSS_DECK);
+  });
+
+  it("takes a full deck to every 5x5 fight on a Hard run, and nowhere else changes", () => {
+    // Owner, 2026-12-23. From the first node of the run, where the ladder is 6.
+    const fresh: StorySave = { ...hard, cleared: [] };
+    const first: StorySave = { ...fresh, hardRun: 0 };
+    let big = 0;
+    for (const node of ALL_NODES) {
+      const region = regionOfNode(node.id)!;
+      if (isGate(node)) continue;
+      const ladder = capForNode([], region, node);
+      expect(playerCapForNode(first, region, node), `${node.id}, first run`).toBe(ladder);
+      if (boardForNode(region, node) === 5) {
+        big++;
+        expect(playerCapForNode(fresh, region, node), node.id).toBe(BIG_BOARD_CAP);
+        // The player's side only: the enemy still answers to the ladder.
+        expect(buildFormation(fresh, region, node).length, node.id).toBeLessThanOrEqual(hardFormationSize(ladder));
+      } else expect(playerCapForNode(fresh, region, node), node.id).toBe(ladder);
+    }
+    expect(big).toBeGreaterThan(10);
+    expect(biggestDeckFor(fresh)).toBe(BIG_BOARD_CAP);
+    expect(biggestDeckFor(first)).toBe(deckCapFor([]));
   });
 
   it("lets any deck up to a full one cross, and asks no composition", () => {
