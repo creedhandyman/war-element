@@ -137,7 +137,7 @@ describe("spells the AI could never choose", () => {
   const reconBoard = (casters: number) => {
     const s = prepWith("bolt_recon_ping", 3);
     for (let i = 0; i < casters; i++) {
-      place(s, "bolt_thunder", "P2", 1, i * 2); // Special: 2 magic, strike 7 + splash
+      place(s, "bolt_thunder", "P2", 1, i * 2); // Special: 2 magic, strike 9 + splash
       place(s, "leaf_greegon", "P1", 2, i * 2, { curHp: 900, maxHp: 900, curShields: 0 });
     }
     return s;

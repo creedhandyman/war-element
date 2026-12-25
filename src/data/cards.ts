@@ -3948,9 +3948,13 @@ export const CARDS: CardDef[] = [
       // half the 14.0 that got it cut, and close to Skyrend's 7.8 rather than
       // to the old outlier. The 7 up front is untouched, and so is the shape:
       // the graze is bigger, it is still a graze.
-      params: { dmg: 7, splash: 4 },
+      //
+      // 7/4 -> 9/5 (owner, 2026-12-25: +2 on the hit, "5 on the splash").
+      // Three neighbours now make 9+15=24, 12 per magic: a step under the 14.0
+      // above. If Thunder runs away with games, trim the splash first.
+      params: { dmg: 9, splash: 5 },
       targetSide: "enemy",
-      text: "Deal 7 DMG to a target and 4 DMG to each adjacent opponent.",
+      text: "Deal 9 DMG to a target and 5 DMG to each adjacent opponent.",
     },
   },
   {
