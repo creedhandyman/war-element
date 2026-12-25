@@ -55,6 +55,7 @@ import { BOLT_EPICS } from "./bolt/epics";
 import { LEAF_EPICS } from "./leaf/epics";
 import { AQUA_EPICS } from "./aqua/epics";
 import { DUSK_EPICS } from "./dusk/epics";
+import { PYRO_EPICS } from "./pyro/epics";
 
 const ALL: Record<string, Signature | null> = {
   leaf_oakgre: OAKGRE,
@@ -114,6 +115,7 @@ const ALL: Record<string, Signature | null> = {
   ...LEAF_EPICS,
   ...AQUA_EPICS,
   ...DUSK_EPICS,
+  ...PYRO_EPICS,
 };
 
 export const SIGNATURES: Readonly<Record<string, Signature>> = Object.fromEntries(
