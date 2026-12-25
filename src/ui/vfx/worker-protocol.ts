@@ -14,9 +14,10 @@ import type { LookVariant } from "./looks/types";
  *  anyway. One rule for both places the layer can run. */
 export const layerResolution = (devicePixelRatio: number) => Math.min(devicePixelRatio || 1, 2);
 
-/** How a signature move plays on the page's side: board shake and the lunge.
+/** How a signature move plays on the page's side: board shake, the lunge, and
+ *  how long (s) the game holds for its landing.
  *  The page asks synchronously, so the worker sends the whole table once. */
-export type SignatureMeta = { shake: number; lunge: boolean };
+export type SignatureMeta = { shake: number; lunge: boolean; settle: number };
 
 export type ToWorker =
   | { t: "init"; canvas: OffscreenCanvas; width: number; height: number; resolution: number }

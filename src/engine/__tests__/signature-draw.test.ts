@@ -1,30 +1,22 @@
 // EVERY SIGNATURE DRAWS WHAT THE GAME HANDS IT. Each signature was drawn in a
 // lab against hand-made moments; this casts every mythic's and legendary's
-// Special through the real engine (a crowded 5x5 board, then one with a kill),
-// reads the step the way the game does (spell-fx), and runs the signature's
-// delivery and landing to the end against stand-in tools. Nothing may throw,
-// and no geometry or alpha may be NaN. The layer drops an effect that throws
-// (impact-layer `dropped`), so a bug here would show in play only as a move
-// that silently does not happen. Bosses fire on their own clock rather than as
-// a cast, and are left out.
+// Special — and every epic's, and every rare's Talent — through the real engine
+// (cast-signature.ts: a crowded 5x5 board, one with a kill, one with the way
+// ahead clear, from either seat), reads the step the way the game does
+// (spell-fx), and runs the signature's delivery and landing to the end against
+// stand-in tools. Nothing may throw, and no geometry or alpha may be NaN. The
+// layer drops an effect that throws (impact-layer `dropped`), so a bug here
+// would show in play only as a move that silently does not happen. Bosses fire
+// on their own clock rather than as a cast, and are left out.
 import { describe, expect, it } from "vitest";
-import { applyIntent } from "../phases";
-import { canFireSpecial, validSpecialTargets } from "../rules";
 import { CARDS, TOKENS, getDef } from "../../data/cards";
-import { cardAttack, cardAttackEffects, type SpellFx } from "../../ui/vfx/spell-fx";
 import { SIGNATURES } from "../../ui/vfx/signatures";
-import type { SigMoment } from "../../ui/vfx/signatures/types";
 import type { FxTools } from "../../ui/vfx/looks/types";
-import type { CardInstance, GameState, Intent } from "../types";
-import { bigPrepState, place, unmask } from "./helpers";
+import type { PlayerId } from "../types";
+import { boardRects, castMove, momentsOf, type Layout } from "./cast-signature";
 
-type At = { row: number; col: number };
-type Sig = Extract<SpellFx, { kind: "signature" }>;
 type DrawFn = (g: unknown, t: number, dt: number) => void;
 
-const SQ = 80, GAP = 6, PAD = 20;
-const rect = (a: At) => ({ x: PAD + a.col * (SQ + GAP), y: PAD + a.row * (SQ + GAP), w: SQ, h: SQ });
-const BOARD = { x: PAD, y: PAD, w: 5 * SQ + 4 * GAP, h: 5 * SQ + 4 * GAP };
 const DT = 1 / 60;
 
 /** Where in a signature a bad number came from: the first stack frame in it. */
@@ -109,98 +101,49 @@ class Stage {
   }
 }
 
-/** A crowded 5x5 board around the caster: foes near and far (three of them
- *  ROOTed, for the Specials that feed on a status), hurt allies round it. With
- *  `kill`, a 2-HP foe stands in front of it. The caster stands at the front of
- *  its side, or (`back`) one row behind it. */
-function board(defId: string, kill: boolean, back: boolean) {
-  const s = bigPrepState(7);
-  s.players.P1.magicPool = 30;
-  const def = getDef(defId);
-  const at = (def.attackType === "Melee") !== back ? { row: 3, col: 2 } : { row: 4, col: 2 };
-  const me = unmask(s, place(s, defId, "P1", at.row, at.col, { curHp: def.hp, maxHp: def.hp }));
-  const foes = kill ? [[2, 2], [0, 0]] : [[2, 1], [2, 2], [2, 3], [1, 2], [0, 1], [0, 3]];
-  foes.forEach(([row, col], i) => {
-    const hp = kill && row === 2 ? 2 : 30;
-    const f = place(s, "dusk_gool", "P2", row, col, { curHp: hp, maxHp: hp, curShields: 0 });
-    if (i < 3) f.statuses = [{ kind: "ROOT", duration: 2, power: 0 } as CardInstance["statuses"][number]];
-  });
-  for (const [row, col] of [[3, 1], [3, 3], [4, 0], [4, 4]])
-    if (row !== at.row || col !== at.col) place(s, "dusk_gool", "P1", row, col, { curHp: 10, maxHp: 30 });
-  s.phase = "battle";
-  s.prep = null;
-  s.battle = { queue: [me.instanceId], index: 0, awaitingInput: me.instanceId };
-  return { s, me };
-}
-
-/** Casts `defId`'s Special for real: the first aim the engine accepts. */
-function cast(defId: string, kill: boolean): { before: GameState; after: GameState } | string {
-  const why: string[] = [];
-  for (const back of [false, true]) {
-    const { s, me } = board(defId, kill, back);
-    const can = canFireSpecial(s, me.instanceId);
-    if (!can.ok) { why.push(can.reason ?? "cannot fire"); continue; }
-    const valid = validSpecialTargets(s, me.instanceId).map((c) => c.instanceId);
-    const n = Math.max(1, Math.min(4, Number(getDef(defId).special?.params?.targets ?? 1)));
-    const aims: Partial<Intent & { type: "BATTLE_ACTION" }>[] = [
-      ...valid.map((id) => ({ targetId: id, ...(n > 1 && valid.length > 1 ? { targetIds: valid.slice(0, n) } : {}) })),
-      ...valid.map((id) => ({ targetId: id })),
-      { targetId: me.instanceId },
-      {},
-    ];
-    for (const aim of aims) {
-      try {
-        const after = applyIntent(structuredClone(s), {
-          type: "BATTLE_ACTION", player: "P1", action: "special", ...aim, ...(defId === "bore_prism" ? { mode: "freezing" } : {}),
-        } as Intent);
-        return { before: s, after };
-      } catch (e) {
-        why.push((e as Error).message);
-      }
-    }
+/** Casts `id`, plays its signature to the end, and says what went wrong. */
+function play(id: string, layout: Layout, seat: PlayerId): string[] {
+  const where = `${id} (${layout}, ${seat})`;
+  const step = castMove(id, layout, seat);
+  // A melee card may have nobody to swing at where the way ahead is clear.
+  if (step === "No valid target" && layout === "open") return [];
+  if (typeof step === "string") return [`${where}: could not cast (${step})`];
+  // P2's cast is seen from P2's side, where the board is turned about.
+  const seen = momentsOf(step.before, step.after, boardRects(80, 6, 20, seat === "P2"));
+  if (!seen) return [`${where}: its move played no signature`];
+  if (seen.sig.key !== id) return [`${where}: played ${seen.sig.key}'s signature`];
+  const move = SIGNATURES[id], stage = new Stage(), t = stage.tools(seen.sig.element);
+  if (seen.deliver && move.deliver) {
+    const m = seen.deliver;
+    stage.guard("deliver", () => move.deliver!(t, m, 0.45));
+    stage.play(0.45);
   }
-  return [...new Set(why)].join("; ");
+  const landed = stage.now;
+  stage.guard("land", () => move.land(t, seen.land));
+  stage.play(2.5);
+  const errs = [...new Set(stage.errs)].slice(0, 3).map((e) => `${where}: ${e}`);
+  // An epic's or a Talent's is over soon after the game stops waiting for it.
+  const last = Math.max(...stage.draws.map((d) => d.end)) - landed, short = SHORT.has(getDef(id).rarity);
+  if (short && last > (move.settle ?? 1.2) + 0.3) errs.push(`${where}: still drawing ${last.toFixed(2)}s after it landed`);
+  if (!stage.draws.some((d) => d.end > landed)) errs.push(`${where}: its landing draws nothing`);
+  return errs;
 }
+const SHORT = new Set<string | undefined>(["epic", "rare"]);
 
 describe("every signature draws what a real cast hands it", () => {
+  const signed = [...CARDS, ...TOKENS].filter((c) => SIGNATURES[c.id] && !c.boss);
+
   it("casts each mythic's and legendary's Special and plays its signature cleanly to the end", () => {
-    const defs = [...CARDS, ...TOKENS];
-    const ids = Object.keys(SIGNATURES).filter((k) => defs.some((c) => c.id === k && !c.boss));
+    const ids = signed.filter((c) => !SHORT.has(c.rarity)).map((c) => c.id);
     expect(ids.length).toBeGreaterThan(80);
-    const problems: string[] = [];
-    for (const id of ids) {
-      for (const kill of [false, true]) {
-        const where = `${id}${kill ? " (kill)" : ""}`;
-        const step = cast(id, kill);
-        if (typeof step === "string") { problems.push(`${where}: could not cast (${step})`); continue; }
-        const { before, after } = step;
-        const sig = cardAttackEffects(before, after).find((f): f is Sig => f.kind === "signature");
-        if (!sig) { problems.push(`${where}: its Special played no signature`); continue; }
-        const move = SIGNATURES[id];
-        const stage = new Stage();
-        const t = stage.tools(sig.element);
-        const from = rect(sig.actor);
-        const ahead = { x: sig.dir.dc, y: sig.dir.dr };
-        // The delivery, as impact-layer `attackIn` hands it: no spawns or allies yet.
-        const atk = cardAttack(before, after);
-        if (atk?.signature === id && move.deliver) {
-          const m: SigMoment = {
-            from, to: rect(atk.lands ?? atk.actor), targets: atk.targets.map(rect), power: atk.targets.map(() => 1),
-            killed: atk.targets.map(() => false), spawned: [], allies: [], ahead, board: BOARD, arriving: false, size: SQ,
-          };
-          stage.guard("deliver", () => move.deliver!(t, m, 0.45));
-          stage.play(0.45);
-        }
-        const m: SigMoment = {
-          from, to: rect(sig.lands), targets: sig.targets.map(rect),
-          power: sig.damage.map((d) => Math.max(0.55, Math.min(2, Math.sqrt(d / 8)))), killed: sig.killed,
-          spawned: sig.spawned.map(rect), allies: sig.allies.map(rect), ahead, board: BOARD, arriving: false, size: SQ,
-        };
-        stage.guard("land", () => move.land(t, m));
-        stage.play(2.5);
-        if (stage.errs.length) problems.push(`${where}: ${[...new Set(stage.errs)].slice(0, 3).join(" / ")}`);
-      }
-    }
-    expect(problems).toEqual([]);
+    expect(ids.flatMap((id) => [...play(id, "crowd", "P1"), ...play(id, "kill", "P1")])).toEqual([]);
+  }, 120_000);
+
+  // An element to a test: a failure names it, and they are drawn an element
+  // at a time.
+  const small = signed.filter((c) => SHORT.has(c.rarity));
+  it.each([...new Set(small.map((c) => c.element))])("casts each %s epic's Special and rare's Talent, from either seat", (el) => {
+    const ids = small.filter((c) => c.element === el).map((c) => c.id);
+    expect(ids.flatMap((id) => [...play(id, "crowd", "P1"), ...play(id, "kill", "P2"), ...play(id, "open", "P1")])).toEqual([]);
   }, 120_000);
 });

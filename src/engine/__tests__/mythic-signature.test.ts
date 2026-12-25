@@ -28,6 +28,9 @@ const hurt = (s: GameState, id: string, n: number) => {
   c.fxDmgSeq = (c.fxDmgSeq ?? 0) + 1;
 };
 
+/** The cards of the third tier: an epic's Special, a rare's Talent. */
+const SMALL = (c: (typeof CARDS)[number]) => (c.rarity === "epic" && !!c.special) || (c.rarity === "rare" && !!c.talent);
+
 describe("a mythic's signature move", () => {
   it("its Special is its signature: keyed by card, with what it hit, what that cost, and who died", () => {
     const s = prepState(1);
@@ -72,9 +75,9 @@ describe("a mythic's signature move", () => {
     expect(cardAttack(s, after)?.signature).toBeUndefined();
   });
 
-  it("nor is any other card's Special, however grand", () => {
+  it("nor is a rare's Special: of a rare, only its Talent", () => {
     const s = prepState(1);
-    const b = place(s, "aqua_blackice", "P2", 1, 1);
+    const b = place(s, "void_watcher_tok", "P2", 1, 1);
     const t = place(s, "leaf_greegon", "P1", 2, 1, { curHp: 20 });
     const after = step(s, b.instanceId);
     after.cards[b.instanceId].specialCasts += 1;
@@ -152,8 +155,8 @@ describe("a mythic's signature move", () => {
     throw new Error("Kraken never fired Black Wave Crash");
   });
 
-  it("every drawn signature is a real mythic or legendary, keyed by its card id", () => {
-    const signed = new Set(CARDS.filter((c) => c.rarity === "mythic" || c.rarity === "legendary").map((c) => c.id));
+  it("every drawn signature is a real mythic's, legendary's, epic Special's or rare Talent's, keyed by its card id", () => {
+    const signed = new Set(CARDS.filter((c) => c.rarity === "mythic" || c.rarity === "legendary" || SMALL(c)).map((c) => c.id));
     for (const key of Object.keys(SIGNATURES)) expect(signed.has(key), key).toBe(true);
   });
 
@@ -188,5 +191,52 @@ describe("a mythic's signature move", () => {
   it("every mythic — each collectible and each boss — fires its own move", () => {
     const unsigned = CARDS.filter((c) => c.rarity === "mythic" && !SIGNATURES[c.id]).map((c) => c.id);
     expect(unsigned).toEqual([]);
+  });
+
+  // Owner, 2026-12-24: "create animations for each card's special attack ...
+  // the epic cards and the rare cards that have talents."
+  it("every epic's Special and every rare's Talent of a finished element is its own move", () => {
+    const done = ["DAWN"]; // an element at a time; add each as it is drawn
+    const unsigned = CARDS.filter((c) => SMALL(c) && done.includes(c.element) && !SIGNATURES[c.id]).map((c) => c.id);
+    expect(unsigned).toEqual([]);
+  });
+
+  it("an epic's basic attack keeps its element's look", () => {
+    const s = prepState(1);
+    const b = place(s, "dawn_lazor", "P2", 1, 1);
+    const t = place(s, "leaf_greegon", "P1", 2, 1, { curHp: 20 });
+    const after = step(s, b.instanceId);
+    hurt(after, t.instanceId, 5);
+    expect(sigOf(cardAttackEffects(s, after))).toEqual([]);
+    expect(cardAttack(s, after)?.signature).toBeUndefined();
+  });
+
+  it("a rare's Talent is its signature: spent once, and never counted as a Special", () => {
+    const s = prepState(1);
+    const q = place(s, "dawn_quasar", "P2", 1, 1);
+    const t = place(s, "leaf_greegon", "P1", 2, 1, { curHp: 20 });
+    const after = step(s, q.instanceId);
+    after.cards[q.instanceId].talentUsed = true;
+    hurt(after, t.instanceId, 7);
+    expect(sigOf(cardAttackEffects(s, after))[0]).toMatchObject({ key: "dawn_quasar", targets: [{ row: 2, col: 1 }] });
+    expect(cardAttack(s, after)).toMatchObject({ signature: "dawn_quasar", special: true });
+    // Its next swing, the Talent long spent, is an ordinary one.
+    const next = step(after, q.instanceId);
+    hurt(next, t.instanceId, 3);
+    expect(sigOf(cardAttackEffects(after, next))).toEqual([]);
+  });
+
+  it("a move for its own side knows whom it helped, the caster too", () => {
+    const s = prepState(1);
+    const h = place(s, "dawn_halo", "P2", 0, 1, { curHp: 5 });
+    const a = place(s, "leaf_greegon", "P2", 0, 3, { curHp: 5 });
+    place(s, "leaf_greegon", "P2", 1, 0);
+    const after = step(s, h.instanceId);
+    after.cards[h.instanceId].specialCasts += 1;
+    after.cards[h.instanceId].curHp += 4;
+    after.cards[a.instanceId].curHp += 4;
+    const [sig] = sigOf(cardAttackEffects(s, after));
+    expect(sig.aided).toEqual(expect.arrayContaining([{ row: 0, col: 1 }, { row: 0, col: 3 }]));
+    expect(sig.aided).toHaveLength(2);
   });
 });

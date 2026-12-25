@@ -71,9 +71,10 @@ export type SpellFx =
    *  lands — drawn as itself (vfx/signatures/) instead of the per-target hit
    *  marks. `key` is the card's id. `lands`: where the card ends the step (a
    *  charge or a dive moves it). `damage`/`killed` align with `targets`.
-   *  `dir`: the way the move faced (`facing`). */
+   *  `dir`: the way the move faced (`facing`). `aided`: which of its own side
+   *  it did good to (`aidedBy`). */
   | { kind: "signature"; key: string; element: Element; actor: At; lands: At; targets: At[]; damage: number[]; killed: boolean[];
-      spawned: At[]; allies: At[]; dir: Dir; arriving: boolean }
+      spawned: At[]; allies: At[]; aided: At[]; dir: Dir; arriving: boolean }
   /** A WHOLE-BOARD spell (Tsunami, Volcanic Eruption, Lightning Storm...):
    *  the set piece that sweeps the board, over and above each card's own
    *  effect. `targets` are the opposing cards it reached, which the set piece
@@ -233,7 +234,7 @@ export interface CardAttack {
   element: Element;
   /** Melee cards close the distance and strike; Ranged cards throw. */
   melee: boolean;
-  /** The heavier look: its Special fired (`specialCasts` rose), or it is a
+  /** The heavier look: its Special or its Talent fired (`castOf`), or it is a
    *  summon's designed entrance (an `onSummon` effect). DAWN's Awakening,
    *  which every DAWN card does as it lands, strikes at basic weight. */
   special: boolean;
@@ -267,16 +268,39 @@ export interface CardAttack {
 }
 
 /** A signature move's key (its card id): a MYTHIC's, when the step is its
- *  Special or the strike it makes as it lands, and a LEGENDARY's, for its
- *  Special alone (owner, 2026-10-04: "customizing the specials of the
- *  legendary cards", an element at a time). A legendary's landing strike is a
- *  different move (Snapmaw's Snare Garden is not its Devour) and keeps the
- *  element's look. vfx/signatures/ draws the ones it has; any other plays its
- *  element's look. */
-function signatureOf(a: { def: CardDef; special: boolean; arriving: boolean }): string | undefined {
-  if (!a.special) return undefined;
-  if (a.def.rarity === "mythic") return a.def.id;
-  return a.def.rarity === "legendary" && !a.arriving ? a.def.id : undefined;
+ *  Special or the strike it makes as it lands; a LEGENDARY's (owner,
+ *  2026-10-04) or an EPIC's (2026-12-24), for its Special alone; and a RARE's,
+ *  for its Talent. Any other card's landing strike is a different move
+ *  (Snapmaw's Snare Garden is not its Devour) and keeps the element's look, as
+ *  a basic attack always does. vfx/signatures/ draws the ones it has; any
+ *  other plays its element's look. */
+function signatureOf(a: { def: CardDef; special: boolean; cast?: Cast; arriving: boolean }): string | undefined {
+  switch (a.def.rarity) {
+    case "mythic": return a.special ? a.def.id : undefined;
+    case "legendary":
+    case "epic": return a.cast === "special" ? a.def.id : undefined;
+    case "rare": return a.cast === "talent" ? a.def.id : undefined;
+    default: return undefined;
+  }
+}
+
+/** What a card's turn was, when it was more than a basic attack. */
+type Cast = "special" | "talent";
+
+/** Did this step fire the card's Special (`specialCasts` rose) or its Talent
+ *  (`talentUsed`, once a game — a Talent never counts as a Special cast)? A
+ *  card the move itself took off the board (the Canister detonating, RIP
+ *  tearing off its last HP) left no counter to read, so its cast is read from
+ *  the line the engine logged as it fired. */
+function castOf(before: GameState, after: GameState, was: CardInstance): Cast | undefined {
+  const now = after.cards[was.instanceId], def = getDef(was.defId);
+  if (now) {
+    if (now.specialCasts > was.specialCasts) return "special";
+    return now.talentUsed && !was.talentUsed ? "talent" : undefined;
+  }
+  const said = (line: string) => after.log.slice(before.log.length).some((l) => l.endsWith(line));
+  if (def.special && said(` fires ${def.special.name}!`)) return "special";
+  return def.talent && !was.talentUsed && said(` uses ${def.talent.name}!`) ? "talent" : undefined;
 }
 
 /** A PROJECTILE'S SIZE IS ITS DAMAGE: its area in proportion to what it
@@ -356,9 +380,10 @@ function striker(before: GameState, after: GameState) {
     const was = before.cards[id];
     if (!was?.pos) return null;
     const now = after.cards[id];
+    const cast = castOf(before, after, was);
     return {
       id, seat: was.owner, at: was.pos, def: getDef(was.defId),
-      special: !!now && now.specialCasts > was.specialCasts, arriving: false, variant: lookVariant(was),
+      special: cast !== undefined, cast, arriving: false, variant: lookVariant(was),
       dir: facing(was, now),
     };
   }
@@ -369,7 +394,7 @@ function striker(before: GameState, after: GameState) {
   if (!card?.pos) return null;
   const def = getDef(card.defId);
   return {
-    id: card.instanceId, seat: card.owner, at: card.pos, def, special: !!def.onSummon, arriving: true, variant: lookVariant(card),
+    id: card.instanceId, seat: card.owner, at: card.pos, def, special: !!def.onSummon, cast: undefined, arriving: true, variant: lookVariant(card),
     dir: forwardDir(card.owner),
   };
 }
@@ -388,16 +413,48 @@ function facing(was: CardInstance, now: CardInstance | undefined): Dir {
 
 /** What a striker's step was aimed at: the opposing cards it reached (hurt,
  *  statused or drained) — and any that DODGED it, which changes nothing but
- *  the dodger's MISS counter, though it was still aimed. */
-function aimedAt(before: GameState, after: GameState, seat: PlayerId, reached: At[]): At[] {
+ *  the dodger's MISS counter, though it was still aimed. With `cast`, also the
+ *  ones a Special or Talent worked on without any of that (`pressed`). */
+function aimedAt(before: GameState, after: GameState, seat: PlayerId, reached: At[], cast: boolean): At[] {
   const targets = [...reached];
   for (const [id, c] of Object.entries(before.cards)) {
     if (!c.pos || c.owner === seat) continue;
     const n = after.cards[id];
-    if (n && (n.fxMiss ?? 0) > (c.fxMiss ?? 0) && !targets.some((t) => t.row === c.pos!.row && t.col === c.pos!.col))
+    if (n && ((n.fxMiss ?? 0) > (c.fxMiss ?? 0) || (cast && pressed(before, after, c, n))) &&
+        !targets.some((t) => t.row === c.pos!.row && t.col === c.pos!.col))
       targets.push(c.pos);
   }
   return targets;
+}
+
+/** A Special that works on a card without hurting it or giving it anything
+ *  new: a status it already had made longer or stronger (Hibernal, Dynamo,
+ *  Liza), its Specials locked (Hacker), an arrow called down on it for next
+ *  round (Zenith — the log names the card to both sides, so it is no secret). */
+function pressed(before: GameState, after: GameState, was: CardInstance, now: CardInstance): boolean {
+  if ((now.specialLockedRounds ?? 0) > (was.specialLockedRounds ?? 0)) return true;
+  if (now.statuses.some((st) => was.statuses.some((o) => o.kind === st.kind && (st.duration > o.duration || st.power > o.power))))
+    return true;
+  return (Object.keys(after.players) as PlayerId[]).some((p) =>
+    (after.players[p].pendingArrows ?? []).slice(before.players[p]?.pendingArrows?.length ?? 0).some((a) => a.targetId === was.instanceId));
+}
+
+/** THE SIDE'S OWN CARDS A MOVE DID GOOD TO, the caster included: healed,
+ *  plated, sped up, sharpened, cleansed, cloaked, or carried to another
+ *  square. Where each stands after the step. */
+function aidedBy(before: GameState, after: GameState, seat: PlayerId): At[] {
+  const out: At[] = [];
+  const bad = (c: CardInstance) => c.statuses.filter((st) => NEGATIVE_STATUSES.includes(st.kind)).length;
+  for (const [id, was] of Object.entries(before.cards)) {
+    const now = after.cards[id];
+    if (!was.pos || !now?.pos || was.owner !== seat) continue;
+    if (now.curHp > was.curHp || now.maxHp > was.maxHp || now.curShields > was.curShields || now.spBonus > was.spBonus ||
+        now.dmgBonus > was.dmgBonus || now.dmgBonusRound > was.dmgBonusRound || now.buffs.length > was.buffs.length ||
+        bad(now) < bad(was) || now.statuses.length - bad(now) > was.statuses.length - bad(was) ||
+        now.pos.row !== was.pos.row || now.pos.col !== was.pos.col)
+      out.push(now.pos);
+  }
+  return out;
 }
 
 /** The card that stood at `at` before a step. */
@@ -408,7 +465,7 @@ export function cardAttack(before: GameState, after: GameState): CardAttack | nu
   const a = striker(before, after);
   if (!a) return null;
   const { reached } = cardChanges(before, after, a.def.element, a.seat);
-  const targets = aimedAt(before, after, a.seat, reached);
+  const targets = aimedAt(before, after, a.seat, reached, a.special);
   if (targets.length === 0) return null;
   const lands = a.arriving ? undefined : after.cards[a.id]?.pos;
   return {
@@ -467,7 +524,7 @@ export function cardAttackEffects(before: GameState, after: GameState): SpellFx[
   // at nothing: a self-buff (Oakgre tearing free) is the move itself.
   const key = signatureOf(a);
   if (key) {
-    const targets = aimedAt(before, after, a.seat, reached);
+    const targets = aimedAt(before, after, a.seat, reached, true);
     const mine = Object.values(after.cards).filter((c) => c.pos && c.owner === a.seat && c.instanceId !== a.id);
     out.push({
       kind: "signature", key, element, actor: a.at, lands: after.cards[a.id]?.pos ?? a.at, targets,
@@ -477,7 +534,7 @@ export function cardAttackEffects(before: GameState, after: GameState): SpellFx[
         return !!card && !after.cards[card.instanceId]?.pos;
       }),
       spawned: mine.filter((c) => !before.cards[c.instanceId]).map((c) => c.pos!),
-      allies: mine.map((c) => c.pos!),
+      allies: mine.map((c) => c.pos!), aided: aidedBy(before, after, a.seat),
       dir: a.dir, arriving: a.arriving,
     });
   }

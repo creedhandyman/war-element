@@ -291,10 +291,6 @@ const OVERLAP_MS = 300;
 /** ...and is never held longer than this, however much is on screen. */
 const MAX_WAIT_MS = 1200;
 
-/** How long a mythic's signature landing holds the eye (signatures/types.ts
- *  asks each to keep to it). */
-const SIGNATURE_SETTLE_MS = 1200;
-
 /** Roughly how long an effect holds the eye, in seconds. */
 function settleOf(f: SpellFx): number {
   switch (f.kind) {
@@ -363,8 +359,10 @@ function fire(all: SpellFx[]) {
     // A MYTHIC's signature owns its landing: the per-target hit marks give way
     // to it. (Its statuses, the shields it knocked off and the damage numbers
     // still play — they mean the same thing whoever caused them.)
-    const signed = fx.some((f) => f.kind === "signature" && l.signature(f.key) !== null);
-    if (signed) busyUntil = Math.max(busyUntil, performance.now() + SIGNATURE_SETTLE_MS);
+    const signs = fx.flatMap((f) => (f.kind === "signature" ? l.signature(f.key) ?? [] : []));
+    const signed = signs.length > 0;
+    // Each says how long its landing holds the eye (signatures/types.ts).
+    for (const s of signs) busyUntil = Math.max(busyUntil, performance.now() + s.settle * 1000);
     for (const f of fx) {
       switch (f.kind) {
         case "board": {
@@ -408,7 +406,7 @@ function fire(all: SpellFx[]) {
           l.play({
             kind: "signature", key: f.key, element: f.element, from, to: squareRect(f.lands) ?? from,
             targets: hit.map((h) => h.r), power: hit.map((h) => h.p), killed: hit.map((h) => h.k),
-            spawned: rects(f.spawned), allies: rects(f.allies), ahead: aheadOf(f.actor, f.dir), board,
+            spawned: rects(f.spawned), allies: rects(f.allies), aided: rects(f.aided), ahead: aheadOf(f.actor, f.dir), board,
             arriving: f.arriving, size: Math.min(from.w, from.h),
           });
           hardest = Math.max(hardest, sig.shake);

@@ -31,7 +31,7 @@ import { drawShieldHit } from "./shield-hit";
 import { SIGNATURES } from "./signatures";
 import type { SigMoment } from "./signatures/types";
 import type { Emit, FxTools, LookVariant, Pt, Shot, SparkStyle } from "./looks/types";
-import { layerResolution } from "./worker-protocol";
+import { layerResolution, type SignatureMeta } from "./worker-protocol";
 
 /** A screen rectangle, CSS px — a square, a row, the board. */
 export interface Rect { x: number; y: number; w: number; h: number }
@@ -113,9 +113,10 @@ export interface ImpactLayer {
    *  skipped, so a busy AoE still reads as a hit on every square. */
   setCap(n: number): void;
   /** The signature drawn for a card id, if there is one (signatures/): how
-   *  hard its landing shakes the board, and whether a melee card still lunges
-   *  in its delivery. Null plays the element's look. */
-  signature(key: string): { shake: number; lunge: boolean } | null;
+   *  hard its landing shakes the board, whether a melee card still lunges in
+   *  its delivery, and how long the landing plays. Null plays the element's
+   *  look. */
+  signature(key: string): SignatureMeta | null;
   /** The viewport changed, CSS px. A layer on the page follows the window by
    *  itself; one drawing from a worker is told (see vfx-worker.ts). */
   resize?(width: number, height: number): void;
@@ -1126,7 +1127,7 @@ export async function createImpactLayer(host?: LayerHost): Promise<ImpactLayer> 
     if (sig?.deliver) {
       sig.deliver(t, {
         from: fx.from, to: fx.to ?? fx.from, targets: fx.targets, power: fx.power ?? fx.targets.map(() => 1),
-        killed: fx.targets.map(() => false), spawned: [], allies: [], ahead: fx.ahead ?? { x: 0, y: -1 },
+        killed: fx.targets.map(() => false), spawned: [], allies: [], aided: [], ahead: fx.ahead ?? { x: 0, y: -1 },
         board: fx.board ?? fx.from, arriving: !!fx.arriving, size: Math.min(fx.from.w, fx.from.h),
       }, T);
       return;
@@ -1625,7 +1626,7 @@ export async function createImpactLayer(host?: LayerHost): Promise<ImpactLayer> 
     resize(width, height) { app.renderer.resize(width, height); },
     signature(key) {
       const s = SIGNATURES[key];
-      return s ? { shake: s.shake ?? 1.2, lunge: s.lunge ?? true } : null;
+      return s ? { shake: s.shake ?? 1.2, lunge: s.lunge ?? true, settle: s.settle ?? 1.2 } : null;
     },
     destroy() {
       app.ticker.stop();

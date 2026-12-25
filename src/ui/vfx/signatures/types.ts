@@ -34,6 +34,10 @@ export interface SigMoment {
   spawned: Rect[];
   /** Its side's other cards on the board. Known at the landing. */
   allies: Rect[];
+  /** Its side's cards the move did good to — healed, plated, sharpened,
+   *  cleansed, carried — the caster too when it was one of them. Known at the
+   *  landing; empty in a delivery. */
+  aided: Rect[];
   /** Unit vector, screen space: "ahead" for this card, toward the enemy's
    *  home row. The board flips for a P2 viewer, so never assume "up". */
   ahead: Pt;
@@ -65,4 +69,8 @@ export interface Signature {
    *  for a signature that draws its own charge, or that keeps its card still.
    *  Default true. */
   lunge?: boolean;
+  /** How long the landing holds the eye, s: the game waits about this long
+   *  before its next step. Default 1.2, a legendary's; an epic's Special and a
+   *  rare's Talent are over sooner (kit.ts sets theirs). */
+  settle?: number;
 }

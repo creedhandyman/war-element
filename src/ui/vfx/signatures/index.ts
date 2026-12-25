@@ -1,5 +1,5 @@
-/** Every mythic's signature, and the legendaries' an element at a time, by card
- *  id (see types.ts). A module that has not been drawn exports null, and its
+/** Every mythic's signature, then the legendaries', the epics' and the rares' an
+ *  element at a time, by card id (see types.ts). A module that has not been drawn exports null, and its
  *  card plays its element's look like any other; so does a card missing from
  *  this list. */
 import type { Signature } from "./types";
@@ -50,6 +50,7 @@ import { BOLT_LEGENDARIES } from "./bolt";
 import { BORE_LEGENDARIES } from "./bore";
 import { DAWN_LEGENDARIES } from "./dawn";
 import { DUSK_LEGENDARIES } from "./dusk";
+import { DAWN_EPICS } from "./dawn/epics";
 
 const ALL: Record<string, Signature | null> = {
   leaf_oakgre: OAKGRE,
@@ -103,6 +104,8 @@ const ALL: Record<string, Signature | null> = {
   ...BORE_LEGENDARIES,
   ...DAWN_LEGENDARIES,
   ...DUSK_LEGENDARIES,
+  // THE EPICS' SPECIALS AND THE RARES' TALENTS, drawn from one kit (kit.ts).
+  ...DAWN_EPICS,
 };
 
 export const SIGNATURES: Readonly<Record<string, Signature>> = Object.fromEntries(

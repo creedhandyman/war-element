@@ -89,7 +89,7 @@ describe("the effects worker, from the page's side", () => {
     expect(init.m).toMatchObject({ t: "init", width: 412, height: 915, resolution: 2 }); // density capped at 2
     expect(init.transfer).toEqual([(init.m as { canvas: unknown }).canvas]); // handed over, not copied
 
-    w.say({ t: "ready", signatures: { boss_kato: { shake: 1.6, lunge: false } } });
+    w.say({ t: "ready", signatures: { boss_kato: { shake: 1.6, lunge: false, settle: 1.2 } } });
     const layer = await started;
     layer.impact(10, 20, "PYRO", 1.4, "ice");
     layer.play({ kind: "pulse", rect: { x: 1, y: 2, w: 3, h: 4 }, element: "LEAF" });
@@ -101,7 +101,7 @@ describe("the effects worker, from the page's side", () => {
     ]);
     // The one thing the page asks synchronously — the board shake and the
     // lunge — comes from the table the worker sent when it was ready.
-    expect(layer.signature("boss_kato")).toEqual({ shake: 1.6, lunge: false });
+    expect(layer.signature("boss_kato")).toEqual({ shake: 1.6, lunge: false, settle: 1.2 });
     expect(layer.signature("no_such_card")).toBeNull();
 
     // Shown only while it draws: the worker says when.
