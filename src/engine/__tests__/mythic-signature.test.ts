@@ -196,7 +196,7 @@ describe("a mythic's signature move", () => {
   // Owner, 2026-12-24: "create animations for each card's special attack ...
   // the epic cards and the rare cards that have talents."
   it("every epic's Special and every rare's Talent of a finished element is its own move", () => {
-    const done = ["DAWN", "BOLT", "LEAF", "AQUA", "DUSK", "PYRO", "BORE"]; // an element at a time; add each as it is drawn
+    const done = ["DAWN", "BOLT", "LEAF", "AQUA", "DUSK", "PYRO", "BORE", "GALE"]; // an element at a time; add each as it is drawn
     const unsigned = CARDS.filter((c) => SMALL(c) && done.includes(c.element) && !SIGNATURES[c.id]).map((c) => c.id);
     expect(unsigned).toEqual([]);
   });
