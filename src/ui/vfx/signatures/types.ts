@@ -29,6 +29,9 @@ export interface SigMoment {
   power: number[];
   /** ...and whether it died. Known at the landing; all false in a delivery. */
   killed: boolean[];
+  /** Where each ended the step: another square for one shoved, tossed or
+   *  swapped. The same as `targets` in a delivery. */
+  ends: Rect[];
   /** Cards it brought onto the board this step (an Heir, a Risen Drake).
    *  Known at the landing; empty in a delivery. */
   spawned: Rect[];

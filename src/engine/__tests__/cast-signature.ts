@@ -3,7 +3,7 @@
 // landing. Shared by signature-draw.test.ts and anything that wants to look at
 // a signature without playing up to it.
 import { applyIntent } from "../phases";
-import { canFireSpecial, canFireTalent, talentTargets, validSpecialTargets } from "../rules";
+import { canFireSpecial, canFireTalent, specialTargets, talentTargets } from "../rules";
 import { getDef } from "../../data/cards";
 import { cardAttack, cardAttackEffects, type SpellFx } from "../../ui/vfx/spell-fx";
 import type { SigMoment } from "../../ui/vfx/signatures/types";
@@ -29,7 +29,7 @@ function needs(defId: string): StatusKind[] {
   if (sp?.handler === "lacingKnots") return ["MUTED"];
   if (sp?.handler === "igniter") return ["BURN"];
   if (sp?.handler === "overload") return ["PARALYZE"];
-  return ["ROOT"];
+  return sp?.params?.statusKind === "ROOT" ? [] : ["ROOT"]; // it could not be seen to root them
 }
 
 /** A 5x5 board around the caster: foes (the first three carrying a status, for
@@ -57,16 +57,19 @@ export function castBoard(defId: string, layout: Layout, back: boolean, seat: Pl
 }
 
 /** Fires `defId`'s Special — or its Talent, for a card that has only that —
- *  with the first aim the engine accepts. Returns why not, if it cannot. */
+ *  with the first aim the engine accepts — one that reaches somebody, if any
+ *  does. Returns why not, if it cannot. */
 export function castMove(defId: string, layout: Layout, seat: PlayerId = "P1"): { before: GameState; after: GameState } | string {
   const def = getDef(defId), action = def.special ? "special" : "talent", move = def.special ?? def.talent;
   const why: string[] = [];
+  let idle: { before: GameState; after: GameState } | null = null;
   for (const back of [false, true]) {
     const { s, me } = castBoard(defId, layout, back, seat);
     const can = action === "special" ? canFireSpecial(s, me.instanceId) : canFireTalent(s, me.instanceId);
     if (!can.ok) { why.push(can.reason ?? "cannot fire"); continue; }
-    const valid = (action === "special" ? validSpecialTargets(s, me.instanceId) : talentTargets(s, me.instanceId))
-      .map((c) => c.instanceId).filter((id) => move?.handler !== "swapAlly" || id !== me.instanceId);
+    const valid = (action === "special" ? specialTargets(s, me.instanceId) : talentTargets(s, me.instanceId))
+      .map((c) => c.instanceId).filter((id) => move?.handler !== "swapAlly" || id !== me.instanceId)
+      .sort((a, b) => Number(a === me.instanceId) - Number(b === me.instanceId)); // a friend before itself
     const n = Math.max(1, Math.min(4, Number(move?.params?.targets ?? 1)));
     const aims: Partial<Intent & { type: "BATTLE_ACTION" }>[] = [
       ...valid.map((id) => ({ targetId: id, ...(n > 1 && valid.length > 1 ? { targetIds: valid.slice(0, n) } : {}) })),
@@ -79,13 +82,14 @@ export function castMove(defId: string, layout: Layout, seat: PlayerId = "P1"): 
         const after = applyIntent(structuredClone(s), {
           type: "BATTLE_ACTION", player: seat, action, ...aim, ...(defId === "bore_prism" ? { mode: "freezing" } : {}),
         } as Intent);
-        return { before: s, after };
+        if (cardAttack(s, after)?.targets.length) return { before: s, after };
+        idle ??= { before: s, after };
       } catch (e) {
         why.push((e as Error).message);
       }
     }
   }
-  return [...new Set(why)].join("; ");
+  return idle ?? [...new Set(why)].join("; ");
 }
 
 /** The board the moments are measured on: 5x5, `flip` drawn from P2's side. */
@@ -110,10 +114,10 @@ export function momentsOf(before: GameState, after: GameState, on: ReturnType<ty
     sig,
     ...(atk?.signature === sig.key ? { deliver: {
       from, to: rect(atk.lands ?? atk.actor), targets: atk.targets.map(rect), power: atk.damage.map(pow),
-      killed: atk.targets.map(() => false), spawned: [], allies: [], aided: [], ahead, board, arriving: false, size,
+      killed: atk.targets.map(() => false), ends: atk.targets.map(rect), spawned: [], allies: [], aided: [], ahead, board, arriving: false, size,
     } } : {}),
     land: {
-      from, to: rect(sig.lands), targets: sig.targets.map(rect), power: sig.damage.map(pow), killed: sig.killed,
+      from, to: rect(sig.lands), targets: sig.targets.map(rect), power: sig.damage.map(pow), killed: sig.killed, ends: sig.ends.map(rect),
       spawned: sig.spawned.map(rect), allies: sig.allies.map(rect), aided: sig.aided.map(rect), ahead, board, arriving: false, size,
     },
   };

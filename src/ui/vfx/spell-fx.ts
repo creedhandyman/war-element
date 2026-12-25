@@ -74,7 +74,8 @@ export type SpellFx =
    *  `dir`: the way the move faced (`facing`). `aided`: which of its own side
    *  it did good to (`aidedBy`). */
   | { kind: "signature"; key: string; element: Element; actor: At; lands: At; targets: At[]; damage: number[]; killed: boolean[];
-      spawned: At[]; allies: At[]; aided: At[]; dir: Dir; arriving: boolean }
+      /** Where each target ended the step: shoved, tossed or swapped; else the same square. */
+      ends: At[]; spawned: At[]; allies: At[]; aided: At[]; dir: Dir; arriving: boolean }
   /** A WHOLE-BOARD spell (Tsunami, Volcanic Eruption, Lightning Storm...):
    *  the set piece that sweeps the board, over and above each card's own
    *  effect. `targets` are the opposing cards it reached, which the set piece
@@ -533,6 +534,7 @@ export function cardAttackEffects(before: GameState, after: GameState): SpellFx[
         const card = cardAt(before, at);
         return !!card && !after.cards[card.instanceId]?.pos;
       }),
+      ends: targets.map((at) => after.cards[cardAt(before, at)?.instanceId ?? ""]?.pos ?? at),
       spawned: mine.filter((c) => !before.cards[c.instanceId]).map((c) => c.pos!),
       allies: mine.map((c) => c.pos!), aided: aidedBy(before, after, a.seat),
       dir: a.dir, arriving: a.arriving,

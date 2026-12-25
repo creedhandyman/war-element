@@ -51,6 +51,7 @@ import { BORE_LEGENDARIES } from "./bore";
 import { DAWN_LEGENDARIES } from "./dawn";
 import { DUSK_LEGENDARIES } from "./dusk";
 import { DAWN_EPICS } from "./dawn/epics";
+import { BOLT_EPICS } from "./bolt/epics";
 
 const ALL: Record<string, Signature | null> = {
   leaf_oakgre: OAKGRE,
@@ -106,6 +107,7 @@ const ALL: Record<string, Signature | null> = {
   ...DUSK_LEGENDARIES,
   // THE EPICS' SPECIALS AND THE RARES' TALENTS, drawn from one kit (kit.ts).
   ...DAWN_EPICS,
+  ...BOLT_EPICS,
 };
 
 export const SIGNATURES: Readonly<Record<string, Signature>> = Object.fromEntries(

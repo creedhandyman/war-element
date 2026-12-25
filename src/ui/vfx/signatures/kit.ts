@@ -206,7 +206,9 @@ export const HEXPLATE = ngon(6, Math.PI / 6);
 
 /** A point worth drawing at: a card's middle, its square, and for one it
  *  reached, how hard (`k`) and whether that killed it. */
-export interface Spot extends Pt { r: Box; k: number; dead: boolean }
+export interface Spot extends Pt { r: Box; k: number; dead: boolean;
+  /** Where it stands once the step is over: shoved cards end up elsewhere. */
+  to: Pt }
 
 const stylesOf = new WeakMap<Tone, Map<string, SparkStyle>>();
 /** Spark styles are cached on the layer by object, so each is made once. */
@@ -238,13 +240,13 @@ export class Painter {
   readonly q: number;
 
   constructor(t: FxTools, m: SigMoment, scale: number) {
-    const spot = (r: Box, k = 1, dead = false): Spot => ({ x: r.x + r.w / 2, y: r.y + r.h / 2, r, k: Math.max(0.7, Math.min(1.35, k)), dead });
+    const spot = (r: Box, k = 1, dead = false, e = r): Spot => ({ x: r.x + r.w / 2, y: r.y + r.h / 2, r, to: { x: e.x + e.w / 2, y: e.y + e.h / 2 }, k: Math.max(0.7, Math.min(1.35, k)), dead });
     this.t = t;
     this.m = m;
     this.s = m.size * scale;
     this.me = spot(m.from);
     this.end = spot(m.to);
-    this.foes = m.targets.map((r, i) => spot(r, m.power[i], m.killed[i]));
+    this.foes = m.targets.map((r, i) => spot(r, m.power[i], m.killed[i], m.ends[i]));
     this.aided = m.aided.map((r) => spot(r));
     this.allies = m.allies.map((r) => spot(r));
     this.spawned = m.spawned.map((r) => spot(r));
@@ -639,7 +641,8 @@ export class Painter {
       for (const p of set) {
         const q = span(u, p.at, 1), x = c.x + (p.p.x * (0.6 + 0.5 * easeOut(q)) + dx * q) * this.s, y = c.y + (p.p.y * (0.6 + 0.5 * easeOut(q)) + dy * q) * this.s;
         const k = Math.sin(Math.PI * Math.sqrt(q)) * a, z = size * p.z * (0.6 + 0.7 * q) * this.s;
-        g.circle(x, y, z).fill({ color: dark ? tone[3] : tone[2], alpha: k * 0.6 }).circle(x, y, z * 0.6).fill({ color: dark ? tone[2] : tone[1], alpha: k * 0.6 });
+        // Soft-edged: many faint skins, never a disc with a rim.
+        for (const [f, h] of [[1.5, 0], [1.2, 0], [0.92, 0], [0.64, 1], [0.38, 1]] as const) g.circle(x, y, z * f).fill({ color: dark ? tone[3 - h] : tone[2 - h], alpha: k * 0.24 });
       }
     }, delay, dark);
   }

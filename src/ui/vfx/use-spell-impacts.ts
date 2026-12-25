@@ -401,11 +401,11 @@ function fire(all: SpellFx[]) {
           if (!sig || !from || !board) break;
           const rects = (ats: At[]) => ats.map(squareRect).filter((r): r is Rect => r !== null);
           // Paired before filtering, so each target keeps its own numbers.
-          const hit = f.targets.map((at, i) => ({ r: squareRect(at), p: shotPower(f.damage[i] ?? 0, true), k: f.killed[i] ?? false }))
-            .filter((h): h is { r: Rect; p: number; k: boolean } => h.r !== null);
+          const hit = f.targets.map((at, i) => ({ r: squareRect(at), p: shotPower(f.damage[i] ?? 0, true), k: f.killed[i] ?? false, e: squareRect(f.ends[i] ?? at) }))
+            .filter((h): h is { r: Rect; p: number; k: boolean; e: Rect | null } => h.r !== null);
           l.play({
             kind: "signature", key: f.key, element: f.element, from, to: squareRect(f.lands) ?? from,
-            targets: hit.map((h) => h.r), power: hit.map((h) => h.p), killed: hit.map((h) => h.k),
+            targets: hit.map((h) => h.r), power: hit.map((h) => h.p), killed: hit.map((h) => h.k), ends: hit.map((h) => h.e ?? h.r),
             spawned: rects(f.spawned), allies: rects(f.allies), aided: rects(f.aided), ahead: aheadOf(f.actor, f.dir), board,
             arriving: f.arriving, size: Math.min(from.w, from.h),
           });

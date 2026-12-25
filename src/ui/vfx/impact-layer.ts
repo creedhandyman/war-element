@@ -1127,7 +1127,7 @@ export async function createImpactLayer(host?: LayerHost): Promise<ImpactLayer> 
     if (sig?.deliver) {
       sig.deliver(t, {
         from: fx.from, to: fx.to ?? fx.from, targets: fx.targets, power: fx.power ?? fx.targets.map(() => 1),
-        killed: fx.targets.map(() => false), spawned: [], allies: [], aided: [], ahead: fx.ahead ?? { x: 0, y: -1 },
+        killed: fx.targets.map(() => false), ends: fx.targets, spawned: [], allies: [], aided: [], ahead: fx.ahead ?? { x: 0, y: -1 },
         board: fx.board ?? fx.from, arriving: !!fx.arriving, size: Math.min(fx.from.w, fx.from.h),
       }, T);
       return;

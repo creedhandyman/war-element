@@ -105,8 +105,8 @@ class Stage {
 function play(id: string, layout: Layout, seat: PlayerId): string[] {
   const where = `${id} (${layout}, ${seat})`;
   const step = castMove(id, layout, seat);
-  // A melee card may have nobody to swing at where the way ahead is clear.
-  if (step === "No valid target" && layout === "open") return [];
+  // Where the way ahead is clear, some moves have nobody to land on.
+  if (layout === "open" && (step === "No valid target" || step === "No opponent in the row ahead")) return [];
   if (typeof step === "string") return [`${where}: could not cast (${step})`];
   // P2's cast is seen from P2's side, where the board is turned about.
   const seen = momentsOf(step.before, step.after, boardRects(80, 6, 20, seat === "P2"));
@@ -125,6 +125,8 @@ function play(id: string, layout: Layout, seat: PlayerId): string[] {
   // An epic's or a Talent's is over soon after the game stops waiting for it.
   const last = Math.max(...stage.draws.map((d) => d.end)) - landed, short = SHORT.has(getDef(id).rarity);
   if (short && last > (move.settle ?? 1.2) + 0.3) errs.push(`${where}: still drawing ${last.toFixed(2)}s after it landed`);
+  // Without its own way there, the layer throws the element's plain shot first.
+  if (short && seen.deliver && !move.deliver) errs.push(`${where}: reaches somebody, and has no delivery`);
   if (!stage.draws.some((d) => d.end > landed)) errs.push(`${where}: its landing draws nothing`);
   return errs;
 }
