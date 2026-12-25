@@ -285,6 +285,46 @@ What the worker does NOT change: every main frame the page still makes (a
 board step, a card sliding) re-styles each running CSS animation, so the rule
 above stands.
 
+### Epic Specials and rare Talents have their own animation (owner, 2026-12-24)
+
+Owner: "create animations for each card's special attack ... the epic cards and
+the rare cards that have talents." 123 epic Specials and 28 rare Talents, next to
+the legendaries' and mythics' signatures. Visuals only.
+
+- One file per element, `ui/vfx/signatures/<element>/epics.ts`: an object keyed
+  by card id, spread into `SIGNATURES` in `signatures/index.ts`. The key is what
+  turns it on. **A new epic, or a new rare with a Talent, needs an entry**, or
+  `mythic-signature.test.ts` fails.
+- They are drawn with `signatures/kit.ts`. `epic(move)` and `talent(move)` set
+  the size and how long the game waits (0.9 s, 0.75 s), a step below a
+  legendary's. The move gets a `Painter`: where the card stood (`me`) and ended
+  (`end`), who it reached (`foes`, each with its square `r`, how hard it was hit `k`, `dead` and `to`, the
+  square it was shoved to), who it helped (`aided`), what it raised (`spawned`),
+  and shapes to draw with. Lengths are in squares (`p.s`), never pixels.
+- **Anything that can hit somebody needs a `deliver`.** Without one the layer
+  throws the element's plain shot first. `signature-draw.test.ts` checks it.
+- **Never assume "up".** Aim along `p.ahead`: the AI casts down the screen.
+- Light, not a cartoon (owner, on Sylvane: "like a kids game"): thin tapering
+  ribbons, glow and a soft shadow, not an outline of the creature. Drawing is
+  additive, so overlapping white cores blow out to a blob; use a deeper tone.
+  `dark: true` draws solid (BORE's stone, smoke, shadow).
+- GALE is air: thin streams, feathers and grit, no splash rings. It must not
+  read as water.
+- **Powder Keg (Scallywag) is drawn at Scallywag only.** The squares it trapped
+  are a secret; the effect must never point at them. The same goes for any later
+  move that sets a trap.
+- `spell-fx.ts` decides who was "aided", "raised" or moved by comparing the board
+  before and after. A move that helps in a new way (a new status, a new kind of
+  buff) may need a line in `aidedBy` or `pressed`, or it plays to nobody.
+- Tests: `cast-signature.ts` really casts every card's move on three boards
+  (crowded, open, a kill) from both seats, and `signature-draw.test.ts` draws it
+  and checks it ends in time.
+- Cost, measured 2026-12-25 against the build before them: the effects chunk grew
+  by about 48 kB gzipped (it loads once a match starts, not with the title). On
+  `tools/bench.mjs` (3 reps) the battle scenes went 47.2 -> 44.8, 52.4 -> 55.4 and
+  51.8 -> 55.4 fps, which is noise. Firing 41 of the moves one after another at 4x
+  slowdown: 45.6 / 37.2 fps before, 49.1 / 39.3 after. Not checked on a real phone.
+
 ## The bundle — what is in it, and what is NOT in the first chunk
 
 Read the composition off the build's own sourcemap rather than guessing (
